@@ -10,7 +10,7 @@
 | Library | Version | Source tarball | SHA-256 | Licence | Linked into |
 |---------|---------|----------------|---------|---------|-------------|
 | libavcodec + libavutil (FFmpeg) | n8.1.3 | `https://ffmpeg.org/releases/ffmpeg-8.1.3.tar.xz` | `7138d28c96d9d3e3af4ee3d8cad72741f8ffb40da90c1112235dea3ecd3178a3` | LGPL-2.1-or-later (configured without `--enable-gpl`) | the GPL build (VID-02b); the default build later |
-| x264 | `0480cb05fa188d37ae87e8f4fd8f1aea3711f7ee` (jellyfin-ffmpeg's pin) | `https://code.videolan.org/videolan/x264/-/archive/0480cb05fa188d37ae87e8f4fd8f1aea3711f7ee/x264-0480cb05fa188d37ae87e8f4fd8f1aea3711f7ee.tar.gz` | `d0967a1348c85dfde363bb52610403be898171493100561efa0dd05d5fd1ae50` | GPL-2.0-or-later | the GPL build only (`crates/gpl/`) |
+| x264 | `0480cb05fa188d37ae87e8f4fd8f1aea3711f7ee` (jellyfin-ffmpeg's pin) | `https://code.videolan.org/videolan/x264/-/archive/0480cb05fa188d37ae87e8f4fd8f1aea3711f7ee/x264-0480cb05fa188d37ae87e8f4fd8f1aea3711f7ee.tar.gz` | `5686546d663e7520bd05cd47a31d615d0dc707c089cfcb5924a1bcfd3aea7be5` (of the uncompressed tar: GitLab's gzip bytes vary) | GPL-2.0-or-later | the GPL build only (`crates/gpl/`) |
 | NASM (build tool) | 2.16.03 | `https://www.nasm.us/pub/nasm/releasebuilds/2.16.03/nasm-2.16.03.tar.xz` | `1412a1c760bbd05db026b6c0d1657affd6631cd0a63cddb6f73cc6d4aa616148` | BSD-2-Clause | nothing; it only assembles the libraries |
 
 ## Configure lines
