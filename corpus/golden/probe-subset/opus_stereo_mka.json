@@ -1,0 +1,29 @@
+{
+  "source": "corpus/golden/probe/opus_stereo_mka.json",
+  "format": {
+    "format_name": "matroska,webm",
+    "duration": "3.008000",
+    "bit_rate": "69196"
+  },
+  "streams": [
+    {
+      "index": 0,
+      "codec_type": "audio",
+      "codec_name": "opus",
+      "profile": null,
+      "width": null,
+      "height": null,
+      "pix_fmt": null,
+      "sample_rate": "48000",
+      "channels": 2,
+      "channel_layout": "stereo",
+      "time_base": "1/1000",
+      "duration": null,
+      "language": null,
+      "disposition": {
+        "default": 0,
+        "forced": 0
+      }
+    }
+  ]
+}

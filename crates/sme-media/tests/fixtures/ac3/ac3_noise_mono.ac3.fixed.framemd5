@@ -1,0 +1,13 @@
+#format: frame checksums
+#version: 2
+#hash: MD5
+#software: Lavf62.12.103
+#tb 0: 1/48000
+#media_type 0: audio
+#codec_id 0: pcm_s16le
+#sample_rate 0: 48000
+#channel_layout_name 0: mono
+#stream#, dts,        pts, duration,     size, hash
+0,          0,          0,     1536,     3072, e5151f535d7222ed97593a940acc9372
+0,       1536,       1536,     1536,     3072, 1fec48a89aa11a525438c92f0e099401
+0,       3072,       3072,     1536,     3072, 30dbc72ebca10d51a0e60903122101e4

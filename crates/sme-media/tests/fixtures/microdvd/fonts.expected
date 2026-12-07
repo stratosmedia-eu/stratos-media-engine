@@ -1,0 +1,13 @@
+probe 1
+rate 2997/125
+packet 0 9
+packet 10 9
+packet 20 9
+packet 30 9
+packet 40 9
+dialogues 5
+text 7b5c666e54696d65737d617b5c666e7d5c4e62
+text 7b5c666e4d6f6e6f7d63
+text 64
+text 7b5c666e7d65
+text 7b663a6e6f20656e64

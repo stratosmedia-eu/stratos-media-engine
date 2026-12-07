@@ -1,0 +1,23 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 320
+PlayResY: 180
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, Bold, Italic
+Style: Default,Arial,20,&H00FFFFFF,0,0
+Style: Bold,Arial,20,&H00FFFFFF,-1,0
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.00,0:00:01.00,Default,,0,0,0,,a\Nb\nc\hd
+Dialogue: 0,0:00:01.00,0:00:02.00,Default,,0,0,0,,{\an8}top {\u1}under{\u0} {\s1}str{\s0}
+Dialogue: 0,0:00:02.00,0:00:03.00,Default,,0,0,0,,{\c&H0000FF&}red {\fs40}big{\r} & <tag> done
+Dialogue: 0,0:00:03.00,0:00:04.00,Default,,0,0,0,,{\i1}open italic never closed
+Dialogue: 0,0:00:04.00,0:00:05.00,Bold,,0,0,0,,style bold only
+Dialogue: 0,0:00:05.00,0:00:06.00,Default,,0,0,0,,{\b1}b{\i1}bi{\b0}i{\i0}n
+Dialogue: 0,0:00:06.00,0:00:07.00,Default,,0,0,0,,{\i1\b1}both{\i0\b0}
+Dialogue: 0,0:00:07.00,0:00:08.00,Default,,0,0,0,,{comment}plain {\kf20}kara{\k10}oke
+Dialogue: 0,0:00:08.00,0:00:09.00,Default,,0,0,0,,{\p1}m 0 0 l 10 10{\p0}after
+Dialogue: 0,0:00:09.00,0:00:10.00,Default,,0,0,0,,  spaces  kept ,commas, in text
+Comment: 0,0:00:10.00,0:00:11.00,Default,,0,0,0,,not a dialogue

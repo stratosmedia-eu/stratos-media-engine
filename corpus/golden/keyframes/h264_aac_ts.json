@@ -1,0 +1,11 @@
+{
+  "file": "h264_aac_stereo.ts",
+  "format_duration": "3.029333",
+  "stream_duration": "3.000000",
+  "video_packets": 75,
+  "keyframe_pts_time": [
+    "1.421333",
+    "2.421333",
+    "3.421333"
+  ]
+}

@@ -1,0 +1,65 @@
+{
+    "streams": [
+        {
+            "index": 0,
+            "codec_name": "ape",
+            "codec_long_name": "Monkey's Audio",
+            "codec_type": "audio",
+            "codec_tag_string": "APE ",
+            "codec_tag": "0x20455041",
+            "sample_fmt": "u8p",
+            "sample_rate": "44100",
+            "channels": 2,
+            "channel_layout": "stereo",
+            "bits_per_sample": 0,
+            "initial_padding": 0,
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/44100",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 517096,
+            "duration": "11.725533",
+            "bits_per_raw_sample": "8",
+            "nb_frames": "8",
+            "extradata_size": 6,
+            "disposition": {
+                "default": 0,
+                "dub": 0,
+                "original": 0,
+                "comment": 0,
+                "lyrics": 0,
+                "karaoke": 0,
+                "forced": 0,
+                "hearing_impaired": 0,
+                "visual_impaired": 0,
+                "clean_effects": 0,
+                "attached_pic": 0,
+                "timed_thumbnails": 0,
+                "non_diegetic": 0,
+                "captions": 0,
+                "descriptions": 0,
+                "metadata": 0,
+                "dependent": 0,
+                "still_image": 0,
+                "multilayer": 0
+            }
+        }
+    ],
+    "chapters": [
+
+    ],
+    "format": {
+        "filename": "modern_3990_8bit.ape",
+        "nb_streams": 1,
+        "nb_programs": 0,
+        "nb_stream_groups": 0,
+        "format_name": "ape",
+        "format_long_name": "Monkey's Audio",
+        "start_time": "0.000000",
+        "duration": "11.725533",
+        "size": "1708",
+        "bit_rate": "1165",
+        "probe_score": 100
+    }
+}

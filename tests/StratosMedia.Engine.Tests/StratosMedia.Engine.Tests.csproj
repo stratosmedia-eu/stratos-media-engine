@@ -1,0 +1,7 @@
+<!-- SPDX-License-Identifier: LGPL-2.1-or-later -->
+<!-- Copyright (c) Stratos Contributors. See LICENSE in the project root. -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../src/StratosMedia.Engine/StratosMedia.Engine.csproj" />
+  </ItemGroup>
+</Project>

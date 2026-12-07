@@ -1,0 +1,100 @@
+{
+  "streams": [
+    {
+      "index": 0,
+      "codec_name": "hevc",
+      "codec_long_name": "H.265 / HEVC (High Efficiency Video Coding)",
+      "profile": "Main 10",
+      "codec_type": "video",
+      "codec_tag_string": "[0][0][0][0]",
+      "codec_tag": "0x0000",
+      "width": 64,
+      "height": 36,
+      "coded_width": 64,
+      "coded_height": 48,
+      "has_b_frames": 2,
+      "sample_aspect_ratio": "1:1",
+      "display_aspect_ratio": "16:9",
+      "pix_fmt": "yuv420p10le",
+      "level": 30,
+      "color_range": "tv",
+      "color_space": "bt2020nc",
+      "chroma_location": "left",
+      "field_order": "progressive",
+      "view_ids_available": "",
+      "view_pos_available": "",
+      "r_frame_rate": "10/1",
+      "avg_frame_rate": "10/1",
+      "time_base": "1/1000",
+      "start_pts": 0,
+      "start_time": "0.000000",
+      "extradata_size": 2595,
+      "disposition": {
+        "default": 1,
+        "dub": 0,
+        "original": 0,
+        "comment": 0,
+        "lyrics": 0,
+        "karaoke": 0,
+        "forced": 0,
+        "hearing_impaired": 0,
+        "visual_impaired": 0,
+        "clean_effects": 0,
+        "attached_pic": 0,
+        "timed_thumbnails": 0,
+        "non_diegetic": 0,
+        "captions": 0,
+        "descriptions": 0,
+        "metadata": 0,
+        "dependent": 0,
+        "still_image": 0,
+        "multilayer": 0
+      },
+      "tags": {
+        "ENCODER": "Lavc62.28.103 libx265",
+        "HANDLER_NAME": "VideoHandler",
+        "DURATION": "00:00:00.500000000"
+      },
+      "side_data_list": [
+        {
+          "side_data_type": "Content light level metadata",
+          "max_content": 1000,
+          "max_average": 400
+        },
+        {
+          "side_data_type": "Mastering display metadata",
+          "red_x": "17/25",
+          "red_y": "8/25",
+          "green_x": "53/200",
+          "green_y": "69/100",
+          "blue_x": "3/20",
+          "blue_y": "3/50",
+          "white_point_x": "3127/10000",
+          "white_point_y": "329/1000",
+          "min_luminance": "1/200",
+          "max_luminance": "1000/1"
+        }
+      ]
+    }
+  ],
+  "chapters": [],
+  "format": {
+    "filename": "hevc10_hdr10_mastering.mkv",
+    "nb_streams": 1,
+    "nb_programs": 0,
+    "nb_stream_groups": 0,
+    "format_name": "matroska,webm",
+    "format_long_name": "Matroska / WebM",
+    "start_time": "0.000000",
+    "duration": "0.500000",
+    "size": "6223",
+    "bit_rate": "99568",
+    "probe_score": 100,
+    "tags": {
+      "COMPATIBLE_BRANDS": "isomiso2mp41",
+      "MAJOR_BRAND": "isom",
+      "MINOR_VERSION": "512",
+      "ENCODER": "Lavf62.12.103"
+    }
+  }
+}

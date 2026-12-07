@@ -1,0 +1,5 @@
+<window type="generic" duration="1:00:00" wordwrap="true">
+<time begin="0:00:01.5" end="0:00:03"/>Hello <b>world</b>
+<time begin="4" end="6.25"/>Second<br/>line
+<time begin="00:07.10"/>no end
+</window>

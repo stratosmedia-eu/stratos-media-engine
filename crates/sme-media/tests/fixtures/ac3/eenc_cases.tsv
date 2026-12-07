@@ -1,0 +1,108 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+# Copyright (c) Stratos Contributors. See LICENSE in the project root.
+# AC3-05: the E-AC-3 encoder cases (reference `-c:a eac3`). name, layout, sample rate, bit rate (0 default), input case of
+# enc_cases.tsv (its .s16 is the input), reference options. Made into fixtures by a script; read by
+# crates/sme-media/tests/eac3_encode.rs.
+e_mono_96k	mono	48000	96000	mono_96k	
+e_st_192k	stereo	48000	192000	st_192k	
+e_st_default	stereo	48000	0	st_default	
+e_st_corr_192k	stereo	48000	192000	st_corr_192k	
+e_st_corr_96k	stereo	48000	96000	st_corr_96k	
+e_st_corr_64k	stereo	48000	64000	st_corr_64k	
+e_st_128k_44k	stereo	44100	128000	st_128k_44k	
+e_st_128k_32k	stereo	32000	128000	st_128k_32k	
+e_st_loud_192k	stereo	48000	192000	st_loud_192k	
+e_st_silence_192k	stereo	48000	192000	st_silence_192k	
+e_mono_impulses_96k	mono	48000	96000	mono_impulses_96k	
+e_mono_tones_96k	mono	48000	96000	mono_tones_96k	
+e_l21_192k	2.1	48000	192000	l21_192k	
+e_c30_192k	3.0	48000	192000	c30_192k	
+e_c30_corr_192k	3.0	48000	192000	c30_corr_192k	
+e_s21_192k	3.0(back)	48000	192000	s21_192k	
+e_q40_256k	4.0	48000	256000	q40_256k	
+e_quad_256k	quad	48000	256000	quad_256k	
+e_quad_side_256k	quad(side)	48000	256000	quad_side_256k	
+e_c50_320k	5.0	48000	320000	c50_320k	
+e_c50side_320k	5.0(side)	48000	320000	c50side_320k	
+e_c41_384k	4.1	48000	384000	c41_384k	
+e_c51_384k	5.1	48000	384000	c51_384k	
+e_c51_448k_corr	5.1	48000	448000	c51_448k_corr	
+e_c51_256k_corr	5.1	48000	256000	c51_256k_corr	
+e_c51_640k	5.1	48000	640000	c51_640k	
+e_c51_loud_640k	5.1	48000	640000	c51_loud_640k	
+e_c51_loud_384k	5.1	48000	384000	c51_loud_384k	
+e_c51_side_384k	5.1(side)	48000	384000	c51_side_384k	
+e_c51_44k_384k	5.1	44100	384000	c51_44k_384k	
+e_c51_tones_384k	5.1	48000	384000	c51_tones_384k	
+e_st_dialnorm	stereo	48000	192000	st_dialnorm	-dialnorm -27
+e_st_dsur_on	stereo	48000	192000	st_dsur_on	-dsur_mode on
+e_st_dsur_off	stereo	48000	192000	st_dsur_off	-dsur_mode off
+e_st_mixlev_room	stereo	48000	192000	st_mixlev_room	-mixing_level 90 -room_type large
+e_st_mixlev_small	stereo	48000	192000	st_mixlev_small	-mixing_level 105 -room_type small
+e_st_no_remat	stereo	48000	192000	st_no_remat	-stereo_rematrixing 0
+e_st_cpl_off	stereo	48000	192000	st_cpl_off	-channel_coupling 0
+e_st_cpl_on_band3	stereo	48000	256000	st_cpl_on_band3	-channel_coupling 1 -cpl_start_band 3
+e_st_cpl_on_band12	stereo	48000	192000	st_cpl_on_band12	-channel_coupling 1 -cpl_start_band 12
+e_st_cutoff12k	stereo	48000	192000	st_cutoff12k	-cutoff 12000
+e_st_cutoff30k	stereo	48000	192000	st_cutoff30k	-cutoff 30000
+e_st_copyright	stereo	48000	192000	st_copyright	-copyright 1 -original 0
+e_st_dheadphone	stereo	48000	192000	st_dheadphone	-dheadphone_mode on
+e_st_ad_hdcd	stereo	48000	192000	st_ad_hdcd	-ad_conv_type hdcd
+e_st_dmix_ltrt	stereo	48000	192000	st_dmix_ltrt	-dmix_mode ltrt
+e_c51_mixlev	5.1	48000	384000	c51_mixlev	
+e_c51_mixlev_zero	5.1	48000	384000	c51_mixlev_zero	
+e_c51_dmix_loro	5.1	48000	384000	c51_dmix_loro	-dmix_mode loro -loro_cmixlev 0.5 -loro_surmixlev 0.5 -ltrt_cmixlev 1.0 -ltrt_surmixlev 0.707
+e_c51_dmix_dplii	5.1	48000	384000	c51_dmix_dplii	-dmix_mode dplii
+e_c51_dsurex	5.1	48000	384000	c51_dsurex	-dsurex_mode on -dheadphone_mode off
+e_c51_dsurex_dpliiz	5.1	48000	384000	c51_dsurex_dpliiz	-dsurex_mode dpliiz -ad_conv_type hdcd
+e_c51_cutoff16k	5.1	48000	448000	c51_cutoff16k	-cutoff 16000
+e_c51_cpl_off	5.1	48000	448000	c51_cpl_off	-channel_coupling 0
+e_c51_cpl_on_band5	5.1	48000	448000	c51_cpl_on_band5	-channel_coupling 1 -cpl_start_band 5
+e_mono_commentary	mono	48000	96000	mono_commentary	-audio_service_type 5
+e_st_karaoke	stereo	48000	192000	st_karaoke	-audio_service_type 8
+e_st_visual	stereo	48000	192000	st_visual	-audio_service_type 2
+e_st_effects	stereo	48000	192000	st_effects	-audio_service_type 1
+e_mono_44k_long	mono	44100	64000	mono_44k_long	
+e_st_44k_long_corr	stereo	44100	128000	st_44k_long_corr	
+e_st_44k_long_default	stereo	44100	0	st_44k_long_default	
+e_c51_32k_384k	5.1	32000	384000	c51_32k_384k	
+e_c51_44k_448k_corr	5.1	44100	448000	c51_44k_448k_corr	
+e_c30_32k_192k	3.0	32000	192000	c30_32k_192k	
+e_mono_32k_48k	mono	32000	48000	mono_32k_48k	
+e_mono_48k_32k	mono	48000	32000	mono_48k_32k	
+e_st_48k_64k_loud	stereo	48000	64000	st_48k_64k_loud	
+e_rv_sine_st	stereo	48000	192000	rv_sine_st	
+e_rv_square_mono	mono	48000	64000	rv_square_mono	
+e_rv_silence_51	5.1	48000	384000	rv_silence_51	
+e_rv_impulse_st	stereo	44100	160000	rv_impulse_st	
+e_rv_chirp_51_640	5.1	48000	640000	rv_chirp_51_640	
+e_rv_quad_cpl	quad	32000	224000	rv_quad_cpl	-channel_coupling 1 -cpl_start_band 3
+e_rv_st_norematrix	stereo	48000	96000	rv_st_norematrix	-stereo_rematrixing 0
+e_rv_51_meta	5.1(side)	48000	448000	rv_51_meta	-dialnorm -27 -dmix_mode loro -original 0 -copyright 1
+e_rv_mono_32k_lowbr	mono	32000	32000	rv_mono_32k_lowbr	
+e_rv_st_cutoff	stereo	48000	128000	rv_st_cutoff	-cutoff 8000
+e_st_partial_192k	stereo	48000	192000	st_partial_192k	
+e_c51_partial_384k	5.1	48000	384000	c51_partial_384k	
+e_mono_44k_partial	mono	44100	64000	mono_44k_partial	
+e_st_tiny_192k	stereo	48000	192000	st_tiny_192k	
+e_c51_32k_partial	5.1	32000	384000	c51_32k_partial	
+e_c51_768k	5.1	48000	768000	c51_384k	
+e_c51_1536k_3blk	5.1	48000	1536000	c51_loud_640k	
+e_c51_2500k_2blk	5.1	48000	2500000	c51_384k	
+e_c51_5000k_1blk	5.1	48000	5000000	c51_384k	
+e_st_1600k_3blk	stereo	48000	1600000	st_corr_192k	
+e_st_32k_odd	stereo	48000	100000	st_192k	
+e_st_44k_odd	stereo	44100	123456	st_128k_44k	
+e_mono_700	mono	48000	40000	mono_96k	
+e_st_ad_hdcd_mix	stereo	48000	192000	st_192k	-ad_conv_type hdcd -mixing_level 90
+e_c51_dsurex_dpliiz_mix	5.1	48000	384000	c51_384k	-dsurex_mode dpliiz -ad_conv_type hdcd -mixing_level 100 -room_type small
+erv_sine_st_201k	stereo	48000	201000	rv_sine_st	
+erv_square_mono_24k	mono	48000	24000	rv_square_mono	
+erv_silence_51_1200k	5.1	48000	1200000	rv_silence_51	
+erv_impulse_st_44k	stereo	44100	96000	rv_impulse_st	
+erv_chirp_51_3000k	5.1	48000	3000000	rv_chirp_51_640	
+erv_quad_cpl_32k	quad	32000	160000	rv_quad_cpl	-channel_coupling 1 -cpl_start_band 3
+erv_st_norematrix	stereo	48000	128000	rv_st_norematrix	-stereo_rematrixing 0
+erv_51_meta	5.1(side)	48000	384000	rv_51_meta	-dialnorm -27 -center_mixlev 0.707 -surround_mixlev 0.5 -dmix_mode loro -original 0 -copyright 1
+erv_mono_lowbr	mono	32000	32000	rv_mono_32k_lowbr	
+erv_st_cutoff	stereo	48000	160000	rv_st_cutoff	-cutoff 8000

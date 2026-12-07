@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (c) Stratos Contributors. See LICENSE in the project root.
+{
+  "_comment": "packages: verified licence with evidence. build_tools: build tools allowed Apache-2.0 per E-01. unreviewed: unreviewed licences.",
+  "packages": {},
+  "build_tools": {
+    "MinVer": {
+      "license": "Apache-2.0",
+      "evidence": "Build-time git versioning tool (PrivateAssets=all in Directory.Build.props; E-01 allows Apache-2.0 for build tools)"
+    }
+  },
+  "unreviewed": {}
+}

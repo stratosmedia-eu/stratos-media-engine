@@ -1,0 +1,111 @@
+{
+  "source": "crates/sme-media/tests/fixtures/ogg/ogg_opus.ogg",
+  "packets": [
+    {
+      "stream_index": 0,
+      "pts": -312,
+      "dts": -312,
+      "duration": 960,
+      "size": "43",
+      "flags": "K__",
+      "side_data_list": [
+        {
+          "side_data_type": "Skip Samples",
+          "skip_samples": 312,
+          "discard_padding": 0,
+          "skip_reason": 0,
+          "discard_reason": 0
+        }
+      ]
+    },
+    {
+      "stream_index": 0,
+      "pts": 648,
+      "dts": 648,
+      "duration": 960,
+      "size": "22",
+      "flags": "K__"
+    },
+    {
+      "stream_index": 0,
+      "pts": 1608,
+      "dts": 1608,
+      "duration": 960,
+      "size": "26",
+      "flags": "K__"
+    },
+    {
+      "stream_index": 0,
+      "pts": 2568,
+      "dts": 2568,
+      "duration": 960,
+      "size": "21",
+      "flags": "K__"
+    },
+    {
+      "stream_index": 0,
+      "pts": 3528,
+      "dts": 3528,
+      "duration": 960,
+      "size": "23",
+      "flags": "K__"
+    },
+    {
+      "stream_index": 0,
+      "pts": 4488,
+      "dts": 4488,
+      "duration": 960,
+      "size": "26",
+      "flags": "K__"
+    },
+    {
+      "stream_index": 0,
+      "pts": 5448,
+      "dts": 5448,
+      "duration": 960,
+      "size": "26",
+      "flags": "K__"
+    },
+    {
+      "stream_index": 0,
+      "pts": 6408,
+      "dts": 6408,
+      "duration": 960,
+      "size": "17",
+      "flags": "K__"
+    },
+    {
+      "stream_index": 0,
+      "pts": 7368,
+      "dts": 7368,
+      "duration": 960,
+      "size": "26",
+      "flags": "K__"
+    },
+    {
+      "stream_index": 0,
+      "pts": 8328,
+      "dts": 8328,
+      "duration": 960,
+      "size": "26",
+      "flags": "K__"
+    },
+    {
+      "stream_index": 0,
+      "pts": 9288,
+      "dts": 9288,
+      "duration": 312,
+      "size": "16",
+      "flags": "K__",
+      "side_data_list": [
+        {
+          "side_data_type": "Skip Samples",
+          "skip_samples": 0,
+          "discard_padding": 648,
+          "skip_reason": 0,
+          "discard_reason": 0
+        }
+      ]
+    }
+  ]
+}

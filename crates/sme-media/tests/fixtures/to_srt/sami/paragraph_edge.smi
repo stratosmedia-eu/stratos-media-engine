@@ -1,0 +1,14 @@
+<SAMI>
+<HEAD><TITLE>t</TITLE><STYLE TYPE="text/css"><!--
+P { font-size:20pt; }
+.ENCC { Name:English; lang:en-US; }
+--></STYLE></HEAD>
+<BODY>
+<SYNC Start=0>text without p
+<SYNC Start=1000><PRE>pre</PRE><P>p
+<SYNC Start=2000><P>one<P>two<P>three
+<SYNC Start=3000><P class=x
+<SYNC Start=4000><P
+>newline in tag
+</BODY>
+</SAMI>

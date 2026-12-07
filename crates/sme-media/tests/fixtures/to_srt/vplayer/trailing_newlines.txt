@@ -1,0 +1,8 @@
+00:00:01.00:Hello|world
+00:00:03.00:Second cue
+00:01:05.50:A minute later
+01:02:05.20:An hour in|on two lines
+01:02:10.00:café € 中文
+
+
+

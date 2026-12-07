@@ -1,0 +1,20 @@
+WEBVTT
+
+00:00.000 --> 00:01.000
+Plain line
+
+00:00.800 --> 00:02.000
+<b><i>Italic</i> and <b>bold</b></b>
+
+00:02.000 --> 00:03.100
+Two lines
+Second line
+
+00:02.500 --> 00:02.900
+<b>Overlap inside</b>
+
+00:04.000 --> 00:04.500
+Positioned
+
+00:05.000 --> 00:06.000
+Layer one at the end

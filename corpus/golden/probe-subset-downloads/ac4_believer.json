@@ -1,0 +1,29 @@
+{
+  "source": "corpus/golden/probe-downloads/ac4_believer.json",
+  "format": {
+    "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+    "duration": "205.013333",
+    "bit_rate": "257041"
+  },
+  "streams": [
+    {
+      "index": 0,
+      "codec_type": "audio",
+      "codec_name": "ac4",
+      "profile": null,
+      "width": null,
+      "height": null,
+      "pix_fmt": null,
+      "sample_rate": "48000",
+      "channels": 2,
+      "channel_layout": "stereo",
+      "time_base": "1/48000",
+      "duration": "205.013333",
+      "language": "und",
+      "disposition": {
+        "default": 1,
+        "forced": 0
+      }
+    }
+  ]
+}

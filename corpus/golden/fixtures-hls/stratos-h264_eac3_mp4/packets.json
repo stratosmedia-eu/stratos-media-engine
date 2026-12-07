@@ -1,0 +1,82 @@
+{
+  "segments": [
+    "0.m4s"
+  ],
+  "init": [
+    "init.mp4"
+  ],
+  "packets": [
+    {
+      "stream_index": 0,
+      "pts": 51,
+      "dts": 51,
+      "duration": 1024,
+      "size": "1323",
+      "flags": "K__"
+    },
+    {
+      "stream_index": 0,
+      "pts": 1075,
+      "dts": 1075,
+      "duration": 1024,
+      "size": "12",
+      "flags": "___"
+    },
+    {
+      "stream_index": 1,
+      "pts": 0,
+      "dts": 0,
+      "duration": 1536,
+      "size": "512",
+      "flags": "K__"
+    },
+    {
+      "stream_index": 1,
+      "pts": 1536,
+      "dts": 1536,
+      "duration": 1536,
+      "size": "512",
+      "flags": "K__"
+    },
+    {
+      "stream_index": 1,
+      "pts": 3072,
+      "dts": 3072,
+      "duration": 1536,
+      "size": "512",
+      "flags": "K__"
+    },
+    {
+      "stream_index": 1,
+      "pts": 4608,
+      "dts": 4608,
+      "duration": 1536,
+      "size": "512",
+      "flags": "K__"
+    },
+    {
+      "stream_index": 1,
+      "pts": 6144,
+      "dts": 6144,
+      "duration": 1536,
+      "size": "512",
+      "flags": "K__"
+    },
+    {
+      "stream_index": 1,
+      "pts": 7680,
+      "dts": 7680,
+      "duration": 1536,
+      "size": "512",
+      "flags": "K__"
+    },
+    {
+      "stream_index": 1,
+      "pts": 9216,
+      "dts": 9216,
+      "duration": 1536,
+      "size": "512",
+      "flags": "K__"
+    }
+  ]
+}

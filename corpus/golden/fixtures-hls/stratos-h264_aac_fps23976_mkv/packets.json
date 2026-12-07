@@ -1,0 +1,274 @@
+{
+  "segments": [
+    "0.m4s"
+  ],
+  "init": [
+    "init.mp4"
+  ],
+  "packets": [
+    {
+      "stream_index": 0,
+      "pts": 2048,
+      "dts": 720,
+      "duration": 656,
+      "size": "1376",
+      "flags": "K__"
+    },
+    {
+      "stream_index": 0,
+      "pts": 4720,
+      "dts": 1376,
+      "duration": 672,
+      "size": "59",
+      "flags": "___"
+    },
+    {
+      "stream_index": 0,
+      "pts": 3376,
+      "dts": 2048,
+      "duration": 672,
+      "size": "29",
+      "flags": "___"
+    },
+    {
+      "stream_index": 0,
+      "pts": 2720,
+      "dts": 2720,
+      "duration": 656,
+      "size": "12",
+      "flags": "___"
+    },
+    {
+      "stream_index": 0,
+      "pts": 4048,
+      "dts": 3376,
+      "duration": 672,
+      "size": "33",
+      "flags": "___"
+    },
+    {
+      "stream_index": 0,
+      "pts": 7392,
+      "dts": 4048,
+      "duration": 672,
+      "size": "29",
+      "flags": "___"
+    },
+    {
+      "stream_index": 0,
+      "pts": 6048,
+      "dts": 4720,
+      "duration": 672,
+      "size": "14",
+      "flags": "___"
+    },
+    {
+      "stream_index": 0,
+      "pts": 5392,
+      "dts": 5392,
+      "duration": 656,
+      "size": "12",
+      "flags": "___"
+    },
+    {
+      "stream_index": 0,
+      "pts": 6720,
+      "dts": 6048,
+      "duration": 672,
+      "size": "12",
+      "flags": "___"
+    },
+    {
+      "stream_index": 0,
+      "pts": 9392,
+      "dts": 6720,
+      "duration": 672,
+      "size": "16",
+      "flags": "___"
+    },
+    {
+      "stream_index": 0,
+      "pts": 8048,
+      "dts": 7392,
+      "duration": 656,
+      "size": "14",
+      "flags": "___"
+    },
+    {
+      "stream_index": 0,
+      "pts": 8720,
+      "dts": 8048,
+      "duration": 672,
+      "size": "12",
+      "flags": "___"
+    },
+    {
+      "stream_index": 0,
+      "pts": 10064,
+      "dts": 8720,
+      "duration": 672,
+      "size": "795",
+      "flags": "K__"
+    },
+    {
+      "stream_index": 0,
+      "pts": 12720,
+      "dts": 9392,
+      "duration": 672,
+      "size": "41",
+      "flags": "___"
+    },
+    {
+      "stream_index": 0,
+      "pts": 11392,
+      "dts": 10064,
+      "duration": 656,
+      "size": "12",
+      "flags": "___"
+    },
+    {
+      "stream_index": 0,
+      "pts": 10720,
+      "dts": 10720,
+      "duration": 672,
+      "size": "12",
+      "flags": "___"
+    },
+    {
+      "stream_index": 0,
+      "pts": 12064,
+      "dts": 11392,
+      "duration": 672,
+      "size": "12",
+      "flags": "___"
+    },
+    {
+      "stream_index": 0,
+      "pts": 15392,
+      "dts": 12064,
+      "duration": 656,
+      "size": "35",
+      "flags": "___"
+    },
+    {
+      "stream_index": 0,
+      "pts": 14064,
+      "dts": 12720,
+      "duration": 672,
+      "size": "14",
+      "flags": "___"
+    },
+    {
+      "stream_index": 0,
+      "pts": 13392,
+      "dts": 13392,
+      "duration": 672,
+      "size": "15",
+      "flags": "___"
+    },
+    {
+      "stream_index": 0,
+      "pts": 14720,
+      "dts": 14064,
+      "duration": 656,
+      "size": "12",
+      "flags": "___"
+    },
+    {
+      "stream_index": 0,
+      "pts": 17392,
+      "dts": 14720,
+      "duration": 672,
+      "size": "30",
+      "flags": "___"
+    },
+    {
+      "stream_index": 0,
+      "pts": 16064,
+      "dts": 15392,
+      "duration": 672,
+      "size": "14",
+      "flags": "___"
+    },
+    {
+      "stream_index": 1,
+      "pts": 0,
+      "dts": 0,
+      "duration": 1024,
+      "size": "507",
+      "flags": "K__"
+    },
+    {
+      "stream_index": 0,
+      "pts": 16736,
+      "dts": 16064,
+      "duration": 656,
+      "size": "12",
+      "flags": "___"
+    },
+    {
+      "stream_index": 1,
+      "pts": 1024,
+      "dts": 1024,
+      "duration": 1024,
+      "size": "356",
+      "flags": "K__"
+    },
+    {
+      "stream_index": 1,
+      "pts": 2048,
+      "dts": 2048,
+      "duration": 1024,
+      "size": "293",
+      "flags": "K__"
+    },
+    {
+      "stream_index": 1,
+      "pts": 3072,
+      "dts": 3072,
+      "duration": 1024,
+      "size": "452",
+      "flags": "K__"
+    },
+    {
+      "stream_index": 1,
+      "pts": 4096,
+      "dts": 4096,
+      "duration": 1024,
+      "size": "361",
+      "flags": "K__"
+    },
+    {
+      "stream_index": 1,
+      "pts": 5120,
+      "dts": 5120,
+      "duration": 1024,
+      "size": "383",
+      "flags": "K__"
+    },
+    {
+      "stream_index": 1,
+      "pts": 6144,
+      "dts": 6144,
+      "duration": 1024,
+      "size": "420",
+      "flags": "K__"
+    },
+    {
+      "stream_index": 1,
+      "pts": 7168,
+      "dts": 7168,
+      "duration": 1024,
+      "size": "419",
+      "flags": "K__"
+    },
+    {
+      "stream_index": 1,
+      "pts": 8192,
+      "dts": 8192,
+      "duration": 1024,
+      "size": "470",
+      "flags": "K__"
+    }
+  ]
+}

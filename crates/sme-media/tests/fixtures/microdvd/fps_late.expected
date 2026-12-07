@@ -1,0 +1,9 @@
+probe 1
+rate 25/1
+packet 5 4
+packet 10 10
+packet 30 10
+dialogues 3
+text 78
+text 79
+text 7a

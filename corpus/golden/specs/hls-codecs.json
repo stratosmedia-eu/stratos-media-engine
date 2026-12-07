@@ -1,0 +1,130 @@
+{
+  "source": "specs/hls-codec-strings.md",
+  "golden": "corpus/golden/hls-probe/*.json",
+  "count": 10,
+  "note": "worked example = the first golden probe stream with that codec_name. mime_codec_string is what the reference ffprobe prints for the init-plus-first-segment probe. HEVC has a worked example with a null mime string (hvc1 MP4): see the source for the gap.",
+  "codecs": [
+    {
+      "codec": "H.264",
+      "ffprobe_codec_name": "h264",
+      "string_form": null,
+      "derived_from": null,
+      "ffmpeg_code": null,
+      "worked_examples_from_golden_hls_probe": [
+        {
+          "file": "h264_aac_fmp4.json",
+          "codec_tag_string": "avc1",
+          "mime_codec_string": "avc1.42c00c",
+          "profile": "Constrained Baseline",
+          "level": 12
+        }
+      ],
+      "worked_example_note": null
+    },
+    {
+      "codec": "HEVC",
+      "ffprobe_codec_name": "hevc",
+      "string_form": "`hvc1.<profile>.<compat hex>.<L",
+      "derived_from": "H><level>.<constraints>` (3GPP TS 26.244 form; FFmpeg's code)",
+      "ffmpeg_code": "`hevc_aac_stereo.mp4` with `-tag:v hvc1`: the reference gives no string (`mime_codec_string` absent). The MKV copy keeps no `hvc1` tag (`[0][0][0][0]`), so no string either. **Gap** (see below)",
+      "worked_examples_from_golden_hls_probe": [
+        {
+          "file": "hevc_aac_mp4.json",
+          "codec_tag_string": "hvc1",
+          "mime_codec_string": null,
+          "profile": "Main",
+          "level": 60
+        }
+      ],
+      "worked_example_note": null
+    },
+    {
+      "codec": "AV1",
+      "ffprobe_codec_name": "av1",
+      "string_form": null,
+      "derived_from": null,
+      "ffmpeg_code": null,
+      "worked_examples_from_golden_hls_probe": [
+        {
+          "file": "av1_aac_mp4.json",
+          "codec_tag_string": "av01",
+          "mime_codec_string": "av01.0.00M.08",
+          "profile": "Main",
+          "level": 0
+        }
+      ],
+      "worked_example_note": null
+    },
+    {
+      "codec": "AAC",
+      "ffprobe_codec_name": "aac",
+      "string_form": null,
+      "derived_from": null,
+      "ffmpeg_code": null,
+      "worked_examples_from_golden_hls_probe": [
+        {
+          "file": "av1_aac_mp4.json",
+          "codec_tag_string": "mp4a",
+          "mime_codec_string": "mp4a.40.2",
+          "profile": "LC",
+          "level": null
+        }
+      ],
+      "worked_example_note": null
+    },
+    {
+      "codec": "MP2 / MP3",
+      "ffprobe_codec_name": "mp3",
+      "string_form": null,
+      "derived_from": null,
+      "ffmpeg_code": null,
+      "worked_examples_from_golden_hls_probe": [],
+      "worked_example_note": "no golden HLS probe file for this codec in corpus/golden/hls-probe (the golden set covers H.264, HEVC, AV1 and AAC)"
+    },
+    {
+      "codec": "AC-3",
+      "ffprobe_codec_name": "ac3",
+      "string_form": null,
+      "derived_from": null,
+      "ffmpeg_code": null,
+      "worked_examples_from_golden_hls_probe": [],
+      "worked_example_note": "no golden HLS probe file for this codec in corpus/golden/hls-probe (the golden set covers H.264, HEVC, AV1 and AAC)"
+    },
+    {
+      "codec": "E-AC-3",
+      "ffprobe_codec_name": "eac3",
+      "string_form": null,
+      "derived_from": null,
+      "ffmpeg_code": null,
+      "worked_examples_from_golden_hls_probe": [],
+      "worked_example_note": "no golden HLS probe file for this codec in corpus/golden/hls-probe (the golden set covers H.264, HEVC, AV1 and AAC)"
+    },
+    {
+      "codec": "Opus",
+      "ffprobe_codec_name": "opus",
+      "string_form": null,
+      "derived_from": null,
+      "ffmpeg_code": null,
+      "worked_examples_from_golden_hls_probe": [],
+      "worked_example_note": "no golden HLS probe file for this codec in corpus/golden/hls-probe (the golden set covers H.264, HEVC, AV1 and AAC)"
+    },
+    {
+      "codec": "FLAC",
+      "ffprobe_codec_name": "flac",
+      "string_form": null,
+      "derived_from": null,
+      "ffmpeg_code": null,
+      "worked_examples_from_golden_hls_probe": [],
+      "worked_example_note": "no golden HLS probe file for this codec in corpus/golden/hls-probe (the golden set covers H.264, HEVC, AV1 and AAC)"
+    },
+    {
+      "codec": "VP9",
+      "ffprobe_codec_name": "vp9",
+      "string_form": null,
+      "derived_from": null,
+      "ffmpeg_code": null,
+      "worked_examples_from_golden_hls_probe": [],
+      "worked_example_note": "no golden HLS probe file for this codec in corpus/golden/hls-probe (the golden set covers H.264, HEVC, AV1 and AAC)"
+    }
+  ]
+}

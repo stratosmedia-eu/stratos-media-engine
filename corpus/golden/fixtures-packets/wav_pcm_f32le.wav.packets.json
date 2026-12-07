@@ -1,0 +1,37 @@
+{
+  "source": "crates/sme-media/tests/fixtures/riff/wav_pcm_f32le.wav",
+  "packets": [
+    {
+      "stream_index": 0,
+      "pts": 0,
+      "dts": 0,
+      "duration": 512,
+      "size": "2048",
+      "flags": "K__"
+    },
+    {
+      "stream_index": 0,
+      "pts": 512,
+      "dts": 512,
+      "duration": 512,
+      "size": "2048",
+      "flags": "K__"
+    },
+    {
+      "stream_index": 0,
+      "pts": 1024,
+      "dts": 1024,
+      "duration": 512,
+      "size": "2048",
+      "flags": "K__"
+    },
+    {
+      "stream_index": 0,
+      "pts": 1536,
+      "dts": 1536,
+      "duration": 64,
+      "size": "256",
+      "flags": "K__"
+    }
+  ]
+}

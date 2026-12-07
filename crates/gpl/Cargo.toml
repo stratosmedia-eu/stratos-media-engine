@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (c) Stratos Contributors. See LICENSE in the project root.
+
+# The GPL build's crates (E-01, E-11 D1), a workspace of their own: the root workspace excludes this folder, so a plain
+# `cargo build`, `cargo test` or `cargo deny` there never compiles or lists GPL code. sme-cli's `gpl` feature uses them
+# as path dependencies; their own tests run with `cargo test --manifest-path crates/gpl/Cargo.toml` (scripts/check-all.sh
+# does when the native libraries are built).
+[workspace]
+resolver = "3"
+members = ["sme-x264-sys", "sme-x264"]
+
+[workspace.package]
+version = "0.1.64"
+edition = "2024"
+rust-version = "1.85"
+license = "GPL-2.0-or-later"
+repository = "https://github.com/stratosmedia-eu/stratos-media-engine"
+authors = ["Stratos Contributors"]
+publish = false
+
+[workspace.dependencies]
+sme-x264-sys = { path = "sme-x264-sys" }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+undocumented_unsafe_blocks = "deny"

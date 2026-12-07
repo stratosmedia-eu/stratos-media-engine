@@ -1,0 +1,78 @@
+{
+  "source": "specs/language-disposition.md",
+  "note": "Cells as written in the source. Flags are the AV_DISPOSITION_* names with their bit values as written. The MP4 disposition cells marked \"not checked\" were not verified in FFmpeg code.",
+  "language": [
+    {
+      "container": "Matroska",
+      "field": "`TrackLanguage` (ISO 639-2 code, three letters)",
+      "read_by_ffmpeg": "`track->language`; printed as `language` tag when not `und`",
+      "packing_and_default": "EBML default `eng` (the element's default in the parser table, so an absent element reads as `eng`)",
+      "source": "`matroskadec.c:617`, tag at `matroskadec.c:3253–3254`"
+    },
+    {
+      "container": "Matroska",
+      "field": "`LanguageIETF` (BCP 47)",
+      "read_by_ffmpeg": "**not read**: no reader in `matroskadec.c` (grep for `IETF` finds none)",
+      "packing_and_default": "—",
+      "source": "`matroskadec.c` (absent)"
+    },
+    {
+      "container": "MP4",
+      "field": "`mdhd` language (16 bits)",
+      "read_by_ffmpeg": "`ff_mov_lang_to_iso639` → 3 letters; printed as `language` tag when not `und`",
+      "packing_and_default": "packed: 1 pad bit + three 5-bit values, each `letter − 0x60`; a value below `0x400` is an old Apple code (table `mov_mdhd_language_map`)",
+      "source": "`isom.c:260–280` (`ff_mov_lang_to_iso639`), `mov.c:1904–1943` (`mov_read_mdhd`), table `isom.c:91`"
+    }
+  ],
+  "disposition": [
+    {
+      "ffprobe_key": "`default`",
+      "flag": "`AV_DISPOSITION_DEFAULT` (1<<0)",
+      "matroska_source": "`FlagDefault` → `track->flag_default`; set at `matroskadec.c:3233–3234`",
+      "mp4_source": "`tkhd` enabled flag (`MOV_TKHD_FLAG_ENABLED`) → default, `mov.c:5608`",
+      "missing": "0"
+    },
+    {
+      "ffprobe_key": "`forced`",
+      "flag": "`AV_DISPOSITION_FORCED` (1<<6)",
+      "matroska_source": "`FlagForced` → `flag_forced`; `matroskadec.c:3235–3236`",
+      "mp4_source": "no native flag",
+      "missing": "0"
+    },
+    {
+      "ffprobe_key": "`hearing_impaired`",
+      "flag": "`AV_DISPOSITION_HEARING_IMPAIRED` (1<<7)",
+      "matroska_source": "`FlagHearingImpaired`; `matroskadec.c:3239–3240`",
+      "mp4_source": "not read by FFmpeg's `tkhd` path (PROBE-R1 §5.1 says \"accessibility descriptor\"; **not checked** in code here)",
+      "missing": "0"
+    },
+    {
+      "ffprobe_key": "`visual_impaired`",
+      "flag": "`AV_DISPOSITION_VISUAL_IMPAIRED` (1<<8)",
+      "matroska_source": "`FlagVisualImpaired`; `matroskadec.c:3241–3242`",
+      "mp4_source": "not checked",
+      "missing": "0"
+    },
+    {
+      "ffprobe_key": "`comment`",
+      "flag": "`AV_DISPOSITION_COMMENT` (1<<3)",
+      "matroska_source": "`FlagCommentary` → `flag_comment`; `matroskadec.c:3237–3238`",
+      "mp4_source": "not checked",
+      "missing": "0"
+    },
+    {
+      "ffprobe_key": "`original` / `dub`",
+      "flag": "`AV_DISPOSITION_ORIGINAL` (1<<2) / `AV_DISPOSITION_DUB` (1<<1)",
+      "matroska_source": "`FlagOriginal` (present): 1 → `ORIGINAL`, 0 → `DUB`; `matroskadec.c:3243–3245`",
+      "mp4_source": "not checked",
+      "missing": "both 0 when `FlagOriginal` is absent"
+    },
+    {
+      "ffprobe_key": "`attached_pic`",
+      "flag": "`AV_DISPOSITION_ATTACHED_PIC` (1<<10)",
+      "matroska_source": "attachment with an image MIME type (PROBE-R1 §5.1 `MKV:3437`)",
+      "mp4_source": "`covr` atom (PROBE-R1 §5.1 `MOV:251`)",
+      "missing": "0"
+    }
+  ]
+}

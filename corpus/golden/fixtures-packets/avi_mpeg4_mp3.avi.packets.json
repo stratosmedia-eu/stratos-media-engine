@@ -1,0 +1,61 @@
+{
+  "source": "crates/sme-media/tests/fixtures/riff/avi_mpeg4_mp3.avi",
+  "packets": [
+    {
+      "stream_index": 1,
+      "pts": 0,
+      "dts": 0,
+      "duration": 1,
+      "size": "288",
+      "flags": "K__"
+    },
+    {
+      "stream_index": 1,
+      "pts": 1,
+      "dts": 1,
+      "duration": 1,
+      "size": "288",
+      "flags": "K__"
+    },
+    {
+      "stream_index": 0,
+      "pts": 0,
+      "dts": 0,
+      "duration": 1,
+      "size": "1107",
+      "flags": "K__"
+    },
+    {
+      "stream_index": 1,
+      "pts": 2,
+      "dts": 2,
+      "duration": 1,
+      "size": "288",
+      "flags": "K__"
+    },
+    {
+      "stream_index": 1,
+      "pts": 3,
+      "dts": 3,
+      "duration": 1,
+      "size": "288",
+      "flags": "K__"
+    },
+    {
+      "stream_index": 0,
+      "pts": 3,
+      "dts": 3,
+      "duration": 1,
+      "size": "16",
+      "flags": "___"
+    },
+    {
+      "stream_index": 1,
+      "pts": 4,
+      "dts": 4,
+      "duration": 1,
+      "size": "288",
+      "flags": "K__"
+    }
+  ]
+}

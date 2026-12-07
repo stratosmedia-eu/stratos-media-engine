@@ -1,0 +1,35 @@
+{
+  "id": "h264_srt",
+  "sources": {
+    "srt": {
+      "file": "corpus/golden/subtitles/h264_srt/out.srt",
+      "cues": [
+        {
+          "start_ms": 500,
+          "end_ms": 1500,
+          "text": "Hello, SME"
+        },
+        {
+          "start_ms": 1800,
+          "end_ms": 2800,
+          "text": "Second line"
+        }
+      ]
+    },
+    "webvtt": {
+      "file": "corpus/golden/subtitles-vtt/h264_srt.vtt",
+      "cues": [
+        {
+          "start_ms": 500,
+          "end_ms": 1500,
+          "text": "Hello, SME"
+        },
+        {
+          "start_ms": 1800,
+          "end_ms": 2800,
+          "text": "Second line"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,11 @@
+<SAMI>
+<HEAD><TITLE>t</TITLE><STYLE TYPE="text/css"><!--
+P { font-size:20pt; }
+.ENCC { Name:English; lang:en-US; }
+--></STYLE></HEAD>
+<BODY>
+<SYNC Start=0><P>a &amp; b &lt;c&gt; &quot;q&quot; &copy; &#65; &nbsp;x
+<SYNC Start=1000><P>&nbsp;&nbsp;
+<SYNC Start=2000><P>   &nbsp;
+</BODY>
+</SAMI>

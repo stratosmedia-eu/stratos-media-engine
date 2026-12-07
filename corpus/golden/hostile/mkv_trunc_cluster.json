@@ -1,0 +1,8 @@
+{
+  "file": "mkv_trunc_cluster.mkv",
+  "mutation": "Truncated right before first Cluster element",
+  "expected_outcome": "malformed",
+  "exit_code": 1,
+  "first_error_line": "[matroska,webm @ 0x5d92f13e0d40] File ended prematurely at pos. 744 (0x2e8)",
+  "json": {}
+}

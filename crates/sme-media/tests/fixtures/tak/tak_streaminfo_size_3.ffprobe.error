@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+# Copyright (c) Stratos Contributors. See LICENSE in the project root.
+# Reference: jellyfin-ffmpeg 8.1.3-1 ffprobe exit code 1; last stderr line:
+crates/sme-media/tests/fixtures/tak/tak_streaminfo_size_3.tak: Invalid data found when processing input

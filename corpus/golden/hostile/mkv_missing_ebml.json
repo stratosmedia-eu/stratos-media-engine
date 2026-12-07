@@ -1,0 +1,8 @@
+{
+  "file": "mkv_missing_ebml.mkv",
+  "mutation": "Missing required EBML header (starts at Segment)",
+  "expected_outcome": "malformed",
+  "exit_code": 1,
+  "first_error_line": "[matroska,webm @ 0x63567eeddd40] Format matroska,webm detected only with low score of 1, misdetection possible!",
+  "json": {}
+}

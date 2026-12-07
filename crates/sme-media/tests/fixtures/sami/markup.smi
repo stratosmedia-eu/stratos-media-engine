@@ -1,0 +1,12 @@
+<SAMI>
+<HEAD><TITLE>t</TITLE><STYLE TYPE="text/css"><!--
+P { font-size:20pt; }
+.ENCC { Name:English; lang:en-US; }
+--></STYLE></HEAD>
+<BODY>
+<SYNC Start=0><P><b>bold</b> <i>it</i> <u>un</u> <s>s</s> <B>UP</B>
+<SYNC Start=1000><P><font color="red" size=20 face="Arial">x</font> y
+<SYNC Start=2000><P><font color=#00ff00>g<font size=30>big</font>back</font>
+<SYNC Start=3000><P><font color=0x0000ff face=Times New>b</font>
+</BODY>
+</SAMI>

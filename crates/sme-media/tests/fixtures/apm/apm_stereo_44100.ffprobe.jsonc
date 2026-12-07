@@ -1,0 +1,80 @@
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (c) Stratos Contributors. See LICENSE in the project root.
+// Reference: jellyfin-ffmpeg 8.1.3-1 ffprobe -f apm -show_streams -show_format -show_packets -read_intervals "%+#1" on the file made by ffmpeg -f apm (-c:a adpcm_ima_apm).
+{
+    "packets": [
+        {
+            "codec_type": "audio",
+            "stream_index": 0,
+            "pts": 0,
+            "pts_time": "0.000000",
+            "dts": 0,
+            "dts_time": "0.000000",
+            "duration": 4096,
+            "duration_time": "0.092880",
+            "size": "4096",
+            "pos": "100",
+            "flags": "K__"
+        }
+    ],
+    "streams": [
+        {
+            "index": 0,
+            "codec_name": "adpcm_ima_apm",
+            "codec_long_name": "ADPCM IMA Ubisoft APM",
+            "codec_type": "audio",
+            "codec_tag_string": "[0][0][0][0]",
+            "codec_tag": "0x0000",
+            "sample_fmt": "s16",
+            "sample_rate": "44100",
+            "channels": 2,
+            "channel_layout": "stereo",
+            "bits_per_sample": 4,
+            "initial_padding": 0,
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/44100",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 13230,
+            "duration": "0.300000",
+            "bit_rate": "352800",
+            "nb_read_packets": "1",
+            "extradata_size": 28,
+            "disposition": {
+                "default": 0,
+                "dub": 0,
+                "original": 0,
+                "comment": 0,
+                "lyrics": 0,
+                "karaoke": 0,
+                "forced": 0,
+                "hearing_impaired": 0,
+                "visual_impaired": 0,
+                "clean_effects": 0,
+                "attached_pic": 0,
+                "timed_thumbnails": 0,
+                "non_diegetic": 0,
+                "captions": 0,
+                "descriptions": 0,
+                "metadata": 0,
+                "dependent": 0,
+                "still_image": 0,
+                "multilayer": 0
+            }
+        }
+    ],
+    "format": {
+        "filename": "crates/sme-media/tests/fixtures/apm/apm_stereo_44100.apm",
+        "nb_streams": 1,
+        "nb_programs": 0,
+        "nb_stream_groups": 0,
+        "format_name": "apm",
+        "format_long_name": "Ubisoft Rayman 2 APM",
+        "start_time": "0.000000",
+        "duration": "0.300000",
+        "size": "13330",
+        "bit_rate": "355466",
+        "probe_score": 0
+    }
+}

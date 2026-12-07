@@ -1,0 +1,3 @@
+[in#0 @ 0x6502b1decac0] Error opening input: Invalid data found when processing input
+Error opening input file crates/sme-media/tests/fixtures/to_srt/mpsub/zero_half_neg.sub.
+Error opening input files: Invalid data found when processing input

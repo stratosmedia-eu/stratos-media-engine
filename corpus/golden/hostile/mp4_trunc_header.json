@@ -1,0 +1,8 @@
+{
+  "file": "mp4_trunc_header.mp4",
+  "mutation": "Truncated at 16 bytes (mid-ftyp header)",
+  "expected_outcome": "malformed",
+  "exit_code": 1,
+  "first_error_line": "[mov,mp4,m4a,3gp,3g2,mj2 @ 0x5feac46d9d40] moov atom not found",
+  "json": {}
+}

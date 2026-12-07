@@ -1,0 +1,87 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+# Copyright (c) Stratos Contributors. See LICENSE in the project root.
+# AC3-04: the AC-3 encoder cases. name, layout, sample rate, bit rate (0 default), signal, frames, reference options.
+# Made into fixtures by a script; read by crates/sme-media/tests/ac3_encode.rs.
+mono_96k	mono	48000	96000	pink	3	
+st_192k	stereo	48000	192000	pink	3	
+st_default	stereo	48000	0	pink	3	
+st_corr_192k	stereo	48000	192000	corr	3	
+st_corr_96k	stereo	48000	96000	corr	3	
+st_corr_64k	stereo	48000	64000	corr	3	
+st_128k_44k	stereo	44100	128000	pink	4	
+st_128k_32k	stereo	32000	128000	pink	3	
+st_loud_192k	stereo	48000	192000	loud	3	
+st_silence_192k	stereo	48000	192000	silence	3	
+mono_impulses_96k	mono	48000	96000	impulses	3	
+mono_tones_96k	mono	48000	96000	tones	3	
+l21_192k	2.1	48000	192000	pink	3	
+c30_192k	3.0	48000	192000	pink	3	
+c30_corr_192k	3.0	48000	192000	corr	3	
+s21_192k	3.0(back)	48000	192000	pink	3	
+q40_256k	4.0	48000	256000	pink	3	
+quad_256k	quad	48000	256000	pink	3	
+quad_side_256k	quad(side)	48000	256000	pink	3	
+c50_320k	5.0	48000	320000	pink	3	
+c50side_320k	5.0(side)	48000	320000	pink	3	
+c41_384k	4.1	48000	384000	pink	3	
+c51_384k	5.1	48000	384000	pink	3	
+c51_448k_corr	5.1	48000	448000	corr	3	
+c51_256k_corr	5.1	48000	256000	corr	3	
+c51_640k	5.1	48000	640000	pink	3	
+c51_loud_640k	5.1	48000	640000	loud	3	
+c51_loud_384k	5.1	48000	384000	loud	3	
+c51_side_384k	5.1(side)	48000	384000	pink	3	
+c51_44k_384k	5.1	44100	384000	pink	3	
+c51_tones_384k	5.1	48000	384000	tones	3	
+st_dialnorm	stereo	48000	192000	corr	3	-dialnorm -27
+st_dsur_on	stereo	48000	192000	corr	3	-dsur_mode on
+st_dsur_off	stereo	48000	192000	corr	3	-dsur_mode off
+st_mixlev_room	stereo	48000	192000	corr	3	-mixing_level 90 -room_type large
+st_mixlev_small	stereo	48000	192000	corr	3	-mixing_level 105 -room_type small
+st_no_remat	stereo	48000	192000	corr	3	-stereo_rematrixing 0
+st_cpl_off	stereo	48000	192000	corr	3	-channel_coupling 0
+st_cpl_on_band3	stereo	48000	256000	corr	3	-channel_coupling 1 -cpl_start_band 3
+st_cpl_on_band12	stereo	48000	192000	corr	3	-channel_coupling 1 -cpl_start_band 12
+st_cutoff12k	stereo	48000	192000	corr	3	-cutoff 12000
+st_cutoff30k	stereo	48000	192000	pink	3	-cutoff 30000
+st_copyright	stereo	48000	192000	pink	3	-copyright 1 -original 0
+st_dheadphone	stereo	48000	192000	pink	3	-dheadphone_mode on
+st_ad_hdcd	stereo	48000	192000	pink	3	-ad_conv_type hdcd
+st_dmix_ltrt	stereo	48000	192000	pink	3	-dmix_mode ltrt
+c51_mixlev	5.1	48000	384000	pink	3	-center_mixlev 0.707 -surround_mixlev 0.707
+c51_mixlev_zero	5.1	48000	384000	pink	3	-center_mixlev 0.5 -surround_mixlev 0
+c51_dmix_loro	5.1	48000	384000	pink	3	-dmix_mode loro -loro_cmixlev 0.5 -loro_surmixlev 0.5 -ltrt_cmixlev 1.0 -ltrt_surmixlev 0.707
+c51_dmix_dplii	5.1	48000	384000	pink	3	-dmix_mode dplii
+c51_dsurex	5.1	48000	384000	pink	3	-dsurex_mode on -dheadphone_mode off
+c51_dsurex_dpliiz	5.1	48000	384000	pink	3	-dsurex_mode dpliiz -ad_conv_type hdcd
+c51_cutoff16k	5.1	48000	448000	corr	3	-cutoff 16000
+c51_cpl_off	5.1	48000	448000	corr	3	-channel_coupling 0
+c51_cpl_on_band5	5.1	48000	448000	corr	3	-channel_coupling 1 -cpl_start_band 5
+mono_commentary	mono	48000	96000	pink	3	-audio_service_type 5
+st_karaoke	stereo	48000	192000	pink	3	-audio_service_type 8
+st_visual	stereo	48000	192000	pink	3	-audio_service_type 2
+st_effects	stereo	48000	192000	pink	3	-audio_service_type 1
+mono_44k_long	mono	44100	64000	pink	12	
+st_44k_long_corr	stereo	44100	128000	corr	8	
+st_44k_long_default	stereo	44100	0	pink	8	
+c51_32k_384k	5.1	32000	384000	pink	3	
+c51_44k_448k_corr	5.1	44100	448000	corr	3	
+c30_32k_192k	3.0	32000	192000	corr	3	
+mono_32k_48k	mono	32000	48000	pink	3	
+mono_48k_32k	mono	48000	32000	pink	3	
+st_48k_64k_loud	stereo	48000	64000	loud	3	
+rv_sine_st	stereo	48000	192000	lavfi=sine=f=1000:r=48000:d=0.1,aformat=channel_layouts=stereo	0	
+rv_square_mono	mono	48000	64000	lavfi=aevalsrc=0.99*sgn(sin(2*PI*200*t)):s=48000:d=0.1	0	
+rv_silence_51	5.1	48000	384000	lavfi=anullsrc=r=48000:cl=5.1,atrim=duration=0.1	0	
+rv_impulse_st	stereo	44100	160000	lavfi=aevalsrc=if(lt(mod(n\,500)\,2)\,0.95\,0)|if(lt(mod(n\,333)\,2)\,-0.95\,0):s=44100:d=0.1	0	
+rv_chirp_51_640	5.1	48000	640000	lavfi=aevalsrc=0.9*sin(2*PI*(100+9000*t)*t)|0.8*sin(2*PI*(300+5000*t)*t)|0.7*sin(2*PI*440*t)|0.6*sin(2*PI*50*t)|0.5*random(0)|0.5*random(1):s=48000:d=0.1	0	
+rv_quad_cpl	quad	32000	224000	lavfi=aevalsrc=0.4*random(0)|0.4*random(1)|0.4*random(2)|0.4*random(3):s=32000:d=0.1	0	-channel_coupling 1 -cpl_start_band 3
+rv_st_norematrix	stereo	48000	96000	lavfi=aevalsrc=sin(2*PI*300*t)|0.99*sin(2*PI*300*t+0.05):s=48000:d=0.1	0	-stereo_rematrixing 0
+rv_51_meta	5.1(side)	48000	448000	lavfi=aevalsrc=0.5*random(0)|0.5*random(1)|0.3*random(2)|0.3*sin(2*PI*60*t)|0.4*random(4)|0.4*random(5):s=48000:d=0.1	0	-dialnorm -27 -center_mixlev 0.707 -surround_mixlev 0.5 -dmix_mode loro -original 0 -copyright 1
+rv_mono_32k_lowbr	mono	32000	32000	lavfi=aevalsrc=0.6*random(0):s=32000:d=0.1	0	
+rv_st_cutoff	stereo	48000	128000	lavfi=aevalsrc=0.5*random(0)|0.5*random(1):s=48000:d=0.1	0	-cutoff 8000
+st_partial_192k	stereo	48000	192000	pink	2.4	
+c51_partial_384k	5.1	48000	384000	corr	1.7	
+mono_44k_partial	mono	44100	64000	pink	5.3	
+st_tiny_192k	stereo	48000	192000	pink	0.05	
+c51_32k_partial	5.1	32000	384000	pink	1.2	

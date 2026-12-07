@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+# Copyright (c) Stratos Contributors. See LICENSE in the project root.
+
+[package]
+name = "sme-cli"
+description = "Stratos Media Engine: the sme program, with a command line compatible with FFmpeg's for media servers"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "sme"
+path = "src/main.rs"
+
+[dependencies]
+sme-core.workspace = true
+sme-media.workspace = true
+# The GPL build (E-01, VID-02b): libavcodec's H.264 decoder (LGPL, linked statically) and libx264 (GPL). Neither is in
+# the default build; `scripts/native-libs.sh --with-x264` builds the native libraries first.
+sme-avcodec = { workspace = true, optional = true }
+sme-avcodec-sys = { workspace = true, optional = true }
+sme-x264 = { path = "../gpl/sme-x264", optional = true }
+
+[features]
+gpl = ["dep:sme-avcodec", "dep:sme-avcodec-sys", "dep:sme-x264"]
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+proptest.workspace = true

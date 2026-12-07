@@ -1,0 +1,76 @@
+n	set	kind	source	distance	ffprobe	log	right
+0	bytes	argon_refuses	hevc_hev1.mp4	bits 1	refuses	[hevc @ 0x5f6c8b9ead40] No start code is found. /     Last message repeated 1 times	argon
+1	bytes	argon_refuses	hevc_hev1.mp4	bits 8	refuses	[hevc @ 0x5e3d830b6d40] No start code is found. /     Last message repeated 1 times	argon
+2	bytes	argon_refuses	hevc_hev1.mp4	bits 1	refuses	[hevc @ 0x5666d5926d40] No start code is found. /     Last message repeated 1 times	argon
+3	bytes	argon_refuses	hevc_hev1.mp4	bits 1	refuses	[hevc @ 0x63c7a957ed40] No start code is found. /     Last message repeated 1 times	argon
+4	bytes	values_differ	hevc_hev1.mp4	bits 1	accepts (64, 64, 2)		argon
+5	bytes	argon_refuses	hevc_hev1.mp4	bits 1	refuses	[hevc @ 0x64d654fd6d40] VPS 0 does not exist / [hevc @ 0x64d654fd6d40] SPS 0 does not exist.	argon
+6	bytes	argon_refuses	hevc_hev1.mp4	bits 8	refuses	[hevc @ 0x58740456fd40] VPS 0 does not exist / [hevc @ 0x58740456fd40] SPS 0 does not exist.	argon
+7	bytes	argon_refuses	hevc_hev1.mp4	bits 1	refuses	[hevc @ 0x5efff7553d40] VPS 0 does not exist / [hevc @ 0x5efff7553d40] SPS 0 does not exist.	argon
+8	bytes	argon_refuses	hevc_hev1.mp4	bits 1	refuses	[hevc @ 0x5fbcf1a73d40] SPS id out of range: 126 / [hevc @ 0x5fbcf1a73d40] VPS 0 does not exist	argon
+9	bytes	argon_refuses	hevc_hev1.mp4	bits 1	refuses	[hevc @ 0x5f1a241f5d40] VPS 0 does not exist / [hevc @ 0x5f1a241f5d40] SPS 0 does not exist.	argon
+10	bytes	argon_refuses	hevc_hev1.mp4	bits 1	refuses	[hevc @ 0x61995d415d40] VPS 0 does not exist / [hevc @ 0x61995d415d40] SPS 0 does not exist.	argon
+11	bytes	argon_refuses	hevc_hev1.mp4	bits 8	refuses	[hevc @ 0x56ff02ba2d40] vps_base_layer_internal_flag or vps_base_layer_available_flag not set / [hevc @ 0x56ff02ba2d40] VPS 0 does not exist	argon
+12	bytes	argon_refuses	hevc_hev1.mp4	bits 1	refuses	[hevc @ 0x59ea76229d40] VPS 0 does not exist / [hevc @ 0x59ea76229d40] SPS 0 does not exist.	argon
+13	bytes	argon_refuses	hevc_hev1.mp4	bits 1	refuses	[hevc @ 0x5ac9b5ebcd40] vps_base_layer_internal_flag or vps_base_layer_available_flag not set / [hevc @ 0x5ac9b5ebcd40] VPS 0 does not exist	argon
+14	bytes	argon_refuses	hevc_hev1.mp4	bits 8	refuses	[hevc @ 0x5b56914bcd40] vps_max_sub_layers out of range: 8 / [hevc @ 0x5b56914bcd40] VPS 0 does not exist	argon
+15	bytes	argon_refuses	hevc_hev1.mp4	bits 1	refuses	[hevc @ 0x5657b7c96d40] PTL information for sublayer 0 too short / [hevc @ 0x5657b7c96d40] VPS 0 does not exist	argon
+16	bytes	argon_refuses	hevc_hev1.mp4	bits 1	refuses	[hevc @ 0x62d30b24cd40] vps_reserved_ffff_16bits is not 0xffff / [hevc @ 0x62d30b24cd40] VPS 0 does not exist	argon
+17	bytes	argon_refuses	hevc_hev1.mp4	bits 1	refuses	[hevc @ 0x593715d40d40] vps_reserved_ffff_16bits is not 0xffff / [hevc @ 0x593715d40d40] VPS 0 does not exist	argon
+18	bytes	argon_refuses	hevc_hev1.mp4	bits 8	refuses	[hevc @ 0x6028b6bc2d40] vps_reserved_ffff_16bits is not 0xffff / [hevc @ 0x6028b6bc2d40] VPS 0 does not exist	argon
+19	bytes	argon_refuses	hevc_hev1.mp4	bits 1	refuses	[hevc @ 0x56be7937ad40] vps_reserved_ffff_16bits is not 0xffff / [hevc @ 0x56be7937ad40] VPS 0 does not exist	argon
+20	bytes	argon_refuses	hevc_hev1.mp4	bits 1	refuses	[hevc @ 0x6353a5cc1d40] vps_reserved_ffff_16bits is not 0xffff / [hevc @ 0x6353a5cc1d40] VPS 0 does not exist	argon
+21	bytes	argon_refuses	hevc_hev1.mp4	bits 1	refuses	[hevc @ 0x5b51ee802d40] vps_reserved_ffff_16bits is not 0xffff / [hevc @ 0x5b51ee802d40] VPS 0 does not exist	argon
+22	bytes	argon_refuses	hevc_hev1.mp4	bits 1	refuses	[hevc @ 0x627612641d40] vps_reserved_ffff_16bits is not 0xffff / [hevc @ 0x627612641d40] VPS 0 does not exist	argon
+23	bytes	argon_refuses	hevc_hev1.mp4	bits 8	refuses	[hevc @ 0x5a46d8cf8d40] vps_reserved_ffff_16bits is not 0xffff / [hevc @ 0x5a46d8cf8d40] VPS 0 does not exist	argon
+24	bytes	argon_refuses	hevc_hev1.mp4	bits 1	refuses	[hevc @ 0x5de396eb6d40] vps_reserved_ffff_16bits is not 0xffff / [hevc @ 0x5de396eb6d40] VPS 0 does not exist	argon
+25	bytes	argon_refuses	hevc_hev1.mp4	bits 1	refuses	[hevc @ 0x6423bad71d40] vps_reserved_ffff_16bits is not 0xffff / [hevc @ 0x6423bad71d40] VPS 0 does not exist	argon
+26	bytes	values_differ	hevc_hev1.mp4	bits 1	accepts (64, 64, 2)		argon
+27	bytes	values_differ	hevc_hev1.mp4	bits 8	accepts (64, 64, 2)		argon
+28	bytes	values_differ	hevc_hev1.mp4	bits 1	accepts (64, 64, 2)		argon
+29	bytes	values_differ	hevc_hev1.mp4	bits 1	accepts (64, 64, 2)		argon
+30	bytes	values_differ	-	no source			undecided
+31	bytes	values_differ	-	no source			undecided
+32	bytes	values_differ	-	no source			undecided
+33	bytes	values_differ	-	no source			undecided
+34	bytes	values_differ	-	no source			undecided
+35	bytes	values_differ	hevc_dovi.mp4	bits 1	accepts (64, 48, 2)		argon
+36	bytes	values_differ	hevc_dovi.mp4	bits 1	accepts (64, 48, 2)		argon
+37	bytes	values_differ	hevc_dovi.mp4	bits 8	accepts (64, 48, 2)		argon
+38	bytes	values_differ	hevc_dovi.mp4	bits 1	accepts (64, 48, 2)		argon
+39	bytes	values_differ	hevc_dovi.mp4	bits 1	accepts (64, 48, 2)		argon
+40	bytes	values_differ	hevc_master_display_clli.mp4	bits 1	accepts (64, 48, 2)		argon
+41	bytes	values_differ	hevc_master_display_clli.mp4	bits 1	accepts (64, 48, 2)		argon
+42	bytes	values_differ	hevc_master_display_clli.mp4	bits 8	accepts (64, 48, 2)		argon
+43	bytes	values_differ	hevc_master_display_clli.mp4	bits 1	accepts (64, 48, 2)		argon
+44	bytes	values_differ	hevc_master_display_clli.mp4	bits 1	accepts (64, 48, 2)		argon
+45	bytes	values_differ	hevc_hev1.mp4	bits 4	accepts (64, 64, 2)		argon
+46	bytes	values_differ	hevc_hev1.mp4	bits 4	accepts (64, 64, 2)		argon
+47	bytes	values_differ	hevc_hev1.mp4	bits 9	accepts (64, 64, 2)		argon
+48	bytes	values_differ	hevc_hev1.mp4	bits 4	accepts (64, 64, 2)		argon
+49	bytes	values_differ	hevc_hev1.mp4	bits 4	accepts (64, 64, 2)		argon
+50	flips	argon_refuses	hevc_hev1.mp4	bits 1	refuses	[hevc @ 0x62b291914d40] Overread SPS by 8 bits / [hevc @ 0x62b291914d40] SPS 0 does not exist.	argon
+51	flips	argon_refuses	hevc_hev1.mp4	bits 2	refuses	[hevc @ 0x5bb97355ad40] Overread SPS by 8 bits / [hevc @ 0x5bb97355ad40] SPS 0 does not exist.	argon
+52	flips	argon_refuses	hevc_hev1.mp4	bits 2	refuses	[hevc @ 0x5d0b25e46d40] Invalid coded frame dimensions. / [hevc @ 0x5d0b25e46d40] SPS 0 does not exist.	argon
+53	flips	argon_refuses	hevc_hev1.mp4	bits 1	refuses	[hevc @ 0x5b52b5f65d40] Invalid coded frame dimensions. / [hevc @ 0x5b52b5f65d40] SPS 0 does not exist.	argon
+54	flips	argon_refuses	hevc_hev1.mp4	bits 3	refuses	[hevc @ 0x5af17dc08d40] Overread SPS by 8 bits / [hevc @ 0x5af17dc08d40] SPS 0 does not exist.	argon
+55	flips	argon_refuses	hevc_hev1.mp4	bits 4	refuses	[hevc @ 0x60d7ee9cad40] Invalid coded frame dimensions. / [hevc @ 0x60d7ee9cad40] SPS 0 does not exist.	argon
+56	flips	argon_refuses	hevc_hev1.mp4	bits 2	refuses	[hevc @ 0x592b708d7d40] Overread SPS by 8 bits / [hevc @ 0x592b708d7d40] SPS 0 does not exist.	argon
+57	flips	argon_refuses	hevc_hev1.mp4	bits 2	refuses	[hevc @ 0x5e527d82ad40] Overread SPS by 8 bits / [hevc @ 0x5e527d82ad40] SPS 0 does not exist.	argon
+58	flips	argon_refuses	hevc_hev1.mp4	bits 2	refuses	[hevc @ 0x5d41fd5b5d40] Overread SPS by 8 bits / [hevc @ 0x5d41fd5b5d40] SPS 0 does not exist.	argon
+59	flips	argon_refuses	hevc_hev1.mp4	bits 1	refuses	[hevc @ 0x564feaf34d40] Overread SPS by 8 bits / [hevc @ 0x564feaf34d40] SPS 0 does not exist.	argon
+60	flips	argon_refuses	hevc_hev1.mp4	bits 2	refuses	[hevc @ 0x5a41e9bfbd40] Overread SPS by 8 bits / [hevc @ 0x5a41e9bfbd40] SPS 0 does not exist.	argon
+61	flips	argon_refuses	hevc_hev1.mp4	bits 3	refuses	[hevc @ 0x57e71d5bed40] Invalid coded frame dimensions. / [hevc @ 0x57e71d5bed40] SPS 0 does not exist.	argon
+62	flips	argon_refuses	hevc_hev1.mp4	bits 4	refuses	[hevc @ 0x64246cf4ed40] Invalid coded frame dimensions. / [hevc @ 0x64246cf4ed40] SPS 0 does not exist.	argon
+63	flips	argon_refuses	hevc_hev1.mp4	bits 4	refuses	[hevc @ 0x5a3f3ec6ed40] VPS 8 does not exist / [hevc @ 0x5a3f3ec6ed40] SPS 0 does not exist.	argon
+64	flips	argon_refuses	hevc_hev1.mp4	bits 1	refuses	[hevc @ 0x5d92d953bd40] Invalid coded frame dimensions. / [hevc @ 0x5d92d953bd40] SPS 0 does not exist.	argon
+65	flips	argon_refuses	hevc_hev1.mp4	bits 1	refuses	[hevc @ 0x62c08e42ed40] Invalid coded frame dimensions. / [hevc @ 0x62c08e42ed40] SPS 0 does not exist.	argon
+66	flips	argon_refuses	hevc_hev1.mp4	bits 1	refuses	[hevc @ 0x56db92007d40] Invalid coded frame dimensions. / [hevc @ 0x56db92007d40] SPS 0 does not exist.	argon
+67	flips	argon_refuses	hevc_hev1.mp4	bits 2	refuses	[hevc @ 0x5c9082579d40] Overread SPS by 8 bits / [hevc @ 0x5c9082579d40] SPS 0 does not exist.	argon
+68	flips	argon_refuses	hevc_hev1.mp4	bits 4	refuses	[hevc @ 0x5d738af2fd40] Invalid coded frame dimensions. / [hevc @ 0x5d738af2fd40] SPS 0 does not exist.	argon
+69	flips	argon_refuses	hevc_hev1.mp4	bits 2	refuses	[hevc @ 0x6173d91bdd40] Invalid coded frame dimensions. / [hevc @ 0x6173d91bdd40] SPS 0 does not exist.	argon
+70	flips	argon_refuses	hevc_hev1.mp4	bits 2	refuses	[hevc @ 0x5ca7a5f39d40] Invalid coded frame dimensions. / [hevc @ 0x5ca7a5f39d40] SPS 0 does not exist.	argon
+71	flips	argon_refuses	hevc_hev1.mp4	bits 1	refuses	[hevc @ 0x570e7cb22d40] Invalid coded frame dimensions. / [hevc @ 0x570e7cb22d40] SPS 0 does not exist.	argon
+72	flips	argon_refuses	hevc_hev1.mp4	bits 2	refuses	[hevc @ 0x641190204d40] Overread SPS by 8 bits / [hevc @ 0x641190204d40] SPS 0 does not exist.	argon
+73	flips	argon_refuses	hevc_hev1.mp4	bits 1	refuses	[hevc @ 0x58e4e381cd40] Invalid coded frame dimensions. / [hevc @ 0x58e4e381cd40] SPS 0 does not exist.	argon
+74	flips	argon_refuses	hevc_hev1.mp4	bits 1	refuses	[hevc @ 0x5f120f7d4d40] Overread SPS by 8 bits / [hevc @ 0x5f120f7d4d40] SPS 0 does not exist.	argon

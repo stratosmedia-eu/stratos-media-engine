@@ -1,0 +1,50 @@
+{
+  "segments": [
+    "seg0.mp4"
+  ],
+  "init": [
+    "init.mp4"
+  ],
+  "packets": [
+    {
+      "stream_index": 0,
+      "pts": 0,
+      "dts": 0,
+      "duration": 1024,
+      "size": "694",
+      "flags": "K__"
+    },
+    {
+      "stream_index": 0,
+      "pts": 1024,
+      "dts": 1024,
+      "duration": 1024,
+      "size": "13",
+      "flags": "___"
+    },
+    {
+      "stream_index": 1,
+      "pts": -1024,
+      "dts": -1024,
+      "duration": 1024,
+      "size": "524",
+      "flags": "K__"
+    },
+    {
+      "stream_index": 1,
+      "pts": 0,
+      "dts": 0,
+      "duration": 1024,
+      "size": "384",
+      "flags": "K__"
+    },
+    {
+      "stream_index": 1,
+      "pts": 1024,
+      "dts": 1024,
+      "duration": 576,
+      "size": "228",
+      "flags": "K__"
+    }
+  ]
+}

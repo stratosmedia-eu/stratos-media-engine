@@ -1,0 +1,85 @@
+{
+  "folder": "crates/sme-media/tests/fixtures/hostile",
+  "items": [
+    {
+      "file": "h264_aac_trunc16.mp4",
+      "source": "h264_aac.mp4",
+      "category": "truncation",
+      "mutation": "file cut at 16 bytes",
+      "bytes": 16,
+      "ffprobe_rc": 1,
+      "first_stderr": "[mov,mp4,m4a,3gp,3g2,mj2 @ 0x632e86f90d00] moov atom not found",
+      "expected_outcome": "malformed"
+    },
+    {
+      "file": "h264_aac_moov_len_huge.mp4",
+      "source": "h264_aac.mp4",
+      "category": "length_fields",
+      "mutation": "moov size 0x7FFFFFFF",
+      "bytes": 3929,
+      "ffprobe_rc": 0,
+      "first_stderr": "",
+      "expected_outcome": "playable"
+    },
+    {
+      "file": "h264_aac_fmp4_no_ftyp.mp4",
+      "source": "h264_aac_fmp4.mp4",
+      "category": "elements",
+      "mutation": "ftyp box removed",
+      "bytes": 4037,
+      "ffprobe_rc": 0,
+      "first_stderr": "",
+      "expected_outcome": "playable"
+    },
+    {
+      "file": "h264_aac_moov_twice.mp4",
+      "source": "h264_aac.mp4",
+      "category": "elements",
+      "mutation": "moov copied after itself",
+      "bytes": 5339,
+      "ffprobe_rc": 0,
+      "first_stderr": "[mov,mp4,m4a,3gp,3g2,mj2 @ 0x59720d968d00] Found duplicated MOOV Atom. Skipped it",
+      "expected_outcome": "playable-with-errors"
+    },
+    {
+      "file": "h264_aac_ebml_len_zero.mkv",
+      "source": "h264_aac.mkv",
+      "category": "length_fields",
+      "mutation": "EBML header size vint set to 0",
+      "bytes": 3305,
+      "ffprobe_rc": 0,
+      "first_stderr": "[matroska,webm @ 0x595032bbecc0] Unknown EBML doctype '(none)'",
+      "expected_outcome": "playable-with-errors"
+    },
+    {
+      "file": "h264_aac_trunc_half.mkv",
+      "source": "h264_aac.mkv",
+      "category": "truncation",
+      "mutation": "file cut at 50 percent",
+      "bytes": 1652,
+      "ffprobe_rc": 0,
+      "first_stderr": "[matroska,webm @ 0x59bd6824ed00] File ended prematurely",
+      "expected_outcome": "playable-with-errors"
+    },
+    {
+      "file": "h264_aac_trunc_half.ts",
+      "source": "h264_aac.ts",
+      "category": "truncation",
+      "mutation": "file cut at 50 percent",
+      "bytes": 1974,
+      "ffprobe_rc": 0,
+      "first_stderr": "[mpegts @ 0x5f5e2970fd00] Format mpegts detected only with low score of 2, misdetection possible!",
+      "expected_outcome": "playable-with-errors"
+    },
+    {
+      "file": "vp9_opus_flips20.webm",
+      "source": "vp9_opus.webm",
+      "category": "byte_flips",
+      "mutation": "20 seeded single-bit flips (random seed 1640)",
+      "bytes": 2312,
+      "ffprobe_rc": 0,
+      "first_stderr": "",
+      "expected_outcome": "playable"
+    }
+  ]
+}

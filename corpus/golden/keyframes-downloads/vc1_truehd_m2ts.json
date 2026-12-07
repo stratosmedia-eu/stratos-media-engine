@@ -1,0 +1,15 @@
+{
+  "source": "corpus/media/downloads",
+  "command": "ffprobe -fflags +genpts -v error -skip_frame nokey -show_entries format=duration -show_entries stream=duration -show_entries packet=pts_time,flags -select_streams v -of csv <file>",
+  "format_duration": "5.901711",
+  "stream_duration": "5.901711",
+  "video_packets": 142,
+  "keyframe_pts_time": [
+    "11.650667",
+    "12.651667",
+    "13.652667",
+    "14.653667",
+    "15.696367",
+    "16.697367"
+  ]
+}

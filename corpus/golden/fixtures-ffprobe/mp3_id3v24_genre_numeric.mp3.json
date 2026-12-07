@@ -1,0 +1,74 @@
+{
+  "streams": [
+    {
+      "index": 0,
+      "codec_name": "mp3",
+      "codec_long_name": "MP3 (MPEG audio layer 3)",
+      "codec_type": "audio",
+      "codec_tag_string": "[0][0][0][0]",
+      "codec_tag": "0x0000",
+      "mime_codec_string": "mp4a.40.34",
+      "sample_fmt": "fltp",
+      "sample_rate": "44100",
+      "channels": 2,
+      "channel_layout": "stereo",
+      "bits_per_sample": 0,
+      "initial_padding": 0,
+      "r_frame_rate": "0/0",
+      "avg_frame_rate": "0/0",
+      "time_base": "1/14112000",
+      "start_pts": 353600,
+      "start_time": "0.025057",
+      "duration_ts": 7056000,
+      "duration": "0.500000",
+      "bit_rate": "46317",
+      "disposition": {
+        "default": 0,
+        "dub": 0,
+        "original": 0,
+        "comment": 0,
+        "lyrics": 0,
+        "karaoke": 0,
+        "forced": 0,
+        "hearing_impaired": 0,
+        "visual_impaired": 0,
+        "clean_effects": 0,
+        "attached_pic": 0,
+        "timed_thumbnails": 0,
+        "non_diegetic": 0,
+        "captions": 0,
+        "descriptions": 0,
+        "metadata": 0,
+        "dependent": 0,
+        "still_image": 0,
+        "multilayer": 0
+      },
+      "tags": {
+        "encoder": "Lavc62.28"
+      }
+    }
+  ],
+  "chapters": [],
+  "format": {
+    "filename": "mp3_id3v24_genre_numeric.mp3",
+    "nb_streams": 1,
+    "nb_programs": 0,
+    "nb_stream_groups": 0,
+    "format_name": "mp3",
+    "format_long_name": "MP2/3 (MPEG audio layer 2/3)",
+    "start_time": "0.025057",
+    "duration": "0.500000",
+    "size": "3370",
+    "bit_rate": "53920",
+    "probe_score": 51,
+    "tags": {
+      "title": "Test Title",
+      "artist": "Test Artist",
+      "album": "Test Album",
+      "comment": "Test Comment",
+      "custom_key": "Test Custom",
+      "genre": "Rock",
+      "encoder": "Lavf62.12.103"
+    }
+  }
+}

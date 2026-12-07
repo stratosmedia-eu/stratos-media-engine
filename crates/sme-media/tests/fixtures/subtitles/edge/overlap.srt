@@ -1,0 +1,11 @@
+1
+00:00:00,000 --> 00:00:03,000
+First, long
+
+2
+00:00:01,000 --> 00:00:02,000
+Second, inside the first
+
+3
+00:00:02,500 --> 00:00:04,000
+Third, overlaps the second

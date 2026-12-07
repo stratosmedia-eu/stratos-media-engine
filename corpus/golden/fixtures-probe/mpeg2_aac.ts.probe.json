@@ -1,0 +1,48 @@
+{
+  "source": "mpeg2_aac.ts",
+  "format": {
+    "format_name": "mpegts",
+    "duration": "0.278000",
+    "bit_rate": "129841"
+  },
+  "streams": [
+    {
+      "index": 0,
+      "codec_type": "video",
+      "codec_name": "mpeg2video",
+      "profile": "Main",
+      "width": 64,
+      "height": 36,
+      "pix_fmt": "yuv420p",
+      "sample_rate": null,
+      "channels": null,
+      "channel_layout": null,
+      "time_base": "1/90000",
+      "duration": "0.150000",
+      "language": null,
+      "disposition": {
+        "default": 0,
+        "forced": 0
+      }
+    },
+    {
+      "index": 1,
+      "codec_type": "audio",
+      "codec_name": "aac",
+      "profile": "LC",
+      "width": null,
+      "height": null,
+      "pix_fmt": null,
+      "sample_rate": "8000",
+      "channels": 1,
+      "channel_layout": "mono",
+      "time_base": "1/90000",
+      "duration": "0.128000",
+      "language": null,
+      "disposition": {
+        "default": 0,
+        "forced": 0
+      }
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+[stl @ 0x60aeff992240] Unable to recode subtitle event "café" from UTF-8 to UTF-8
+[sist#0:0/stl @ 0x60aeff990400] [dec:stl @ 0x60aeff991980] Error decoding subtitles: Invalid argument
+[sist#0:0/stl @ 0x60aeff990400] [dec:stl @ 0x60aeff991980] Decode error rate 1 exceeds maximum 0.666667
+[sist#0:0/stl @ 0x60aeff990400] [dec:stl @ 0x60aeff991980] Task finished with error code: -1145393733 (Error number -1145393733 occurred)
+[sist#0:0/stl @ 0x60aeff990400] [dec:stl @ 0x60aeff991980] Terminating thread with return code -1145393733 (Error number -1145393733 occurred)

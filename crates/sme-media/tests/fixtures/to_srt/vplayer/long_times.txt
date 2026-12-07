@@ -1,0 +1,3 @@
+00:01:05.50:A minute later
+01:02:05.20:An hour in|on two lines
+01:02:10.00:café € 中文

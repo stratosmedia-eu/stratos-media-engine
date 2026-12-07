@@ -1,0 +1,48 @@
+{
+  "source": "vp9_opus.webm",
+  "format": {
+    "format_name": "matroska,webm",
+    "duration": "0.208000",
+    "bit_rate": "88923"
+  },
+  "streams": [
+    {
+      "index": 0,
+      "codec_type": "video",
+      "codec_name": "vp9",
+      "profile": "Profile 0",
+      "width": 64,
+      "height": 36,
+      "pix_fmt": "yuv420p",
+      "sample_rate": null,
+      "channels": null,
+      "channel_layout": null,
+      "time_base": "1/1000",
+      "duration": null,
+      "language": null,
+      "disposition": {
+        "default": 0,
+        "forced": 0
+      }
+    },
+    {
+      "index": 1,
+      "codec_type": "audio",
+      "codec_name": "opus",
+      "profile": null,
+      "width": null,
+      "height": null,
+      "pix_fmt": null,
+      "sample_rate": "48000",
+      "channels": 1,
+      "channel_layout": "mono",
+      "time_base": "1/1000",
+      "duration": null,
+      "language": null,
+      "disposition": {
+        "default": 0,
+        "forced": 0
+      }
+    }
+  ]
+}

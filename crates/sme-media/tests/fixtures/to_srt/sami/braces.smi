@@ -1,0 +1,12 @@
+<SAMI>
+<HEAD><TITLE>t</TITLE><STYLE TYPE="text/css"><!--
+P { font-size:20pt; }
+.ENCC { Name:English; lang:en-US; }
+--></STYLE></HEAD>
+<BODY>
+<SYNC Start=0><P>{\an8}top {\b1}x{\i0} {Y:i}m {c:$ff}n
+<SYNC Start=1000><P>{\an2}a{\an3}b
+<SYNC Start=2000><P>{open
+<SYNC Start=3000><P>{\x no close and {Y:i} more
+</BODY>
+</SAMI>

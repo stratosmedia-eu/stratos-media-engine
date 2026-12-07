@@ -1,0 +1,29 @@
+{
+  "source": "ogg_vorbis.ogg",
+  "format": {
+    "format_name": "ogg",
+    "duration": "0.200000",
+    "bit_rate": "112840"
+  },
+  "streams": [
+    {
+      "index": 0,
+      "codec_type": "audio",
+      "codec_name": "vorbis",
+      "profile": null,
+      "width": null,
+      "height": null,
+      "pix_fmt": null,
+      "sample_rate": "8000",
+      "channels": 1,
+      "channel_layout": "mono",
+      "time_base": "1/8000",
+      "duration": "0.200000",
+      "language": "und",
+      "disposition": {
+        "default": 0,
+        "forced": 0
+      }
+    }
+  ]
+}

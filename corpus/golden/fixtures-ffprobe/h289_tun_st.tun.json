@@ -1,0 +1,60 @@
+{
+    "streams": [
+        {
+            "index": 0,
+            "codec_name": "adpcm_ima_alp",
+            "codec_long_name": "ADPCM IMA High Voltage Software ALP",
+            "codec_type": "audio",
+            "codec_tag_string": "[0][0][0][0]",
+            "codec_tag": "0x0000",
+            "sample_fmt": "s16",
+            "sample_rate": "22050",
+            "channels": 2,
+            "channel_layout": "stereo",
+            "bits_per_sample": 4,
+            "initial_padding": 0,
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/22050",
+            "duration_ts": 4410,
+            "duration": "0.200000",
+            "bit_rate": "176400",
+            "disposition": {
+                "default": 0,
+                "dub": 0,
+                "original": 0,
+                "comment": 0,
+                "lyrics": 0,
+                "karaoke": 0,
+                "forced": 0,
+                "hearing_impaired": 0,
+                "visual_impaired": 0,
+                "clean_effects": 0,
+                "attached_pic": 0,
+                "timed_thumbnails": 0,
+                "non_diegetic": 0,
+                "captions": 0,
+                "descriptions": 0,
+                "metadata": 0,
+                "dependent": 0,
+                "still_image": 0,
+                "multilayer": 0
+            }
+        }
+    ],
+    "chapters": [
+
+    ],
+    "format": {
+        "filename": "h289_tun_st.tun",
+        "nb_streams": 1,
+        "nb_programs": 0,
+        "nb_stream_groups": 0,
+        "format_name": "alp",
+        "format_long_name": "LEGO Racers ALP",
+        "duration": "0.200000",
+        "size": "4426",
+        "bit_rate": "177040",
+        "probe_score": 99
+    }
+}

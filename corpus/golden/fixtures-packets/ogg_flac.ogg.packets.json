@@ -1,0 +1,29 @@
+{
+  "source": "crates/sme-media/tests/fixtures/ogg/ogg_flac.ogg",
+  "packets": [
+    {
+      "stream_index": 0,
+      "pts": 0,
+      "dts": 0,
+      "duration": 576,
+      "size": "266",
+      "flags": "K__"
+    },
+    {
+      "stream_index": 0,
+      "pts": 576,
+      "dts": 576,
+      "duration": 576,
+      "size": "267",
+      "flags": "K__"
+    },
+    {
+      "stream_index": 0,
+      "pts": 1152,
+      "dts": 1152,
+      "duration": 448,
+      "size": "224",
+      "flags": "K__"
+    }
+  ]
+}

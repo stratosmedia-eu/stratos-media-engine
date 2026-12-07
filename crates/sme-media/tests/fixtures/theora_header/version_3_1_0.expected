@@ -1,0 +1,8 @@
+width 64
+height 48
+coded_width 64
+coded_height 48
+pix_fmt yuv420p
+r_frame_rate 4096/589827
+time_base 589827/4096
+chroma_location center

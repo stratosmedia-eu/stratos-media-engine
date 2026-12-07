@@ -1,0 +1,29 @@
+1
+00:00:00,000 --> 00:00:00,375
+<font color="#00ff00">green</font>
+
+2
+00:00:00,417 --> 00:00:00,792
+<font color="#ff0000">short</font>
+
+3
+00:00:00,834 --> 00:00:01,209
+<font color="#100000">hex</font>
+
+4
+00:00:01,251 --> 00:00:01,626
+<font color="#ff0000">persist
+more</font>
+
+5
+00:00:01,668 --> 00:00:02,043
+<font color="#000000">empty</font>
+
+6
+00:00:02,085 --> 00:00:02,460
+<font color="#ffffff">neg</font>
+
+7
+00:00:02,503 --> 00:00:02,878
+<font color="#ffffff">big</font>
+

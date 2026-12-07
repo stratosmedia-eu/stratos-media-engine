@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+# Copyright (c) Stratos Contributors. See LICENSE in the project root.
+# Build output, the working corpus and crash artifacts are generated (fuzz/README.md); minimised findings become
+# regression fixtures under crates/*/tests/fixtures/ instead.
+target/
+corpus/
+artifacts/
+coverage/

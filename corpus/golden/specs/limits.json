@@ -1,0 +1,172 @@
+{
+  "sources": [
+    "specs/PROBE-01-limits.md",
+    "src/StratosMedia.Engine/Probing/ProbeLimits.cs"
+  ],
+  "count": 14,
+  "differences": [],
+  "constants_only_in_csharp": [],
+  "limits": [
+    {
+      "name": "MAX_METADATA_BOX_SIZE",
+      "value_text": "64 MiB",
+      "markdown_value": 67108864,
+      "applies_to": "every box or element that the reader loads whole (`moov`, `Info`, `Tracks`, `Tags`, `stsd`, `CodecPrivate`, `ftyp`)",
+      "reason": "a metadata box above this is not a real file and would be read into memory",
+      "source": "security.md example \"64 MB\" (rounded to MiB)",
+      "csharp_name": "MaxMetadataBoxSize",
+      "csharp_type": "long",
+      "csharp_value": 67108864,
+      "csharp_expr": "64L * 1024 * 1024"
+    },
+    {
+      "name": "MAX_STREAMED_BOX_SIZE",
+      "value_text": "none beyond the file size",
+      "markdown_value": null,
+      "applies_to": "`mdat` and the `Cluster`/`SimpleBlock` payloads, read as ranges, never whole",
+      "reason": "a media payload must not be limited to a size that breaks valid large files; the check is \"within the file\"",
+      "source": "**proposal**: the file size is the limit; PROBE-R2 §5.3 (64-bit boxes)",
+      "csharp_name": null,
+      "note": "no constant in ProbeLimits.cs; the rule is the file size (PROBE-01-limits.md)"
+    },
+    {
+      "name": "MAX_CONTAINER_DEPTH",
+      "value_text": "16",
+      "markdown_value": 16,
+      "applies_to": "nesting of master elements (MP4 boxes and EBML masters), iterative stack",
+      "reason": "FFmpeg's own EBML depth limit is 16 (`EBML_MAX_DEPTH`, `MKV:1119-1123`); MOV uses a lower limit of 10 (`MOV:9710-9714`)",
+      "source": "PROBE-R4 §3.3 (cap 16; FFmpeg references)",
+      "csharp_name": "MaxContainerDepth",
+      "csharp_type": "int",
+      "csharp_value": 16,
+      "csharp_expr": "16"
+    },
+    {
+      "name": "MAX_TRACKS",
+      "value_text": "128",
+      "markdown_value": 128,
+      "applies_to": "`trak` boxes and `TrackEntry` elements",
+      "reason": "more tracks than any media server file has",
+      "source": "security.md example \"128\"",
+      "csharp_name": "MaxTracks",
+      "csharp_type": "int",
+      "csharp_value": 128,
+      "csharp_expr": "128"
+    },
+    {
+      "name": "MAX_INDEX_ENTRIES",
+      "value_text": "1,000,000",
+      "markdown_value": 1000000,
+      "applies_to": "entries of `stts`, `ctts`, `stsc`, `stco`/`co64`, `stsz`, `stss`, `trun`, Cues",
+      "reason": "a two-hour film at 24 fps has about 172,800 samples; 1,000,000 leaves margin",
+      "source": "security.md example \"1,000,000\"",
+      "csharp_name": "MaxIndexEntries",
+      "csharp_type": "int",
+      "csharp_value": 1000000,
+      "csharp_expr": "1_000_000"
+    },
+    {
+      "name": "MAX_BOXES",
+      "value_text": "250,000",
+      "markdown_value": 250000,
+      "applies_to": "boxes of the MP4 box list and elements of an EBML element list held at once",
+      "reason": "a node is about 72 bytes, so the list stays near 18 MB, under MAX_PROBE_MEMORY_PER_FILE",
+      "source": "**proposal** (PROBE-08)",
+      "csharp_name": null,
+      "note": "Rust only (crates/sme-media/src/limits.rs)"
+    },
+    {
+      "name": "MAX_CUE_LINES",
+      "value_text": "1,000",
+      "markdown_value": 1000,
+      "applies_to": "text lines of one SRT or WebVTT cue",
+      "reason": "a cue has a few lines; without a bound a file with no blank line keeps every line in memory",
+      "source": "**proposal**",
+      "csharp_name": null,
+      "note": "Rust only (crates/sme-media/src/limits.rs)"
+    },
+    {
+      "name": "MAX_ASS_STYLES",
+      "value_text": "10,000",
+      "markdown_value": 10000,
+      "applies_to": "Style: lines of one ASS script",
+      "reason": "real scripts have dozens; each style is kept in memory",
+      "source": "**proposal**",
+      "csharp_name": null,
+      "note": "Rust only (crates/sme-media/src/limits.rs)"
+    },
+    {
+      "name": "MAX_SUBTITLE_LINE_BYTES",
+      "value_text": "4,096",
+      "markdown_value": 4096,
+      "applies_to": "one line of SRT, ASS dialogue or WebVTT cue text",
+      "reason": "security.md example \"4096\"; a longer line is cut or refused (PROBE-05-06 S05, A03)",
+      "source": "security.md example \"4096\"",
+      "csharp_name": "MaxSubtitleLineBytes",
+      "csharp_type": "int",
+      "csharp_value": 4096,
+      "csharp_expr": "4096"
+    },
+    {
+      "name": "MAX_SUBTITLE_CUES",
+      "value_text": "100,000",
+      "markdown_value": 100000,
+      "applies_to": "cues or events read from one subtitle file",
+      "reason": "**proposal**: a 2-hour film with subtitles has a few thousand cues; the margin is for very long files",
+      "source": "**proposal** (no source in the repository)",
+      "csharp_name": "MaxSubtitleCues",
+      "csharp_type": "int",
+      "csharp_value": 100000,
+      "csharp_expr": "100_000"
+    },
+    {
+      "name": "MAX_PROBE_MEMORY_PER_FILE",
+      "value_text": "64 MiB",
+      "markdown_value": 67108864,
+      "applies_to": "total memory the probe holds for one open file (tables, cues, playlist text)",
+      "reason": "the cap that stops one hostile file from using all memory",
+      "source": "**proposal**: no number in the repository; to be measured with BENCH on the synthetic set (CORPUS-04)",
+      "csharp_name": "MaxProbeMemoryPerFile",
+      "csharp_type": "long",
+      "csharp_value": 67108864,
+      "csharp_expr": "64L * 1024 * 1024"
+    },
+    {
+      "name": "MAX_PLAYLIST_SEGMENTS",
+      "value_text": "100,000",
+      "markdown_value": 100000,
+      "applies_to": "`#EXTINF` entries in one playlist",
+      "reason": "**proposal**: a two-hour VOD with 6 s segments has 1,200 segments",
+      "source": "**proposal**",
+      "csharp_name": "MaxPlaylistSegments",
+      "csharp_type": "int",
+      "csharp_value": 100000,
+      "csharp_expr": "100_000"
+    },
+    {
+      "name": "MAX_ELEMENT_ID_BYTES",
+      "value_text": "4",
+      "markdown_value": 4,
+      "applies_to": "EBML element ID length (RFC 8794 IDs are 1–4 bytes)",
+      "reason": "an ID longer than 4 bytes is invalid",
+      "source": "RFC 8794 ID length rule (from memory, not fetched)",
+      "csharp_name": "MaxElementIdBytes",
+      "csharp_type": "int",
+      "csharp_value": 4,
+      "csharp_expr": "4"
+    },
+    {
+      "name": "MAX_VINT_BYTES",
+      "value_text": "8",
+      "markdown_value": 8,
+      "applies_to": "EBML size length (RFC 8794)",
+      "reason": "a size longer than 8 bytes is invalid; 8 bytes is the maximum",
+      "source": "RFC 8794 (from memory, not fetched); PROBE-03-malformed M12",
+      "csharp_name": "MaxVintBytes",
+      "csharp_type": "int",
+      "csharp_value": 8,
+      "csharp_expr": "8"
+    }
+  ],
+  "note": "markdown_value is parsed from value_text (a MiB/KiB unit is applied; \"none beyond the file size\" has no number). csharp_value is evaluated from csharp_expr."
+}

@@ -1,0 +1,29 @@
+{
+  "source": "crates/sme-media/tests/fixtures/flv/flv_audio_only.flv",
+  "packets": [
+    {
+      "stream_index": 0,
+      "pts": 0,
+      "dts": 0,
+      "duration": 128,
+      "size": "524",
+      "flags": "K__"
+    },
+    {
+      "stream_index": 0,
+      "pts": 128,
+      "dts": 128,
+      "duration": 128,
+      "size": "384",
+      "flags": "K__"
+    },
+    {
+      "stream_index": 0,
+      "pts": 256,
+      "dts": 256,
+      "duration": 128,
+      "size": "228",
+      "flags": "K__"
+    }
+  ]
+}

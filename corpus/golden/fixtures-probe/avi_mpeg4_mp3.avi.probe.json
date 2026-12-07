@@ -1,0 +1,48 @@
+{
+  "source": "avi_mpeg4_mp3.avi",
+  "format": {
+    "format_name": "avi",
+    "duration": "0.400000",
+    "bit_rate": "255680"
+  },
+  "streams": [
+    {
+      "index": 0,
+      "codec_type": "video",
+      "codec_name": "mpeg4",
+      "profile": "Simple Profile",
+      "width": 64,
+      "height": 36,
+      "pix_fmt": "yuv420p",
+      "sample_rate": null,
+      "channels": null,
+      "channel_layout": null,
+      "time_base": "1/10",
+      "duration": "0.400000",
+      "language": "und",
+      "disposition": {
+        "default": 0,
+        "forced": 0
+      }
+    },
+    {
+      "index": 1,
+      "codec_type": "audio",
+      "codec_name": "mp3",
+      "profile": null,
+      "width": null,
+      "height": null,
+      "pix_fmt": null,
+      "sample_rate": "8000",
+      "channels": 1,
+      "channel_layout": "mono",
+      "time_base": "9/125",
+      "duration": "0.360000",
+      "language": "und",
+      "disposition": {
+        "default": 0,
+        "forced": 0
+      }
+    }
+  ]
+}

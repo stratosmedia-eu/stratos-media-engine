@@ -1,0 +1,88 @@
+<SAMI>
+<HEAD><TITLE>t</TITLE><STYLE TYPE="text/css"><!--
+P { font-size:20pt; }
+.ENCC { Name:English; lang:en-US; }
+--></STYLE></HEAD>
+<BODY>
+<SYNC Start=0><P Class=ENCC>line 0
+<SYNC Start=1500><P Class=ENCC>&nbsp;
+<SYNC Start=2000><P Class=ENCC>line 1
+<SYNC Start=3500><P Class=ENCC>&nbsp;
+<SYNC Start=4000><P Class=ENCC>line 2
+<SYNC Start=5500><P Class=ENCC>&nbsp;
+<SYNC Start=6000><P Class=ENCC>line 3
+<SYNC Start=7500><P Class=ENCC>&nbsp;
+<SYNC Start=8000><P Class=ENCC>line 4
+<SYNC Start=9500><P Class=ENCC>&nbsp;
+<SYNC Start=10000><P Class=ENCC>line 5
+<SYNC Start=11500><P Class=ENCC>&nbsp;
+<SYNC Start=12000><P Class=ENCC>line 6
+<SYNC Start=13500><P Class=ENCC>&nbsp;
+<SYNC Start=14000><P Class=ENCC>line 7
+<SYNC Start=15500><P Class=ENCC>&nbsp;
+<SYNC Start=16000><P Class=ENCC>line 8
+<SYNC Start=17500><P Class=ENCC>&nbsp;
+<SYNC Start=18000><P Class=ENCC>line 9
+<SYNC Start=19500><P Class=ENCC>&nbsp;
+<SYNC Start=20000><P Class=ENCC>line 10
+<SYNC Start=21500><P Class=ENCC>&nbsp;
+<SYNC Start=22000><P Class=ENCC>line 11
+<SYNC Start=23500><P Class=ENCC>&nbsp;
+<SYNC Start=24000><P Class=ENCC>line 12
+<SYNC Start=25500><P Class=ENCC>&nbsp;
+<SYNC Start=26000><P Class=ENCC>line 13
+<SYNC Start=27500><P Class=ENCC>&nbsp;
+<SYNC Start=28000><P Class=ENCC>line 14
+<SYNC Start=29500><P Class=ENCC>&nbsp;
+<SYNC Start=30000><P Class=ENCC>line 15
+<SYNC Start=31500><P Class=ENCC>&nbsp;
+<SYNC Start=32000><P Class=ENCC>line 16
+<SYNC Start=33500><P Class=ENCC>&nbsp;
+<SYNC Start=34000><P Class=ENCC>line 17
+<SYNC Start=35500><P Class=ENCC>&nbsp;
+<SYNC Start=36000><P Class=ENCC>line 18
+<SYNC Start=37500><P Class=ENCC>&nbsp;
+<SYNC Start=38000><P Class=ENCC>line 19
+<SYNC Start=39500><P Class=ENCC>&nbsp;
+<SYNC Start=40000><P Class=ENCC>line 20
+<SYNC Start=41500><P Class=ENCC>&nbsp;
+<SYNC Start=42000><P Class=ENCC>line 21
+<SYNC Start=43500><P Class=ENCC>&nbsp;
+<SYNC Start=44000><P Class=ENCC>line 22
+<SYNC Start=45500><P Class=ENCC>&nbsp;
+<SYNC Start=46000><P Class=ENCC>line 23
+<SYNC Start=47500><P Class=ENCC>&nbsp;
+<SYNC Start=48000><P Class=ENCC>line 24
+<SYNC Start=49500><P Class=ENCC>&nbsp;
+<SYNC Start=50000><P Class=ENCC>line 25
+<SYNC Start=51500><P Class=ENCC>&nbsp;
+<SYNC Start=52000><P Class=ENCC>line 26
+<SYNC Start=53500><P Class=ENCC>&nbsp;
+<SYNC Start=54000><P Class=ENCC>line 27
+<SYNC Start=55500><P Class=ENCC>&nbsp;
+<SYNC Start=56000><P Class=ENCC>line 28
+<SYNC Start=57500><P Class=ENCC>&nbsp;
+<SYNC Start=58000><P Class=ENCC>line 29
+<SYNC Start=59500><P Class=ENCC>&nbsp;
+<SYNC Start=60000><P Class=ENCC>line 30
+<SYNC Start=61500><P Class=ENCC>&nbsp;
+<SYNC Start=62000><P Class=ENCC>line 31
+<SYNC Start=63500><P Class=ENCC>&nbsp;
+<SYNC Start=64000><P Class=ENCC>line 32
+<SYNC Start=65500><P Class=ENCC>&nbsp;
+<SYNC Start=66000><P Class=ENCC>line 33
+<SYNC Start=67500><P Class=ENCC>&nbsp;
+<SYNC Start=68000><P Class=ENCC>line 34
+<SYNC Start=69500><P Class=ENCC>&nbsp;
+<SYNC Start=70000><P Class=ENCC>line 35
+<SYNC Start=71500><P Class=ENCC>&nbsp;
+<SYNC Start=72000><P Class=ENCC>line 36
+<SYNC Start=73500><P Class=ENCC>&nbsp;
+<SYNC Start=74000><P Class=ENCC>line 37
+<SYNC Start=75500><P Class=ENCC>&nbsp;
+<SYNC Start=76000><P Class=ENCC>line 38
+<SYNC Start=77500><P Class=ENCC>&nbsp;
+<SYNC Start=78000><P Class=ENCC>line 39
+<SYNC Start=79500><P Class=ENCC>&nbsp;
+</BODY>
+</SAMI>

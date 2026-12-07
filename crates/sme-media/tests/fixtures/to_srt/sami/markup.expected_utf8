@@ -1,0 +1,16 @@
+1
+00:00:00,000 --> 00:00:01,000
+<b>bold</b> <i>it</i> <u>un</u> <s>s</s> <b>UP</b>
+
+2
+00:00:01,000 --> 00:00:02,000
+<font color="#ff0000"><font size="20"><font face="Arial">x</font></font></font> y
+
+3
+00:00:02,000 --> 00:00:03,000
+<font color="#00ff00">g<font size="30">big</font>back</font>
+
+4
+00:00:03,000 --> 1193:02:50,295
+<font color="#0000ff"><font face="Times">b</font></font>
+

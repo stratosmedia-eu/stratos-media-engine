@@ -1,0 +1,29 @@
+{
+  "source": "wav_51_extensible.wav",
+  "format": {
+    "format_name": "wav",
+    "duration": "0.200000",
+    "bit_rate": "772080"
+  },
+  "streams": [
+    {
+      "index": 0,
+      "codec_type": "audio",
+      "codec_name": "pcm_s16le",
+      "profile": null,
+      "width": null,
+      "height": null,
+      "pix_fmt": null,
+      "sample_rate": "8000",
+      "channels": 6,
+      "channel_layout": "5.1",
+      "time_base": "1/8000",
+      "duration": "0.200000",
+      "language": "und",
+      "disposition": {
+        "default": 0,
+        "forced": 0
+      }
+    }
+  ]
+}

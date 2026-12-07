@@ -1,0 +1,45 @@
+{
+  "source": "crates/sme-media/tests/fixtures/flv/flv_h264_aac.flv",
+  "packets": [
+    {
+      "stream_index": 1,
+      "pts": 0,
+      "dts": 0,
+      "duration": 128,
+      "size": "524",
+      "flags": "K__"
+    },
+    {
+      "stream_index": 0,
+      "pts": 128,
+      "dts": 128,
+      "duration": 100,
+      "size": "1323",
+      "flags": "K__"
+    },
+    {
+      "stream_index": 1,
+      "pts": 128,
+      "dts": 128,
+      "duration": 128,
+      "size": "384",
+      "flags": "K__"
+    },
+    {
+      "stream_index": 0,
+      "pts": 228,
+      "dts": 228,
+      "duration": 100,
+      "size": "12",
+      "flags": "___"
+    },
+    {
+      "stream_index": 1,
+      "pts": 256,
+      "dts": 256,
+      "duration": 128,
+      "size": "228",
+      "flags": "K__"
+    }
+  ]
+}

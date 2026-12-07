@@ -1,0 +1,48 @@
+{
+  "source": "corpus/golden/probe/h264_aac_mkv.json",
+  "format": {
+    "format_name": "matroska,webm",
+    "duration": "3.021000",
+    "bit_rate": "734048"
+  },
+  "streams": [
+    {
+      "index": 0,
+      "codec_type": "video",
+      "codec_name": "h264",
+      "profile": "Constrained Baseline",
+      "width": 320,
+      "height": 180,
+      "pix_fmt": "yuv420p",
+      "sample_rate": null,
+      "channels": null,
+      "channel_layout": null,
+      "time_base": "1/1000",
+      "duration": null,
+      "language": null,
+      "disposition": {
+        "default": 0,
+        "forced": 0
+      }
+    },
+    {
+      "index": 1,
+      "codec_type": "audio",
+      "codec_name": "aac",
+      "profile": "LC",
+      "width": null,
+      "height": null,
+      "pix_fmt": null,
+      "sample_rate": "48000",
+      "channels": 2,
+      "channel_layout": "stereo",
+      "time_base": "1/1000",
+      "duration": null,
+      "language": null,
+      "disposition": {
+        "default": 0,
+        "forced": 0
+      }
+    }
+  ]
+}

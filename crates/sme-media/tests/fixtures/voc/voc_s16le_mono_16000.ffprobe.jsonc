@@ -1,0 +1,114 @@
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (c) Stratos Contributors. See LICENSE in the project root.
+{
+    "packets": [
+        {
+            "codec_type": "audio",
+            "stream_index": 0,
+            "pts": 0,
+            "pts_time": "0.000000",
+            "dts": 0,
+            "dts_time": "0.000000",
+            "duration": 355,
+            "duration_time": "0.022187",
+            "size": "710",
+            "pos": "42",
+            "flags": "K__"
+        },
+        {
+            "codec_type": "audio",
+            "stream_index": 0,
+            "pts": 355,
+            "pts_time": "0.022187",
+            "dts": 355,
+            "dts_time": "0.022187",
+            "duration": 372,
+            "duration_time": "0.023250",
+            "size": "744",
+            "pos": "756",
+            "flags": "K__"
+        },
+        {
+            "codec_type": "audio",
+            "stream_index": 0,
+            "pts": 727,
+            "pts_time": "0.045437",
+            "dts": 727,
+            "dts_time": "0.045437",
+            "duration": 57,
+            "duration_time": "0.003563",
+            "size": "114",
+            "pos": "1504",
+            "flags": "K__"
+        },
+        {
+            "codec_type": "audio",
+            "stream_index": 0,
+            "pts": 784,
+            "pts_time": "0.049000",
+            "dts": 784,
+            "dts_time": "0.049000",
+            "duration": 16,
+            "duration_time": "0.001000",
+            "size": "32",
+            "pos": "1622",
+            "flags": "K__"
+        }
+    ],
+    "streams": [
+        {
+            "index": 0,
+            "codec_name": "pcm_s16le",
+            "codec_long_name": "PCM signed 16-bit little-endian",
+            "codec_type": "audio",
+            "codec_tag_string": "[0][0][0][0]",
+            "codec_tag": "0x0000",
+            "sample_fmt": "s16",
+            "sample_rate": "16000",
+            "channels": 1,
+            "bits_per_sample": 16,
+            "initial_padding": 0,
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/16000",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 815,
+            "duration": "0.050938",
+            "bit_rate": "256000",
+            "nb_read_packets": "4",
+            "disposition": {
+                "default": 0,
+                "dub": 0,
+                "original": 0,
+                "comment": 0,
+                "lyrics": 0,
+                "karaoke": 0,
+                "forced": 0,
+                "hearing_impaired": 0,
+                "visual_impaired": 0,
+                "clean_effects": 0,
+                "attached_pic": 0,
+                "timed_thumbnails": 0,
+                "non_diegetic": 0,
+                "captions": 0,
+                "descriptions": 0,
+                "metadata": 0,
+                "dependent": 0,
+                "still_image": 0
+            }
+        }
+    ],
+    "format": {
+        "filename": "voc_s16le_mono_16000.voc",
+        "nb_streams": 1,
+        "nb_programs": 0,
+        "format_name": "voc",
+        "format_long_name": "Creative Voice",
+        "start_time": "0.000000",
+        "duration": "0.050938",
+        "size": "1655",
+        "bit_rate": "259923",
+        "probe_score": 100
+    }
+}

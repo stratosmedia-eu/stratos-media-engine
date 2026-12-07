@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+# Copyright (c) Stratos Contributors. See LICENSE in the project root.
+
+[package]
+name = "sme-avcodec-sys"
+description = "Stratos Media Engine: hand-written declarations and leaf calls for the slice of libavcodec/libavutil sme calls (VID-02b, E-11)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish.workspace = true
+# The native libraries this crate links (FFmpeg n8.1.3 libavcodec + libavutil, built without --enable-gpl by
+# scripts/native-libs.sh); build.rs finds them under $SME_NATIVE_DIR.
+links = "avcodec"
+build = "build.rs"
+
+[features]
+# Link the shared libraries (a distribution's libavcodec 62 / libavutil 60) instead of the static ones (E-11 D4).
+dynamic-libav = []
+
+# E-11 D5: a crate of leaf functions only, so the crate opts out of the workspace's forbid(unsafe_code) as a whole; every
+# unsafe block carries a SAFETY comment (Clippy's undocumented_unsafe_blocks is denied).
+[lints.rust]
+missing_docs = "warn"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+undocumented_unsafe_blocks = "deny"

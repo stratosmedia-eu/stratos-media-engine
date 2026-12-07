@@ -1,0 +1,9 @@
+probe 0
+rate 2997/125
+packet 1 4
+packet 6 3
+packet 13 1
+dialogues 3
+text 61
+text 62
+text 2064

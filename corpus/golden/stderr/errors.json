@@ -1,0 +1,72 @@
+{
+  "mkv_trunc_cluster.mkv": {
+    "ffprobe": {
+      "exit": 1,
+      "stderr": "[matroska,webm @ 0x6045ff25dd00] File ended prematurely at pos. 744 (0x2e8)\n[matroska,webm @ 0x6045ff25dd00] Duplicate element\n[matroska,webm @ 0x6045ff25dd00] File ended prematurely at pos. 744 (0x2e8)\n[matroska,webm @ 0x6045ff25dd00] Duplicate element\n[matroska,webm @ 0x6045ff25dd00] 0x00 at pos 204 (0xcc) invalid as first byte of an EBML number\n[matroska,webm @ 0x6045ff25dd00] Element at 0x67 ending at 0xd54dbb8d53abf4 exceeds containing master element ending at 0x1413\n[matroska,webm @ 0x6045ff25dd00] Element at 0x76 ending at 0x3a54ec017d exceeds containing master element ending at 0x1422\nmkv_trunc_cluster.mkv: End of file\n"
+    },
+    "ffmpeg": {
+      "exit": 187,
+      "stderr": "[in#0 @ 0x6195622fcd80] File ended prematurely at pos. 744 (0x2e8)\n[in#0 @ 0x6195622fcd80] Duplicate element\n[in#0 @ 0x6195622fcd80] File ended prematurely at pos. 744 (0x2e8)\n[in#0 @ 0x6195622fcd80] Duplicate element\n[in#0 @ 0x6195622fcd80] 0x00 at pos 204 (0xcc) invalid as first byte of an EBML number\n[in#0 @ 0x6195622fcd80] Element at 0x67 ending at 0xd54dbb8d53abf4 exceeds containing master element ending at 0x1413\n[in#0 @ 0x6195622fcd80] Element at 0x76 ending at 0x3a54ec017d exceeds containing master element ending at 0x1422\n[in#0 @ 0x6195622fca40] Error opening input: End of file\nError opening input file mkv_trunc_cluster.mkv.\nError opening input files: End of file\n"
+    }
+  },
+  "mkv_ebml_len_huge.mkv": {
+    "ffprobe": {
+      "exit": 1,
+      "stderr": "[matroska,webm @ 0x5839e7a59d00] Format matroska,webm detected only with low score of 1, misdetection possible!\n[matroska,webm @ 0x5839e7a59d00] File ended prematurely at pos. 277202 (0x43ad2)\n[matroska,webm @ 0x5839e7a59d00] EBML header parsing failed\nmkv_ebml_len_huge.mkv: Invalid data found when processing input\n"
+    },
+    "ffmpeg": {
+      "exit": 183,
+      "stderr": "[in#0 @ 0x62952b094d80] Format matroska,webm detected only with low score of 1, misdetection possible!\n[in#0 @ 0x62952b094d80] File ended prematurely at pos. 277202 (0x43ad2)\n[in#0 @ 0x62952b094d80] EBML header parsing failed\n[in#0 @ 0x62952b094a40] Error opening input: Invalid data found when processing input\nError opening input file mkv_ebml_len_huge.mkv.\nError opening input files: Invalid data found when processing input\n"
+    }
+  },
+  "mkv_deep_nesting.mkv": {
+    "ffprobe": {
+      "exit": 1,
+      "stderr": "[matroska,webm @ 0x6157df50ad00] Format matroska,webm detected only with low score of 1, misdetection possible!\n[matroska,webm @ 0x6157df50ad00] EBML header parsing failed\nmkv_deep_nesting.mkv: Invalid data found when processing input\n"
+    },
+    "ffmpeg": {
+      "exit": 183,
+      "stderr": "[in#0 @ 0x619d05306d80] Format matroska,webm detected only with low score of 1, misdetection possible!\n[in#0 @ 0x619d05306d80] EBML header parsing failed\n[in#0 @ 0x619d05306a40] Error opening input: Invalid data found when processing input\nError opening input file mkv_deep_nesting.mkv.\nError opening input files: Invalid data found when processing input\n"
+    }
+  },
+  "mp4_box_len_huge.mp4": {
+    "ffprobe": {
+      "exit": 1,
+      "stderr": "[mov,mp4,m4a,3gp,3g2,mj2 @ 0x5848ef10bd00] moov atom not found\nmp4_box_len_huge.mp4: Invalid data found when processing input\n"
+    },
+    "ffmpeg": {
+      "exit": 183,
+      "stderr": "[in#0 @ 0x606567c58d80] moov atom not found\n[in#0 @ 0x606567c58a40] Error opening input: Invalid data found when processing input\nError opening input file mp4_box_len_huge.mp4.\nError opening input files: Invalid data found when processing input\n"
+    }
+  },
+  "mp4_trunc_moov.mp4": {
+    "ffprobe": {
+      "exit": 1,
+      "stderr": "[mov,mp4,m4a,3gp,3g2,mj2 @ 0x5973e2aded00] moov atom not found\nmp4_trunc_moov.mp4: Invalid data found when processing input\n"
+    },
+    "ffmpeg": {
+      "exit": 183,
+      "stderr": "[in#0 @ 0x56fd3e928d80] moov atom not found\n[in#0 @ 0x56fd3e928a40] Error opening input: Invalid data found when processing input\nError opening input file mp4_trunc_moov.mp4.\nError opening input files: Invalid data found when processing input\n"
+    }
+  },
+  "mp4_byte_flips.mp4": {
+    "ffprobe": {
+      "exit": 0,
+      "stderr": ""
+    },
+    "ffmpeg": {
+      "exit": 0,
+      "stderr": "Input #0, mov,mp4,m4a,3gp,3g2,mj2, from 'mp4_byte_flips.mp4':\n  Metadata:\n    major_brand     : isom\n    minor_version   : 512\n    compatible_brands: isomiso2avc1mp41\n    encoder         : Lavf60.16.100\n  Duration: 00:00:03.00, start: 0.000000, bitrate: 741 kb/s\n  Stream #0:0[0x1](und): Video: h264 (Constrained Baseline) (avc1 / 0x31637661), yuv420p(progressive), 320x180 [SAR 1:1 DAR 16:9], 635 kb/s, 25 fps, 25 tbr, 12800 tbn (default)\n    Metadata:\n      handler_name    : VideoHandler\n      encoder         : Lavc60.31.102 libx264\n  Stream #0:1[0x2](und): Audio: aac (LC) (mp4a / 0x6134706D), 48000 Hz, stereo, fltp, 96 kb/s (default)\n    Metadata:\n      handler_name    : SoundHandler\nStream mapping:\n  Stream #0:0 -> #0:0 (copy)\n  Stream #0:1 -> #0:1 (copy)\nOutput #0, null, to 'pipe:':\n  Metadata:\n    major_brand     : isom\n    minor_version   : 512\n    compatible_brands: isomiso2avc1mp41\n    encoder         : Lavf62.12.103\n  Stream #0:0(und): Video: h264 (Constrained Baseline) (avc1 / 0x31637661), yuv420p(progressive), 320x180 [SAR 1:1 DAR 16:9], q=2-31, 635 kb/s, 25 fps, 25 tbr, 12800 tbn (default)\n    Metadata:\n      handler_name    : VideoHandler\n      encoder         : Lavc60.31.102 libx264\n  Stream #0:1(und): Audio: aac (LC) (mp4a / 0x6134706D), 48000 Hz, stereo, fltp, 96 kb/s (default)\n    Metadata:\n      handler_name    : SoundHandler\n[out#0/null @ 0x58fa4e713980] video:233KiB audio:36KiB subtitle:0KiB other streams:0KiB global headers:0KiB muxing overhead: unknown\nframe=   75 fps=0.0 q=-1.0 Lsize=N/A time=00:00:03.00 bitrate=N/A speed=2.16e+03x elapsed=0:00:00.00    \n"
+    }
+  },
+  "missing": {
+    "ffprobe": {
+      "exit": 1,
+      "stderr": "does_not_exist.mkv: No such file or directory\n"
+    },
+    "ffmpeg": {
+      "exit": 254,
+      "stderr": "[in#0 @ 0x5601ac9a7a40] Error opening input: No such file or directory\nError opening input file does_not_exist.mkv.\nError opening input files: No such file or directory\n"
+    }
+  }
+}

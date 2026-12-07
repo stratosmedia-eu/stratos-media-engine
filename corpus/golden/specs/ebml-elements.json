@@ -1,0 +1,286 @@
+{
+  "source": "specs/PROBE-03-elements.md",
+  "count": 31,
+  "note": "id_hex is the EBML ID as written in the source (hex, no 0x). Types are from memory of the Matroska element definitions (see the source). EBML and DocType sections are RFC 8794, not fetched.",
+  "elements": [
+    {
+      "name": "EBML",
+      "id_hex": "1A45DFA3",
+      "type": "master",
+      "parent": "(root)",
+      "rfc_section": "RFC 8794",
+      "needed_for": "probe",
+      "notes": "Header of the file (version, read version, max sizes). Unverified here."
+    },
+    {
+      "name": "DocType",
+      "id_hex": "4282",
+      "type": "string",
+      "parent": "EBML",
+      "rfc_section": "RFC 8794; RFC 9559 §4.3",
+      "needed_for": "probe",
+      "notes": "`matroska` or `webm`."
+    },
+    {
+      "name": "Segment",
+      "id_hex": "18538067",
+      "type": "master",
+      "parent": "(root)",
+      "rfc_section": "5.1",
+      "needed_for": "probe, remux",
+      "notes": "Unknown size allowed (PROBE-R2 §5.1)."
+    },
+    {
+      "name": "SeekHead",
+      "id_hex": "114D9B74",
+      "type": "master",
+      "parent": "Segment",
+      "rfc_section": "5.1.1",
+      "needed_for": "probe (optional)",
+      "notes": "Index of top-level elements; may be skipped if the file is read in full."
+    },
+    {
+      "name": "Info",
+      "id_hex": "1549A966",
+      "type": "master",
+      "parent": "Segment",
+      "rfc_section": "5.1.2",
+      "needed_for": "probe, remux",
+      "notes": ""
+    },
+    {
+      "name": "TimestampScale",
+      "id_hex": "2AD7B1",
+      "type": "uint",
+      "parent": "Info",
+      "rfc_section": "5.1.2.9",
+      "needed_for": "probe, remux",
+      "notes": "Nanoseconds per timestamp unit; default 1,000,000 (1 ms)."
+    },
+    {
+      "name": "Duration",
+      "id_hex": "4489",
+      "type": "float",
+      "parent": "Info",
+      "rfc_section": "5.1.2.10",
+      "needed_for": "probe",
+      "notes": "In scaled timestamp units."
+    },
+    {
+      "name": "Tracks",
+      "id_hex": "1654AE6B",
+      "type": "master",
+      "parent": "Segment",
+      "rfc_section": "5.1.4",
+      "needed_for": "probe, remux",
+      "notes": ""
+    },
+    {
+      "name": "TrackEntry",
+      "id_hex": "AE",
+      "type": "master",
+      "parent": "Tracks",
+      "rfc_section": "5.1.4.1",
+      "needed_for": "probe, remux",
+      "notes": "One per track."
+    },
+    {
+      "name": "TrackNumber",
+      "id_hex": "D7",
+      "type": "uint",
+      "parent": "TrackEntry",
+      "rfc_section": "5.1.4.1.1",
+      "needed_for": "probe, remux",
+      "notes": "The number in each block header."
+    },
+    {
+      "name": "TrackUID",
+      "id_hex": "73C5",
+      "type": "uint",
+      "parent": "TrackEntry",
+      "rfc_section": "5.1.4.1.2",
+      "needed_for": "probe",
+      "notes": ""
+    },
+    {
+      "name": "TrackType",
+      "id_hex": "83",
+      "type": "uint",
+      "parent": "TrackEntry",
+      "rfc_section": "5.1.4.1.3",
+      "needed_for": "probe, remux",
+      "notes": "1 video, 2 audio, 17 subtitle, 33 buttons (RFC 9559)."
+    },
+    {
+      "name": "FlagDefault",
+      "id_hex": "88",
+      "type": "uint",
+      "parent": "TrackEntry",
+      "rfc_section": "5.1.4.1.5",
+      "needed_for": "probe",
+      "notes": "Default-track flag."
+    },
+    {
+      "name": "FlagForced",
+      "id_hex": "55AA",
+      "type": "uint",
+      "parent": "TrackEntry",
+      "rfc_section": "5.1.4.1.6",
+      "needed_for": "probe",
+      "notes": "Forced-track flag (subtitles)."
+    },
+    {
+      "name": "DefaultDuration",
+      "id_hex": "23E383",
+      "type": "uint",
+      "parent": "TrackEntry",
+      "rfc_section": "5.1.4.1.13",
+      "needed_for": "probe",
+      "notes": "Frame duration in ns; for `avg_frame_rate`."
+    },
+    {
+      "name": "CodecID",
+      "id_hex": "86",
+      "type": "string",
+      "parent": "TrackEntry",
+      "rfc_section": "5.1.4.1.21",
+      "needed_for": "probe, remux",
+      "notes": "e.g. `V_MPEG4/ISO/AVC`, `A_AAC`, `S_TEXT/UTF8`."
+    },
+    {
+      "name": "CodecPrivate",
+      "id_hex": "63A2",
+      "type": "binary",
+      "parent": "TrackEntry",
+      "rfc_section": "5.1.4.1.22",
+      "needed_for": "probe, remux",
+      "notes": "`avcC`, `hvcC`, AudioSpecificConfig; the extradata for the fMP4 init."
+    },
+    {
+      "name": "Video",
+      "id_hex": "E0",
+      "type": "master",
+      "parent": "TrackEntry",
+      "rfc_section": "5.1.4.1.28",
+      "needed_for": "probe, remux",
+      "notes": ""
+    },
+    {
+      "name": "PixelWidth",
+      "id_hex": "B0",
+      "type": "uint",
+      "parent": "Video",
+      "rfc_section": "5.1.4.1.28.6",
+      "needed_for": "probe",
+      "notes": ""
+    },
+    {
+      "name": "PixelHeight",
+      "id_hex": "BA",
+      "type": "uint",
+      "parent": "Video",
+      "rfc_section": "5.1.4.1.28.7",
+      "needed_for": "probe",
+      "notes": ""
+    },
+    {
+      "name": "Audio",
+      "id_hex": "E1",
+      "type": "master",
+      "parent": "TrackEntry",
+      "rfc_section": "memory (RFC section cut short)",
+      "needed_for": "probe, remux",
+      "notes": "Child IDs (`SamplingFrequency` `B5`, `Channels` `9F`, `BitDepth` `6264`) are from memory, not verified."
+    },
+    {
+      "name": "BlockAdditionMapping",
+      "id_hex": "41E4",
+      "type": "master",
+      "parent": "TrackEntry",
+      "rfc_section": "5.1.4.1.17",
+      "needed_for": "probe (DV config)",
+      "notes": "Dolby Vision configuration records (`dvcC`/`dvvC`) as PROBE-R2 names."
+    },
+    {
+      "name": "Cues",
+      "id_hex": "1C53BB6B",
+      "type": "master",
+      "parent": "Segment",
+      "rfc_section": "5.1.5",
+      "needed_for": "probe (optional)",
+      "notes": "Seek index; memory for the ID (cut short)."
+    },
+    {
+      "name": "CuePoint",
+      "id_hex": "BB",
+      "type": "master",
+      "parent": "Cues",
+      "rfc_section": "5.1.5.1",
+      "needed_for": "probe (optional)",
+      "notes": ""
+    },
+    {
+      "name": "Chapters",
+      "id_hex": "1043A770",
+      "type": "master",
+      "parent": "Segment",
+      "rfc_section": "memory (RFC section cut short)",
+      "needed_for": "probe (optional)",
+      "notes": "Chapter list."
+    },
+    {
+      "name": "Tags",
+      "id_hex": "1254C367",
+      "type": "master",
+      "parent": "Segment",
+      "rfc_section": "memory (RFC section cut short)",
+      "needed_for": "probe",
+      "notes": "Statistics tags (`BPS`, `DURATION`, `NUMBER_OF_BYTES`) read by Jellyfin (R1.3 §5.1)."
+    },
+    {
+      "name": "Cluster",
+      "id_hex": "1F43B675",
+      "type": "master",
+      "parent": "Segment",
+      "rfc_section": "5.1.3",
+      "needed_for": "probe, remux",
+      "notes": "Unknown size allowed."
+    },
+    {
+      "name": "Timestamp",
+      "id_hex": "E7",
+      "type": "uint",
+      "parent": "Cluster",
+      "rfc_section": "5.1.3.1",
+      "needed_for": "remux",
+      "notes": "Cluster base time in TimestampScale units."
+    },
+    {
+      "name": "SimpleBlock",
+      "id_hex": "A3",
+      "type": "binary",
+      "parent": "Cluster",
+      "rfc_section": "5.1.3.4",
+      "needed_for": "remux",
+      "notes": "Track number (VINT), relative timestamp, flags, lacing (PROBE-R2 §5.2)."
+    },
+    {
+      "name": "BlockGroup",
+      "id_hex": "A0",
+      "type": "master",
+      "parent": "Cluster",
+      "rfc_section": "5.1.3.5",
+      "needed_for": "remux",
+      "notes": "Used for blocks that carry extra data or need `BlockDuration`."
+    },
+    {
+      "name": "Block",
+      "id_hex": "A1",
+      "type": "binary",
+      "parent": "BlockGroup",
+      "rfc_section": "5.1.3.5.1",
+      "needed_for": "remux",
+      "notes": "Same layout as `SimpleBlock` without the keyframe flag."
+    }
+  ]
+}

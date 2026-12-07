@@ -1,0 +1,44 @@
+{
+  "source": "crates/sme-media/tests/fixtures/subtitles/styled.ass",
+  "expected": {
+    "format": "ass",
+    "cues": [
+      {
+        "start_ms": 0,
+        "end_ms": 1000,
+        "text": "Plain line",
+        "style": "Default"
+      },
+      {
+        "start_ms": 800,
+        "end_ms": 2000,
+        "text": "{\\i1}Italic{\\i0} and {\\b1}bold{\\b0}",
+        "style": "Top"
+      },
+      {
+        "start_ms": 2000,
+        "end_ms": 3100,
+        "text": "Two lines\\NSecond line",
+        "style": "Default"
+      },
+      {
+        "start_ms": 2500,
+        "end_ms": 2900,
+        "text": "Overlap inside",
+        "style": "Top"
+      },
+      {
+        "start_ms": 4000,
+        "end_ms": 4500,
+        "text": "{\\pos(10,20)}Positioned",
+        "style": "Default"
+      },
+      {
+        "start_ms": 5000,
+        "end_ms": 6000,
+        "text": "Layer one at the end",
+        "style": "Default"
+      }
+    ]
+  }
+}

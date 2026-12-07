@@ -1,0 +1,59 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+# Copyright (c) Stratos Contributors. See LICENSE in the project root.
+
+# Rust
+target/
+**/*.rs.bk
+
+# .NET
+bin/
+obj/
+*.user
+*.suo
+*.cache
+.vs/
+*.DotSettings.user
+TestResults/
+BenchmarkDotNet.Artifacts/
+launchSettings.json
+
+# Build outputs: native libraries per RID, packages
+artifacts/
+*.nupkg
+*.snupkg
+
+# IDE
+.idea/
+.vscode/
+
+# OS
+Thumbs.db
+Desktop.ini
+.DS_Store
+._*
+
+# Python (scripts/ci)
+__pycache__/
+*.pyc
+
+# Local overrides
+*.local.md
+
+# Secrets
+*.key
+*.pem
+*.pfx
+*.snk
+
+# Upstream references (read-only clones, not tracked; upstream/README.md)
+upstream/*/
+
+# Test media: the corpus is fetched or generated, never committed (testing.md)
+corpus/media/
+fuzz/artifacts/
+fuzz/corpus/
+fuzz/runs/
+
+
+# Reference FFmpeg binaries for comparison tests (tools/reference/README.md)
+tools/reference/*/

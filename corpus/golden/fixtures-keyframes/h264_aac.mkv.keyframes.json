@@ -1,0 +1,9 @@
+{
+  "source": "crates/sme-media/tests/fixtures/h264_aac.mkv",
+  "format_duration": "0.328000",
+  "stream_duration": "0.328000",
+  "video_packets": 2,
+  "keyframe_pts_time": [
+    "0.000000"
+  ]
+}

@@ -1,0 +1,107 @@
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (c) Stratos Contributors. See LICENSE in the project root.
+{
+    "packets": [
+        {
+            "codec_type": "audio",
+            "stream_index": 0,
+            "pts": 0,
+            "pts_time": "0.000000",
+            "dts": 0,
+            "dts_time": "0.000000",
+            "duration": 1024,
+            "duration_time": "0.023220",
+            "size": "4096",
+            "pos": "72",
+            "flags": "K__"
+        },
+        {
+            "codec_type": "audio",
+            "stream_index": 0,
+            "pts": 1024,
+            "pts_time": "0.023220",
+            "dts": 1024,
+            "dts_time": "0.023220",
+            "duration": 1024,
+            "duration_time": "0.023220",
+            "size": "4096",
+            "pos": "4168",
+            "flags": "K__"
+        },
+        {
+            "codec_type": "audio",
+            "stream_index": 0,
+            "pts": 2048,
+            "pts_time": "0.046440",
+            "dts": 2048,
+            "dts_time": "0.046440",
+            "duration": 157,
+            "duration_time": "0.003560",
+            "size": "628",
+            "pos": "8264",
+            "flags": "K__"
+        }
+    ],
+    "streams": [
+        {
+            "index": 0,
+            "codec_name": "pcm_s16be",
+            "codec_long_name": "PCM signed 16-bit big-endian",
+            "codec_type": "audio",
+            "codec_tag_string": "[3][0][0][0]",
+            "codec_tag": "0x0003",
+            "sample_fmt": "s16",
+            "sample_rate": "44100",
+            "channels": 2,
+            "bits_per_sample": 16,
+            "initial_padding": 0,
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/44100",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 2205,
+            "duration": "0.050000",
+            "bit_rate": "1411200",
+            "nb_read_packets": "3",
+            "disposition": {
+                "default": 0,
+                "dub": 0,
+                "original": 0,
+                "comment": 0,
+                "lyrics": 0,
+                "karaoke": 0,
+                "forced": 0,
+                "hearing_impaired": 0,
+                "visual_impaired": 0,
+                "clean_effects": 0,
+                "attached_pic": 0,
+                "timed_thumbnails": 0,
+                "non_diegetic": 0,
+                "captions": 0,
+                "descriptions": 0,
+                "metadata": 0,
+                "dependent": 0,
+                "still_image": 0
+            }
+        }
+    ],
+    "format": {
+        "filename": "au_s16be_stereo_44100_meta.au",
+        "nb_streams": 1,
+        "nb_programs": 0,
+        "format_name": "au",
+        "format_long_name": "Sun AU",
+        "start_time": "0.000000",
+        "duration": "0.050000",
+        "size": "8892",
+        "bit_rate": "1422720",
+        "probe_score": 100,
+        "tags": {
+            "title": "Tone",
+            "artist": "Haiku",
+            "album": "Chain",
+            "genre": "Test"
+        }
+    }
+}

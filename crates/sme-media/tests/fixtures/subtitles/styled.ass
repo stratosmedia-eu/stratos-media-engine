@@ -1,0 +1,18 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 320
+PlayResY: 180
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, Bold, Italic
+Style: Default,Arial,20,&H00FFFFFF,0,0
+Style: Top,Arial,18,&H0000FFFF,1,0
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.00,0:00:01.00,Default,,0,0,0,,Plain line
+Dialogue: 0,0:00:00.80,0:00:02.00,Top,,0,0,0,,{\i1}Italic{\i0} and {\b1}bold{\b0}
+Dialogue: 0,0:00:02.00,0:00:03.10,Default,,0,0,0,,Two lines\NSecond line
+Dialogue: 0,0:00:02.50,0:00:02.90,Top,,0,0,0,,Overlap inside
+Dialogue: 0,0:00:04.00,0:00:04.50,Default,,0,0,0,,{\pos(10,20)}Positioned
+Dialogue: 1,0:00:05.00,0:00:06.00,Default,,0,0,0,,Layer one at the end

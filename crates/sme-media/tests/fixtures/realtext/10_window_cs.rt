@@ -1,0 +1,6 @@
+<window duration="2.5">
+<time begin="1"/>p
+<pos x="10" y="20"/>
+<time begin="1"/>p
+<time begin="1.5" end="0:0:2.0"/>q
+</window>

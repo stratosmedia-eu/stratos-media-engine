@@ -1,0 +1,1 @@
+ffmpeg -nostdin -y -i {input} -map 0:1 -an -vn -c:s copy -flush_packets 1 out.ass

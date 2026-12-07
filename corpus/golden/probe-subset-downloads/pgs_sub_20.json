@@ -1,0 +1,29 @@
+{
+  "source": "corpus/golden/probe-downloads/pgs_sub_20.json",
+  "format": {
+    "format_name": "sup",
+    "duration": null,
+    "bit_rate": null
+  },
+  "streams": [
+    {
+      "index": 0,
+      "codec_type": "subtitle",
+      "codec_name": "hdmv_pgs_subtitle",
+      "profile": null,
+      "width": null,
+      "height": null,
+      "pix_fmt": null,
+      "sample_rate": null,
+      "channels": null,
+      "channel_layout": null,
+      "time_base": "1/90000",
+      "duration": null,
+      "language": null,
+      "disposition": {
+        "default": 0,
+        "forced": 0
+      }
+    }
+  ]
+}

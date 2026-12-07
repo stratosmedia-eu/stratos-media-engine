@@ -1,0 +1,26 @@
+<!-- SPDX-License-Identifier: LGPL-2.1-or-later -->
+<!-- Copyright (c) Stratos Contributors. See LICENSE in the project root. -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Native AOT smoke test (T70, Stratos D-43): publishes the managed API with PublishAot and runs it, so a trim or AOT
+    warning, or a broken native callback, fails the build. Run by scripts/check-all.sh (skipped with a reason when the
+    toolchain is missing). Not a test project: it is a plain executable, so it overrides tests/Directory.Build.props.
+  -->
+  <PropertyGroup>
+    <IsTestProject>false</IsTestProject>
+    <PublishAot>true</PublishAot>
+    <TrimmerSingleWarn>false</TrimmerSingleWarn>
+    <IsAotCompatible>true</IsAotCompatible>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <RootNamespace>StratosMedia.Engine.AotSmoke</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Remove="xunit.v3" />
+    <PackageReference Remove="AwesomeAssertions" />
+    <Using Remove="AwesomeAssertions" />
+    <Using Remove="Xunit" />
+    <ProjectReference Include="../../src/StratosMedia.Engine/StratosMedia.Engine.csproj" />
+    <None Include="../../crates/sme-media/tests/fixtures/h264_aac.mp4" Link="h264_aac.mp4" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

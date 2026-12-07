@@ -1,0 +1,70 @@
+{
+    "streams": [
+        {
+            "index": 0,
+            "codec_name": "av1",
+            "codec_long_name": "Alliance for Open Media AV1",
+            "profile": "Main",
+            "codec_type": "video",
+            "codec_tag_string": "AV01",
+            "codec_tag": "0x31305641",
+            "mime_codec_string": "av01.0.00M.08",
+            "width": 160,
+            "height": 120,
+            "coded_width": 160,
+            "coded_height": 120,
+            "has_b_frames": 0,
+            "sample_aspect_ratio": "1:1",
+            "display_aspect_ratio": "4:3",
+            "pix_fmt": "yuv420p",
+            "level": 0,
+            "color_range": "tv",
+            "r_frame_rate": "30/1",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/30",
+            "start_pts": 0,
+            "start_time": "0.000000",
+            "duration_ts": 5,
+            "duration": "0.166667",
+            "nb_frames": "5",
+            "extradata_size": 13,
+            "disposition": {
+                "default": 0,
+                "dub": 0,
+                "original": 0,
+                "comment": 0,
+                "lyrics": 0,
+                "karaoke": 0,
+                "forced": 0,
+                "hearing_impaired": 0,
+                "visual_impaired": 0,
+                "clean_effects": 0,
+                "attached_pic": 0,
+                "timed_thumbnails": 0,
+                "non_diegetic": 0,
+                "captions": 0,
+                "descriptions": 0,
+                "metadata": 0,
+                "dependent": 0,
+                "still_image": 0,
+                "multilayer": 0
+            }
+        }
+    ],
+    "chapters": [
+
+    ],
+    "format": {
+        "filename": "ivf_av1_160x120_30fps.ivf",
+        "nb_streams": 1,
+        "nb_programs": 0,
+        "nb_stream_groups": 0,
+        "format_name": "ivf",
+        "format_long_name": "On2 IVF",
+        "start_time": "0.000000",
+        "duration": "0.166667",
+        "size": "5727",
+        "bit_rate": "274895",
+        "probe_score": 98
+    }
+}

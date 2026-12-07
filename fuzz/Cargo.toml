@@ -1,0 +1,1285 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+# Copyright (c) Stratos Contributors. See LICENSE in the project root.
+
+# Fuzz targets for the Rust media core (security.md "Fuzzing"). Outside the main workspace (its own
+# `[workspace]` below, and `exclude` in the root Cargo.toml): cargo-fuzz needs a nightly toolchain and libFuzzer, which
+# the stable build must never need. Run by hand (fuzz/README.md) and in the CI fuzz job (CI-04).
+#
+# Dependency licences (E-01: test and build tools only, never shipped): libfuzzer-sys 0.4.13 is
+# "(MIT OR Apache-2.0) AND NCSA" (NCSA: LLVM's libFuzzer); its dependencies are listed in fuzz/README.md.
+
+[package]
+name = "sme-fuzz"
+version = "0.0.0"
+edition = "2024"
+license = "LGPL-2.1-or-later"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4.13"
+sme-audio = { path = "../crates/sme-audio" }
+sme-cli = { path = "../crates/sme-cli" }
+sme-media = { path = "../crates/sme-media" }
+
+[workspace]
+
+[[bin]]
+name = "mp4_boxes"
+path = "fuzz_targets/mp4_boxes.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "ebml"
+path = "fuzz_targets/ebml.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "subtitles"
+path = "fuzz_targets/subtitles.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "h264_sps"
+path = "fuzz_targets/h264_sps.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "mpeg4audio"
+path = "fuzz_targets/mpeg4audio.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "http_response"
+path = "fuzz_targets/http_response.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "hevc_sps"
+path = "fuzz_targets/hevc_sps.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "cli_args"
+path = "fuzz_targets/cli_args.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "mkv_packets"
+path = "fuzz_targets/mkv_packets.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "mp4_fragments"
+path = "fuzz_targets/mp4_fragments.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fmp4_init_boxes"
+path = "fuzz_targets/fmp4_init_boxes.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "ac3_header"
+path = "fuzz_targets/ac3_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "ac3_frame_header"
+path = "fuzz_targets/ac3_frame_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "subviewer"
+path = "fuzz_targets/subviewer.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "subtitles_timed"
+path = "fuzz_targets/subtitles_timed.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "lrc"
+path = "fuzz_targets/lrc.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "mpsub"
+path = "fuzz_targets/mpsub.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "jacosub"
+path = "fuzz_targets/jacosub.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "aqtitle_stl"
+path = "fuzz_targets/aqtitle_stl.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "ac3_decode"
+path = "fuzz_targets/ac3_decode.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "ac3_encode"
+path = "fuzz_targets/ac3_encode.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "opus_head"
+path = "fuzz_targets/opus_head.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "wave_format"
+path = "fuzz_targets/wave_format.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "adts_header"
+path = "fuzz_targets/adts_header.rs"
+test = false
+
+[[bin]]
+name = "mpeg_audio_header"
+path = "fuzz_targets/mpeg_audio_header.rs"
+test = false
+
+[[bin]]
+name = "vorbis_header"
+path = "fuzz_targets/vorbis_header.rs"
+test = false
+
+[[bin]]
+name = "dts_header"
+path = "fuzz_targets/dts_header.rs"
+test = false
+
+[[bin]]
+name = "mlp_header"
+path = "fuzz_targets/mlp_header.rs"
+test = false
+
+[[bin]]
+name = "id3v2"
+path = "fuzz_targets/id3v2.rs"
+test = false
+
+[[bin]]
+name = "av1_config"
+path = "fuzz_targets/av1_config.rs"
+test = false
+
+[[bin]]
+name = "vpcc"
+path = "fuzz_targets/vpcc.rs"
+test = false
+
+[[bin]]
+name = "dovi_config"
+path = "fuzz_targets/dovi_config.rs"
+test = false
+
+[[bin]]
+name = "mp4_hdr_boxes"
+path = "fuzz_targets/mp4_hdr_boxes.rs"
+test = false
+
+[[bin]]
+name = "mp4_chan"
+path = "fuzz_targets/mp4_chan.rs"
+test = false
+
+[[bin]]
+name = "hevc_sei"
+path = "fuzz_targets/hevc_sei.rs"
+test = false
+
+[[bin]]
+name = "ogg_page"
+path = "fuzz_targets/ogg_page.rs"
+test = false
+
+[[bin]]
+name = "ts_psi"
+path = "fuzz_targets/ts_psi.rs"
+test = false
+
+[[bin]]
+name = "ts_pes"
+path = "fuzz_targets/ts_pes.rs"
+test = false
+
+[[bin]]
+name = "avc_annexb"
+path = "fuzz_targets/avc_annexb.rs"
+test = false
+
+[[bin]]
+name = "flv_tag"
+path = "fuzz_targets/flv_tag.rs"
+test = false
+
+[[bin]]
+name = "flv_amf"
+path = "fuzz_targets/flv_amf.rs"
+test = false
+
+[[bin]]
+name = "theora_header"
+path = "fuzz_targets/theora_header.rs"
+test = false
+
+[[bin]]
+name = "mp3_probe"
+path = "fuzz_targets/mp3_probe.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "caf_probe"
+path = "fuzz_targets/caf_probe.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "w64_probe"
+path = "fuzz_targets/w64_probe.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "ircam_probe"
+path = "fuzz_targets/ircam_probe.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "apm_probe"
+path = "fuzz_targets/apm_probe.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "tta_probe"
+path = "fuzz_targets/tta_probe.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "au_probe"
+path = "fuzz_targets/au_probe.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "ivf_probe"
+path = "fuzz_targets/ivf_probe.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "flac_probe"
+path = "fuzz_targets/flac_probe.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "wavpack_probe"
+path = "fuzz_targets/wavpack_probe.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "aiff_probe"
+path = "fuzz_targets/aiff_probe.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "ogg_probe"
+path = "fuzz_targets/ogg_probe.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "wav_probe"
+path = "fuzz_targets/wav_probe.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "voc_header"
+path = "fuzz_targets/voc_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "au_header"
+path = "fuzz_targets/au_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "ts_demux"
+path = "fuzz_targets/ts_demux.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "ts_mux"
+path = "fuzz_targets/ts_mux.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "ts_demux_stream"
+path = "fuzz_targets/ts_demux_stream.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "realtext"
+path = "fuzz_targets/realtext.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "scc"
+path = "fuzz_targets/scc.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "adx_header"
+path = "fuzz_targets/adx_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "sbc_header"
+path = "fuzz_targets/sbc_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "sox_header"
+path = "fuzz_targets/sox_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "mkv_cues"
+path = "fuzz_targets/mkv_cues.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "xa_header"
+path = "fuzz_targets/xa_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "qcp_probe"
+path = "fuzz_targets/qcp_probe.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "qcp_header"
+path = "fuzz_targets/qcp_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "nist_header"
+path = "fuzz_targets/nist_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "ircam_header"
+path = "fuzz_targets/ircam_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "tak_header"
+path = "fuzz_targets/tak_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "vqf_probe"
+path = "fuzz_targets/vqf_probe.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "vqf_header"
+path = "fuzz_targets/vqf_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "epaf_header"
+path = "fuzz_targets/epaf_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "mmf_header"
+path = "fuzz_targets/mmf_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "codec2_header"
+path = "fuzz_targets/codec2_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "pvf_header"
+path = "fuzz_targets/pvf_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "dtshd_header"
+path = "fuzz_targets/dtshd_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "w64_header"
+path = "fuzz_targets/w64_header.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "xwma_probe"
+path = "fuzz_targets/xwma_probe.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "xwma_header"
+path = "fuzz_targets/xwma_header.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "rsd_header"
+path = "fuzz_targets/rsd_header.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "ac3_crc"
+path = "fuzz_targets/ac3_crc.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "rf64_ds64"
+path = "fuzz_targets/rf64_ds64.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "ogg_speex"
+path = "fuzz_targets/ogg_speex.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "kvag_header"
+path = "fuzz_targets/kvag_header.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "derf_header"
+path = "fuzz_targets/derf_header.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "daud_header"
+path = "fuzz_targets/daud_header.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "rso_header"
+path = "fuzz_targets/rso_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "sol_header"
+path = "fuzz_targets/sol_header.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "ast_header"
+path = "fuzz_targets/ast_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "apc_header"
+path = "fuzz_targets/apc_header.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "wsaud_header"
+path = "fuzz_targets/wsaud_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "alp_header"
+path = "fuzz_targets/alp_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "apm_header"
+path = "fuzz_targets/apm_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "argo_cvg_header"
+path = "fuzz_targets/argo_cvg_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "dfpwm_header"
+path = "fuzz_targets/dfpwm_header.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "msf_header"
+path = "fuzz_targets/msf_header.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "svag_header"
+path = "fuzz_targets/svag_header.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "sox_probe"
+path = "fuzz_targets/sox_probe.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "kvag_probe"
+path = "fuzz_targets/kvag_probe.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "derf_probe"
+path = "fuzz_targets/derf_probe.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "codec2_probe"
+path = "fuzz_targets/codec2_probe.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "adx_probe"
+path = "fuzz_targets/adx_probe.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "ast_probe"
+path = "fuzz_targets/ast_probe.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "wsaud_probe"
+path = "fuzz_targets/wsaud_probe.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "voc_probe"
+path = "fuzz_targets/voc_probe.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "alp_probe"
+path = "fuzz_targets/alp_probe.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "mmf_probe"
+path = "fuzz_targets/mmf_probe.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "apc_probe"
+path = "fuzz_targets/apc_probe.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "svag_probe"
+path = "fuzz_targets/svag_probe.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "sol_probe"
+path = "fuzz_targets/sol_probe.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "nist_probe"
+path = "fuzz_targets/nist_probe.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "epaf_probe"
+path = "fuzz_targets/epaf_probe.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "pvf_probe"
+path = "fuzz_targets/pvf_probe.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "xa_probe"
+path = "fuzz_targets/xa_probe.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "msf_probe"
+path = "fuzz_targets/msf_probe.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "rsd_probe"
+path = "fuzz_targets/rsd_probe.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "dsf_probe"
+path = "fuzz_targets/dsf_probe.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "mpc_probe"
+path = "fuzz_targets/mpc_probe.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "mpc8_probe"
+path = "fuzz_targets/mpc8_probe.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "ape_probe"
+path = "fuzz_targets/ape_probe.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "tak_probe"
+path = "fuzz_targets/tak_probe.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "brstm_header"
+path = "fuzz_targets/brstm_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "genh_header"
+path = "fuzz_targets/genh_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "mca_header"
+path = "fuzz_targets/mca_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "ads_header"
+path = "fuzz_targets/ads_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "pp_bnk_header"
+path = "fuzz_targets/pp_bnk_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "apac_header"
+path = "fuzz_targets/apac_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "bonk_header"
+path = "fuzz_targets/bonk_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "dss_header"
+path = "fuzz_targets/dss_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fwse_header"
+path = "fuzz_targets/fwse_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "hca_header"
+path = "fuzz_targets/hca_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "y4m_scale"
+path = "fuzz_targets/y4m_scale.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "musx_header"
+path = "fuzz_targets/musx_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "vpk_header"
+path = "fuzz_targets/vpk_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "wady_header"
+path = "fuzz_targets/wady_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "xvag_header"
+path = "fuzz_targets/xvag_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "osq_header"
+path = "fuzz_targets/osq_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "wavarc_header"
+path = "fuzz_targets/wavarc_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "mtaf_header"
+path = "fuzz_targets/mtaf_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "dcstr_header"
+path = "fuzz_targets/dcstr_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fsb_header"
+path = "fuzz_targets/fsb_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "svs_header"
+path = "fuzz_targets/svs_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "xmd_header"
+path = "fuzz_targets/xmd_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "aea_header"
+path = "fuzz_targets/aea_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "boa_header"
+path = "fuzz_targets/boa_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "acm_header"
+path = "fuzz_targets/acm_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "siff_header"
+path = "fuzz_targets/siff_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "dca_decode"
+path = "fuzz_targets/dca_decode.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "afc_header"
+path = "fuzz_targets/afc_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "hcom_header"
+path = "fuzz_targets/hcom_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "ace_header"
+path = "fuzz_targets/ace_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "aix_header"
+path = "fuzz_targets/aix_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "rka_header"
+path = "fuzz_targets/rka_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "adp_header"
+path = "fuzz_targets/adp_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "avr_header"
+path = "fuzz_targets/avr_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "nsp_header"
+path = "fuzz_targets/nsp_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "sds_header"
+path = "fuzz_targets/sds_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "sdx_header"
+path = "fuzz_targets/sdx_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "bit_header"
+path = "fuzz_targets/bit_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "cdg_header"
+path = "fuzz_targets/cdg_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "ilbc_header"
+path = "fuzz_targets/ilbc_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "dfa_header"
+path = "fuzz_targets/dfa_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "iss_header"
+path = "fuzz_targets/iss_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "mvi_header"
+path = "fuzz_targets/mvi_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "wsd_header"
+path = "fuzz_targets/wsd_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "tmv_header"
+path = "fuzz_targets/tmv_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "lvf_header"
+path = "fuzz_targets/lvf_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "yop_header"
+path = "fuzz_targets/yop_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "txd_header"
+path = "fuzz_targets/txd_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "mods_header"
+path = "fuzz_targets/mods_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "frm_header"
+path = "fuzz_targets/frm_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "filmstrip_header"
+path = "fuzz_targets/filmstrip_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "mgsts_header"
+path = "fuzz_targets/mgsts_header.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "subtitles_webvtt"
+path = "fuzz_targets/subtitles_webvtt.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "subtitles_srt"
+path = "fuzz_targets/subtitles_srt.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "analysis_loop"
+path = "fuzz_targets/analysis_loop.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "ac3_raw_probe"
+path = "fuzz_targets/ac3_raw_probe.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "subtitles_ass"
+path = "fuzz_targets/subtitles_ass.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "mp4toannexb"
+path = "fuzz_targets/mp4toannexb.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "mkv_attachments"
+path = "fuzz_targets/mkv_attachments.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "bitmap_subtitle_headers"
+path = "fuzz_targets/bitmap_subtitle_headers.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "sup_subtitle_writer"
+path = "fuzz_targets/sup_subtitle_writer.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "aac_lc_decode"
+path = "fuzz_targets/aac_lc_decode.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "flac_decode"
+path = "fuzz_targets/flac_decode.rs"
+test = false
+doc = false
+bench = false

@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+# Copyright (c) Stratos Contributors. See LICENSE in the project root.
+* text=auto eol=lf
+*.png binary
+*.mkv binary
+*.mp4 binary
+*.sub binary
+*.expected text eol=lf
+*.smi binary
+# SCC fixtures keep their CRLF line ends and byte positions (the packets carry file offsets)
+*.scc binary
+crates/sme-media/tests/fixtures/to_srt/** binary
+crates/sme-media/tests/fixtures/extract_subs/** binary
+crates/sme-media/tests/fixtures/audio_copy/** binary
+corpus/golden/fixtures-hls-audio/** binary
+corpus/golden/fixtures-hls-audio-copy/** binary
+crates/sme-media/tests/fixtures/vp9_copy/** binary
+corpus/golden/fixtures-hls-vp9/** binary
+*.webm binary
+crates/sme-media/tests/fixtures/av1_copy/** binary
+corpus/golden/fixtures-hls-av1/** binary
+# JACOsub cases keep their CRLF line ends (they test the reader on CRLF input)

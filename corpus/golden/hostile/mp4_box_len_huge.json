@@ -1,0 +1,8 @@
+{
+  "file": "mp4_box_len_huge.mp4",
+  "mutation": "ftyp box length set to 0x7FFFFFFF (exceeds file)",
+  "expected_outcome": "malformed",
+  "exit_code": 1,
+  "first_error_line": "[mov,mp4,m4a,3gp,3g2,mj2 @ 0x56bca156dd40] moov atom not found",
+  "json": {}
+}

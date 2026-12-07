@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+# Copyright (c) Stratos Contributors. See LICENSE in the project root.
+
+[package]
+name = "sme-ffi"
+description = "Stratos Media Engine: the C ABI (libsme_native) that the C# API and other languages call"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[lib]
+# libsme_native.so / sme_native.dll / libsme_native.dylib. Not "sme": on Windows a library and the sme.exe program
+# with the same name would both write sme.pdb.
+name = "sme_native"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+sme-core.workspace = true
+sme-media.workspace = true
+
+# Not the workspace lints (E-11 D5, card ABI-08): the C ABI needs unsafe code (the unsafe `no_mangle` attribute on every
+# export, raw pointers from the caller), so the crate opts out of the workspace's forbid(unsafe_code) as a whole, as
+# sme-avcodec-sys does, instead of allowing it per function. Every `unsafe` block lives in the leaf functions of
+# src/raw.rs (the test `unsafe_blocks_live_only_in_raw` checks it) and carries a SAFETY comment
+# (the project security rules).
+[lints.rust]
+missing_docs = "warn"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+undocumented_unsafe_blocks = "deny"

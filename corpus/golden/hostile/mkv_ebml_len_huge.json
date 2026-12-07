@@ -1,0 +1,8 @@
+{
+  "file": "mkv_ebml_len_huge.mkv",
+  "mutation": "EBML header element length vint set to huge 64-bit value",
+  "expected_outcome": "malformed",
+  "exit_code": 1,
+  "first_error_line": "[matroska,webm @ 0x57317b1bad40] Format matroska,webm detected only with low score of 1, misdetection possible!",
+  "json": {}
+}

@@ -1,0 +1,29 @@
+{
+  "source": "ogg_theora.ogg",
+  "format": {
+    "format_name": "ogg",
+    "duration": "0.200000",
+    "bit_rate": "166960"
+  },
+  "streams": [
+    {
+      "index": 0,
+      "codec_type": "video",
+      "codec_name": "theora",
+      "profile": null,
+      "width": 64,
+      "height": 36,
+      "pix_fmt": "yuv420p",
+      "sample_rate": null,
+      "channels": null,
+      "channel_layout": null,
+      "time_base": "1/10",
+      "duration": "0.200000",
+      "language": "und",
+      "disposition": {
+        "default": 0,
+        "forced": 0
+      }
+    }
+  ]
+}

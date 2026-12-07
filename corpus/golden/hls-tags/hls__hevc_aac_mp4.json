@@ -1,0 +1,66 @@
+{
+  "source": "corpus/golden/hls/hevc_aac_mp4/index.m3u8",
+  "folder": "hls",
+  "item": "hevc_aac_mp4",
+  "tags": [
+    {
+      "line": 1,
+      "tag": "EXTM3U",
+      "raw": "#EXTM3U"
+    },
+    {
+      "line": 2,
+      "tag": "EXT-X-VERSION",
+      "raw": "#EXT-X-VERSION:3",
+      "attributes": {
+        "value": "3"
+      }
+    },
+    {
+      "line": 3,
+      "tag": "EXT-X-TARGETDURATION",
+      "raw": "#EXT-X-TARGETDURATION:3",
+      "attributes": {
+        "value": "3"
+      }
+    },
+    {
+      "line": 4,
+      "tag": "EXT-X-MEDIA-SEQUENCE",
+      "raw": "#EXT-X-MEDIA-SEQUENCE:0",
+      "attributes": {
+        "value": "0"
+      }
+    },
+    {
+      "line": 5,
+      "tag": "EXT-X-PLAYLIST-TYPE",
+      "raw": "#EXT-X-PLAYLIST-TYPE:VOD",
+      "attributes": {
+        "value": "VOD"
+      }
+    },
+    {
+      "line": 6,
+      "tag": "EXTINF",
+      "raw": "#EXTINF:3.000000,",
+      "attributes": {
+        "duration": "3.000000",
+        "title": ""
+      }
+    },
+    {
+      "line": 8,
+      "tag": "EXT-X-ENDLIST",
+      "raw": "#EXT-X-ENDLIST"
+    }
+  ],
+  "uris": [
+    {
+      "line": 7,
+      "uri": "seg0.ts",
+      "after_extinf_line": 6
+    }
+  ],
+  "errors": []
+}

@@ -1,0 +1,5 @@
+<window>
+<time begin="1:02:03.04" end="1:02:05"/>hms
+<time begin="2:03" end="2:04.5"/>ms
+<time begin="12.75" end="13"/>s.cs
+<time begin="20" end="19"/>end before begin

@@ -1,0 +1,29 @@
+{
+  "source": "corpus/golden/probe/aac_51_m4a.json",
+  "format": {
+    "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+    "duration": "3.000000",
+    "bit_rate": "262165"
+  },
+  "streams": [
+    {
+      "index": 0,
+      "codec_type": "audio",
+      "codec_name": "aac",
+      "profile": "LC",
+      "width": null,
+      "height": null,
+      "pix_fmt": null,
+      "sample_rate": "48000",
+      "channels": 6,
+      "channel_layout": "5.1",
+      "time_base": "1/48000",
+      "duration": "3.000000",
+      "language": "und",
+      "disposition": {
+        "default": 1,
+        "forced": 0
+      }
+    }
+  ]
+}

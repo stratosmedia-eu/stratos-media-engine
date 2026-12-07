@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (c) Stratos Contributors. See LICENSE in the project root.
+
+# The GPL build only (E-01, E-11 D1): a member of crates/gpl's own workspace; sme-cli's `gpl` feature pulls it in.
+[package]
+name = "sme-x264-sys"
+description = "Stratos Media Engine (GPL build): hand-written declarations and leaf calls for libx264 build 165 (VID-02b, E-11)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish.workspace = true
+links = "x264"
+build = "build.rs"
+
+# E-11 D5: a crate of leaf functions only, so the crate opts out of forbid(unsafe_code) as a whole; every unsafe block
+# carries a SAFETY comment (Clippy's undocumented_unsafe_blocks is denied).
+[lints.rust]
+missing_docs = "warn"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+undocumented_unsafe_blocks = "deny"

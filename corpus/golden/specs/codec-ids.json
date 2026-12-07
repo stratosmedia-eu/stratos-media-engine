@@ -1,0 +1,337 @@
+{
+  "source": "specs/codec-id-map.md",
+  "count": 29,
+  "note": "Cells are kept as written in the source; matroska_codec_ids lists the backticked names of the Matroska cell. The ffprobe names marked ref were checked on the synthetic set; the others were not run.",
+  "codecs": [
+    {
+      "category": "Video",
+      "codec": "H.264",
+      "matroska_codec_ids": [
+        "V_MPEG4/ISO/AVC"
+      ],
+      "matroska_cell": "`V_MPEG4/ISO/AVC`",
+      "mp4_fourcc_cell": "`avc1` (also `avc2`–`avc4`, `dva1`)",
+      "ffprobe_codec_name_cell": "`h264`",
+      "check": "ref (`h264_aac_stereo.mkv` / `.mp4`)"
+    },
+    {
+      "category": "Video",
+      "codec": "HEVC",
+      "matroska_codec_ids": [
+        "V_MPEGH/ISO/HEVC"
+      ],
+      "matroska_cell": "`V_MPEGH/ISO/HEVC`",
+      "mp4_fourcc_cell": "`hvc1` (parameter sets not in the stream) or `hev1` (may be in the stream)",
+      "ffprobe_codec_name_cell": "`hevc`",
+      "check": "ref (`hevc_aac_stereo.mp4` has tag `hvc1`; the MKV has no tag)"
+    },
+    {
+      "category": "Video",
+      "codec": "AV1",
+      "matroska_codec_ids": [
+        "V_AV1"
+      ],
+      "matroska_cell": "`V_AV1`",
+      "mp4_fourcc_cell": "`av01`",
+      "ffprobe_codec_name_cell": "`av1`",
+      "check": "ref (`av1_opus_stereo.mkv`, `av1_aac_stereo.mp4`)"
+    },
+    {
+      "category": "Video",
+      "codec": "VP9",
+      "matroska_codec_ids": [
+        "V_VP9"
+      ],
+      "matroska_cell": "`V_VP9`",
+      "mp4_fourcc_cell": "`vp09`",
+      "ffprobe_codec_name_cell": "`vp9`",
+      "check": "code only"
+    },
+    {
+      "category": "Video",
+      "codec": "VP8",
+      "matroska_codec_ids": [
+        "V_VP8"
+      ],
+      "matroska_cell": "`V_VP8`",
+      "mp4_fourcc_cell": "`vp08` (table entry `V_VP8`)",
+      "ffprobe_codec_name_cell": "`vp8`",
+      "check": "code only"
+    },
+    {
+      "category": "Video",
+      "codec": "MPEG-2 video",
+      "matroska_codec_ids": [
+        "V_MPEG2",
+        "V_MPEG1"
+      ],
+      "matroska_cell": "`V_MPEG2` (`V_MPEG1` for MPEG-1)",
+      "mp4_fourcc_cell": "`mp2v` (table entry `m2v1`, `hdv1`, `xdv1`…)",
+      "ffprobe_codec_name_cell": "`mpeg2video`",
+      "check": "code only"
+    },
+    {
+      "category": "Video",
+      "codec": "VC-1",
+      "matroska_codec_ids": [
+        "V_MS/VFW/FOURCC",
+        "ff_mkv_codec_tags",
+        "matroska.c"
+      ],
+      "matroska_cell": "no native CodecID; Matroska's `V_MS/VFW/FOURCC` form was not found in `ff_mkv_codec_tags` (`matroska.c`, not read further)",
+      "mp4_fourcc_cell": "`vc-1`",
+      "ffprobe_codec_name_cell": "`vc1`",
+      "check": "code only; the FourCC path is open"
+    },
+    {
+      "category": "Video",
+      "codec": "MPEG-4 Part 2",
+      "matroska_codec_ids": [
+        "V_MPEG4/ISO/ASP",
+        "V_MPEG4/ISO/SP",
+        "V_MPEG4/ISO/AP"
+      ],
+      "matroska_cell": "`V_MPEG4/ISO/ASP`, `V_MPEG4/ISO/SP`, `V_MPEG4/ISO/AP`",
+      "mp4_fourcc_cell": "`mp4v`",
+      "ffprobe_codec_name_cell": "`mpeg4`",
+      "check": "code only"
+    },
+    {
+      "category": "Video",
+      "codec": "MJPEG",
+      "matroska_codec_ids": [
+        "V_MJPEG"
+      ],
+      "matroska_cell": "`V_MJPEG`",
+      "mp4_fourcc_cell": "`mjpa` or `jpeg`",
+      "ffprobe_codec_name_cell": "`mjpeg`",
+      "check": "code only"
+    },
+    {
+      "category": "Audio",
+      "codec": "AAC",
+      "matroska_codec_ids": [
+        "A_AAC"
+      ],
+      "matroska_cell": "`A_AAC`",
+      "mp4_fourcc_cell": "`mp4a`",
+      "ffprobe_codec_name_cell": "`aac`",
+      "check": "ref (`h264_aac_stereo.mkv`, `aac_51.m4a`)"
+    },
+    {
+      "category": "Audio",
+      "codec": "AC-3",
+      "matroska_codec_ids": [
+        "A_AC3"
+      ],
+      "matroska_cell": "`A_AC3`",
+      "mp4_fourcc_cell": "`ac-3`",
+      "ffprobe_codec_name_cell": "`ac3`",
+      "check": "ref (`ac3_51.mka`)"
+    },
+    {
+      "category": "Audio",
+      "codec": "E-AC-3",
+      "matroska_codec_ids": [
+        "A_EAC3"
+      ],
+      "matroska_cell": "`A_EAC3`",
+      "mp4_fourcc_cell": "`ec-3`",
+      "ffprobe_codec_name_cell": "`eac3`",
+      "check": "code only"
+    },
+    {
+      "category": "Audio",
+      "codec": "Opus",
+      "matroska_codec_ids": [
+        "A_OPUS",
+        "A_OPUS/EXPERIMENTAL"
+      ],
+      "matroska_cell": "`A_OPUS` (also `A_OPUS/EXPERIMENTAL`)",
+      "mp4_fourcc_cell": "`Opus`",
+      "ffprobe_codec_name_cell": "`opus`",
+      "check": "ref (`opus_stereo.mka`)"
+    },
+    {
+      "category": "Audio",
+      "codec": "FLAC",
+      "matroska_codec_ids": [
+        "A_FLAC"
+      ],
+      "matroska_cell": "`A_FLAC`",
+      "mp4_fourcc_cell": "`fLaC`",
+      "ffprobe_codec_name_cell": "`flac`",
+      "check": "ref (`flac_stereo.flac`, `flac_51.mka`)"
+    },
+    {
+      "category": "Audio",
+      "codec": "MP3",
+      "matroska_codec_ids": [
+        "A_MPEG/L3"
+      ],
+      "matroska_cell": "`A_MPEG/L3`",
+      "mp4_fourcc_cell": "`.mp3`",
+      "ffprobe_codec_name_cell": "`mp3`",
+      "check": "code only"
+    },
+    {
+      "category": "Audio",
+      "codec": "MP2",
+      "matroska_codec_ids": [
+        "A_MPEG/L2"
+      ],
+      "matroska_cell": "`A_MPEG/L2`",
+      "mp4_fourcc_cell": "`.mp2`",
+      "ffprobe_codec_name_cell": "`mp2`",
+      "check": "code only"
+    },
+    {
+      "category": "Audio",
+      "codec": "Vorbis",
+      "matroska_codec_ids": [
+        "A_VORBIS"
+      ],
+      "matroska_cell": "`A_VORBIS`",
+      "mp4_fourcc_cell": "none in MP4 tables (not an ISOBMFF codec in FFmpeg's table)",
+      "ffprobe_codec_name_cell": "`vorbis`",
+      "check": "code only"
+    },
+    {
+      "category": "Audio",
+      "codec": "PCM (LE 16-bit)",
+      "matroska_codec_ids": [
+        "A_PCM/INT/LIT"
+      ],
+      "matroska_cell": "`A_PCM/INT/LIT`",
+      "mp4_fourcc_cell": "`sowt`",
+      "ffprobe_codec_name_cell": "`pcm_s16le`",
+      "check": "code only"
+    },
+    {
+      "category": "Audio",
+      "codec": "PCM (BE 16-bit)",
+      "matroska_codec_ids": [
+        "A_PCM/INT/BIG"
+      ],
+      "matroska_cell": "`A_PCM/INT/BIG`",
+      "mp4_fourcc_cell": "`twos`",
+      "ffprobe_codec_name_cell": "`pcm_s16be`",
+      "check": "code only"
+    },
+    {
+      "category": "Audio",
+      "codec": "DTS",
+      "matroska_codec_ids": [
+        "A_DTS"
+      ],
+      "matroska_cell": "`A_DTS`",
+      "mp4_fourcc_cell": "`dtsc` (also `dtsh`, `dtsl`, `dtse`)",
+      "ffprobe_codec_name_cell": "`dts`",
+      "check": "code only"
+    },
+    {
+      "category": "Audio",
+      "codec": "TrueHD",
+      "matroska_codec_ids": [
+        "A_TRUEHD"
+      ],
+      "matroska_cell": "`A_TRUEHD`",
+      "mp4_fourcc_cell": "`mlpa`",
+      "ffprobe_codec_name_cell": "`truehd`",
+      "check": "code only"
+    },
+    {
+      "category": "Audio",
+      "codec": "AC-4",
+      "matroska_codec_ids": [
+        "A_AC4",
+        "ff_mkv_codec_tags"
+      ],
+      "matroska_cell": "no `A_AC4` entry found in `ff_mkv_codec_tags`",
+      "mp4_fourcc_cell": "`ac-4`",
+      "ffprobe_codec_name_cell": "`ac4`",
+      "check": "code only; no Matroska CodecID in the table (COVERAGE: AC-4 round open)"
+    },
+    {
+      "category": "Audio",
+      "codec": "ALAC",
+      "matroska_codec_ids": [
+        "A_ALAC"
+      ],
+      "matroska_cell": "`A_ALAC`",
+      "mp4_fourcc_cell": "`alac`",
+      "ffprobe_codec_name_cell": "`alac`",
+      "check": "code only"
+    },
+    {
+      "category": "Subtitles",
+      "codec": "SRT",
+      "matroska_codec_ids": [
+        "S_TEXT/UTF8"
+      ],
+      "matroska_cell": "`S_TEXT/UTF8`",
+      "mp4_fourcc_cell": "`tx3g` (`mov_text`)",
+      "ffprobe_codec_name_cell": "`subrip` (Matroska); `mov_text` in MP4",
+      "check": "ref (`h264_srt.mkv`: `subrip`)"
+    },
+    {
+      "category": "Subtitles",
+      "codec": "ASS / SSA",
+      "matroska_codec_ids": [
+        "S_TEXT/ASS",
+        "S_TEXT/SSA",
+        "S_ASS",
+        "S_SSA"
+      ],
+      "matroska_cell": "`S_TEXT/ASS`, `S_TEXT/SSA`, `S_ASS`, `S_SSA`",
+      "mp4_fourcc_cell": "none in `ff_codec_movsubtitle_tags`",
+      "ffprobe_codec_name_cell": "`ass`",
+      "check": "ref (`h264_ass.mkv`: `ass`)"
+    },
+    {
+      "category": "Subtitles",
+      "codec": "WebVTT",
+      "matroska_codec_ids": [
+        "S_TEXT/WEBVTT",
+        "ff_mkv_codec_tags"
+      ],
+      "matroska_cell": "`S_TEXT/WEBVTT` not found in `ff_mkv_codec_tags`",
+      "mp4_fourcc_cell": "no `wvtt` entry found in `ff_codec_movsubtitle_tags`",
+      "ffprobe_codec_name_cell": "`webvtt`",
+      "check": "open; the Matroska and MP4 forms need a decision"
+    },
+    {
+      "category": "Subtitles",
+      "codec": "PGS",
+      "matroska_codec_ids": [
+        "S_HDMV/PGS"
+      ],
+      "matroska_cell": "`S_HDMV/PGS`",
+      "mp4_fourcc_cell": "none in the MP4 subtitle table",
+      "ffprobe_codec_name_cell": "`hdmv_pgs_subtitle`",
+      "check": "code only"
+    },
+    {
+      "category": "Subtitles",
+      "codec": "VobSub",
+      "matroska_codec_ids": [
+        "S_VOBSUB"
+      ],
+      "matroska_cell": "`S_VOBSUB`",
+      "mp4_fourcc_cell": "none in the MP4 subtitle table",
+      "ffprobe_codec_name_cell": "`dvd_subtitle`",
+      "check": "code only"
+    },
+    {
+      "category": "Subtitles",
+      "codec": "DVB",
+      "matroska_codec_ids": [
+        "S_DVBSUB"
+      ],
+      "matroska_cell": "`S_DVBSUB`",
+      "mp4_fourcc_cell": "none in the MP4 subtitle table",
+      "ffprobe_codec_name_cell": "`dvb_subtitle`",
+      "check": "code only"
+    }
+  ]
+}

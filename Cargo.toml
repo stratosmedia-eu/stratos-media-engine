@@ -1,0 +1,54 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+# Copyright (c) Stratos Contributors. See LICENSE in the project root.
+
+[workspace]
+resolver = "3"
+members = [
+    "crates/sme-core",
+    "crates/sme-audio",
+    "crates/sme-media",
+    "crates/sme-gpu",
+    "crates/sme-ffi",
+    "crates/sme-cli",
+    "crates/sme-avcodec-sys",
+    "crates/sme-avcodec",
+]
+# A plain `cargo build`/`cargo test` builds these: everything but the crates that link the native libraries, which need
+# `scripts/native-libs.sh` to have run first (VID-02b, E-11; built by `cargo build -p sme-cli --features gpl`).
+default-members = ["crates/sme-core", "crates/sme-audio", "crates/sme-media", "crates/sme-gpu", "crates/sme-ffi", "crates/sme-cli"]
+# The fuzz crate needs nightly and libFuzzer; it has its own workspace (fuzz/Cargo.toml). The GPL build's crates
+# (crates/gpl, E-01) are not workspace members, so no workspace command and no `cargo deny` of the default build sees
+# them; sme-cli's `gpl` feature pulls them in as path dependencies.
+exclude = ["fuzz", "crates/gpl"]
+
+[workspace.package]
+version = "0.1.64"
+edition = "2024"
+rust-version = "1.85"
+license = "LGPL-2.1-or-later"
+repository = "https://github.com/stratosmedia-eu/stratos-media-engine"
+authors = ["Stratos Contributors"]
+publish = false
+
+[workspace.dependencies]
+sme-core = { path = "crates/sme-core" }
+sme-audio = { path = "crates/sme-audio" }
+sme-media = { path = "crates/sme-media" }
+sme-avcodec-sys = { path = "crates/sme-avcodec-sys" }
+sme-avcodec = { path = "crates/sme-avcodec" }
+# Dev-dependency of sme-cli only (property tests, S25): MIT OR Apache-2.0.
+proptest = "1.11.0"
+
+# Security policy: no unsafe code anywhere except the leaf crates (sme-ffi, sme-avcodec-sys), which set their
+# own lints: they opt out as a whole (E-11 D5, ABI-08), keep every unsafe block in leaf functions with a SAFETY comment.
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+undocumented_unsafe_blocks = "deny"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1

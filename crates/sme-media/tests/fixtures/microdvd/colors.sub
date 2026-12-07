@@ -1,0 +1,7 @@
+{0}{9}{c:#00ff00}green
+{10}{19}{c:ff}short
+{20}{29}{c: 0x10}hex
+{30}{39}{C:$0000ff}persist|more
+{40}{49}{c:}empty
+{50}{59}{c:-1}neg
+{60}{69}{c:fffffffffffffffffff}big

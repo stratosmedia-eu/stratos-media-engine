@@ -1,0 +1,11 @@
+<!-- SPDX-License-Identifier: LGPL-2.1-or-later -->
+<!-- Copyright (c) Stratos Contributors. See LICENSE in the project root. -->
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/StratosMedia.Engine/StratosMedia.Engine.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/StratosMedia.Engine.Tests/StratosMedia.Engine.Tests.csproj" />
+    <Project Path="tests/StratosMedia.Engine.AotSmoke/StratosMedia.Engine.AotSmoke.csproj" />
+  </Folder>
+</Solution>

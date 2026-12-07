@@ -1,0 +1,29 @@
+{
+  "source": "corpus/golden/probe-downloads/ogg_vorbis_coyote.json",
+  "format": {
+    "format_name": "ogg",
+    "duration": "76.488000",
+    "bit_rate": "160685"
+  },
+  "streams": [
+    {
+      "index": 0,
+      "codec_type": "audio",
+      "codec_name": "vorbis",
+      "profile": null,
+      "width": null,
+      "height": null,
+      "pix_fmt": null,
+      "sample_rate": "48000",
+      "channels": 2,
+      "channel_layout": "stereo",
+      "time_base": "1/48000",
+      "duration": "76.488000",
+      "language": null,
+      "disposition": {
+        "default": 0,
+        "forced": 0
+      }
+    }
+  ]
+}

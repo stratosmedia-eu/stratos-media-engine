@@ -1,0 +1,7 @@
+{
+  "source": "crates/sme-media/tests/fixtures/riff/wav_pcm_s16le.wav",
+  "format_duration": "0.200000",
+  "stream_duration": null,
+  "video_packets": 0,
+  "keyframe_pts_time": []
+}

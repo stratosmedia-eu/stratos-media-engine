@@ -1,0 +1,10 @@
+width 18
+height 2
+coded_width 64
+coded_height 48
+pix_fmt yuv420p
+sample_aspect_ratio 1:1
+display_aspect_ratio 9:1
+r_frame_rate 10/1
+time_base 1/10
+chroma_location center

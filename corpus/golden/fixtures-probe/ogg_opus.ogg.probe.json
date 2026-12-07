@@ -1,0 +1,29 @@
+{
+  "source": "ogg_opus.ogg",
+  "format": {
+    "format_name": "ogg",
+    "duration": "0.206500",
+    "bit_rate": "17317"
+  },
+  "streams": [
+    {
+      "index": 0,
+      "codec_type": "audio",
+      "codec_name": "opus",
+      "profile": null,
+      "width": null,
+      "height": null,
+      "pix_fmt": null,
+      "sample_rate": "48000",
+      "channels": 1,
+      "channel_layout": "mono",
+      "time_base": "1/48000",
+      "duration": "0.206500",
+      "language": "und",
+      "disposition": {
+        "default": 0,
+        "forced": 0
+      }
+    }
+  ]
+}

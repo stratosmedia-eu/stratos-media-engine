@@ -1,0 +1,61 @@
+{
+  "filter": "ebur128=peak=true",
+  "command": "ffmpeg -nostdin -hide_banner -i <file> -map 0:a:0 -af ebur128=peak=true -f null -",
+  "items": {
+    "aac_51_m4a": {
+      "rc": 0,
+      "integrated_lufs_line": "I:         -14.1 LUFS",
+      "lra_line": "LRA:        20.0 LU",
+      "summary_block": [
+        "",
+        "  Integrated loudness:",
+        "    I:         -14.1 LUFS",
+        "    Threshold: -24.1 LUFS"
+      ]
+    },
+    "opus_stereo_mka": {
+      "rc": 0,
+      "integrated_lufs_line": "I:         -22.3 LUFS",
+      "lra_line": "LRA:        20.0 LU",
+      "summary_block": [
+        "",
+        "  Integrated loudness:",
+        "    I:         -22.3 LUFS",
+        "    Threshold: -32.2 LUFS"
+      ]
+    },
+    "flac_stereo_flac": {
+      "rc": 0,
+      "integrated_lufs_line": "I:         -18.7 LUFS",
+      "lra_line": "LRA:        20.0 LU",
+      "summary_block": [
+        "",
+        "  Integrated loudness:",
+        "    I:         -18.7 LUFS",
+        "    Threshold: -28.7 LUFS"
+      ]
+    },
+    "flac_51_mka": {
+      "rc": 0,
+      "integrated_lufs_line": "I:         -14.1 LUFS",
+      "lra_line": "LRA:        20.0 LU",
+      "summary_block": [
+        "",
+        "  Integrated loudness:",
+        "    I:         -14.1 LUFS",
+        "    Threshold: -24.1 LUFS"
+      ]
+    },
+    "ac3_51_mka": {
+      "rc": 0,
+      "integrated_lufs_line": "I:         -14.1 LUFS",
+      "lra_line": "LRA:        20.0 LU",
+      "summary_block": [
+        "",
+        "  Integrated loudness:",
+        "    I:         -14.1 LUFS",
+        "    Threshold: -24.1 LUFS"
+      ]
+    }
+  }
+}

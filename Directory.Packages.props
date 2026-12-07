@@ -1,0 +1,17 @@
+<!-- SPDX-License-Identifier: LGPL-2.1-or-later -->
+<!-- Copyright (c) Stratos Contributors. See LICENSE in the project root. -->
+<!--
+  Central package versions. A new package needs a licence compatible with LGPL-2.1-or-later for the library
+  (MIT, BSD, ISC, Zlib, LGPL-2.1+) and is checked for tracking like in Stratos (D-25); tests may also use Apache-2.0.
+-->
+<Project>
+  <ItemGroup>
+    <!-- Version from git tags. Apache-2.0, build-time only (PrivateAssets=all keeps it out of the package). -->
+    <PackageVersion Include="MinVer" Version="8.0.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Tests (testing.md), the same stack as Stratos. AwesomeAssertions, never FluentAssertions 8+ (commercial licence). -->
+    <PackageVersion Include="AwesomeAssertions" Version="9.6.0" />
+    <PackageVersion Include="xunit.v3" Version="4.0.2" />
+  </ItemGroup>
+</Project>

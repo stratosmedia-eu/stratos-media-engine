@@ -1,0 +1,162 @@
+{
+  "source": "corpus/golden/probe-downloads/ts_dvb_sub.json",
+  "format": {
+    "format_name": "mpegts",
+    "duration": "20.620089",
+    "bit_rate": "2034086"
+  },
+  "streams": [
+    {
+      "index": 0,
+      "codec_type": "video",
+      "codec_name": "h264",
+      "profile": "Main",
+      "width": 720,
+      "height": 576,
+      "pix_fmt": "yuvj420p",
+      "sample_rate": null,
+      "channels": null,
+      "channel_layout": null,
+      "time_base": "1/90000",
+      "duration": "19.360000",
+      "language": null,
+      "disposition": {
+        "default": 0,
+        "forced": 0
+      }
+    },
+    {
+      "index": 1,
+      "codec_type": "audio",
+      "codec_name": "aac_latm",
+      "profile": "HE-AAC",
+      "width": null,
+      "height": null,
+      "pix_fmt": null,
+      "sample_rate": "48000",
+      "channels": 2,
+      "channel_layout": "stereo",
+      "time_base": "1/90000",
+      "duration": "18.304000",
+      "language": "nor",
+      "disposition": {
+        "default": 0,
+        "forced": 0
+      }
+    },
+    {
+      "index": 2,
+      "codec_type": "subtitle",
+      "codec_name": "dvb_teletext",
+      "profile": null,
+      "width": null,
+      "height": null,
+      "pix_fmt": null,
+      "sample_rate": null,
+      "channels": null,
+      "channel_layout": null,
+      "time_base": "1/90000",
+      "duration": "20.620089",
+      "language": "nor",
+      "disposition": {
+        "default": 0,
+        "forced": 0
+      }
+    },
+    {
+      "index": 3,
+      "codec_type": "subtitle",
+      "codec_name": "dvb_subtitle",
+      "profile": null,
+      "width": null,
+      "height": null,
+      "pix_fmt": null,
+      "sample_rate": null,
+      "channels": null,
+      "channel_layout": null,
+      "time_base": "1/90000",
+      "duration": "20.620089",
+      "language": "nor",
+      "disposition": {
+        "default": 0,
+        "forced": 0
+      }
+    },
+    {
+      "index": 4,
+      "codec_type": "subtitle",
+      "codec_name": "dvb_subtitle",
+      "profile": null,
+      "width": null,
+      "height": null,
+      "pix_fmt": null,
+      "sample_rate": null,
+      "channels": null,
+      "channel_layout": null,
+      "time_base": "1/90000",
+      "duration": "20.620089",
+      "language": "nor",
+      "disposition": {
+        "default": 0,
+        "forced": 0
+      }
+    },
+    {
+      "index": 5,
+      "codec_type": "data",
+      "codec_name": null,
+      "profile": null,
+      "width": null,
+      "height": null,
+      "pix_fmt": null,
+      "sample_rate": null,
+      "channels": null,
+      "channel_layout": null,
+      "time_base": "1/90000",
+      "duration": "20.620089",
+      "language": null,
+      "disposition": {
+        "default": 0,
+        "forced": 0
+      }
+    },
+    {
+      "index": 6,
+      "codec_type": null,
+      "codec_name": null,
+      "profile": null,
+      "width": null,
+      "height": null,
+      "pix_fmt": null,
+      "sample_rate": null,
+      "channels": null,
+      "channel_layout": null,
+      "time_base": "1/90000",
+      "duration": "20.620089",
+      "language": null,
+      "disposition": {
+        "default": 0,
+        "forced": 0
+      }
+    },
+    {
+      "index": 7,
+      "codec_type": null,
+      "codec_name": null,
+      "profile": null,
+      "width": null,
+      "height": null,
+      "pix_fmt": null,
+      "sample_rate": null,
+      "channels": null,
+      "channel_layout": null,
+      "time_base": "1/90000",
+      "duration": "20.620089",
+      "language": null,
+      "disposition": {
+        "default": 0,
+        "forced": 0
+      }
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+width 33
+height 17
+coded_width 48
+coded_height 32
+pix_fmt yuv444p
+sample_aspect_ratio 1:1
+display_aspect_ratio 33:17
+r_frame_rate 30000/1001
+time_base 1001/30000
+chroma_location center

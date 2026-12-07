@@ -1,0 +1,6 @@
+probe 0
+rate 2997/125
+packet 0 24
+packet 25 24
+dialogues 1
+text c3a9

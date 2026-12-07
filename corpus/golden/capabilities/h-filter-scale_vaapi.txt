@@ -1,0 +1,35 @@
+Filter scale_vaapi
+  Scale to/from VAAPI surfaces.
+    Inputs:
+       #0: default (video)
+    Outputs:
+       #0: default (video)
+scale_vaapi AVOptions:
+   w                 <string>     ..FV....... Output video width (default "iw")
+   h                 <string>     ..FV....... Output video height (default "ih")
+   format            <string>     ..FV....... Output video format (software format of hardware frames)
+   mode              <int>        ..FV....... Scaling mode (from 0 to 768) (default fast)
+     default         0            ..FV....... Use the default (depend on the driver) scaling algorithm
+     fast            256          ..FV....... Use fast scaling algorithm
+     hq              512          ..FV....... Use high quality scaling algorithm
+     nl_anamorphic   768          ..FV....... Use nolinear anamorphic scaling algorithm
+   out_color_matrix  <string>     ..FV....... Output colour matrix coefficient set
+   out_range         <int>        ..FV....... Output colour range (from 0 to 2) (default 0)
+     full            2            ..FV....... Full range
+     limited         1            ..FV....... Limited range
+     jpeg            2            ..FV....... Full range
+     mpeg            1            ..FV....... Limited range
+     tv              1            ..FV....... Limited range
+     pc              2            ..FV....... Full range
+   out_color_primaries <string>     ..FV....... Output colour primaries
+   out_color_transfer <string>     ..FV....... Output colour transfer characteristics
+   out_chroma_location <string>     ..FV....... Output chroma sample location
+   force_original_aspect_ratio <int>        ..FV....... decrease or increase w/h if necessary to keep the original AR (from 0 to 2) (default disable)
+     disable         0            ..FV.......
+     decrease        1            ..FV.......
+     increase        2            ..FV.......
+   force_divisible_by <int>        ..FV....... enforce that the output resolution is divisible by a defined integer when force_original_aspect_ratio is used (from 1 to 256) (default 1)
+   reset_sar         <boolean>    ..FV....... reset SAR to 1 and scale to square pixels if scaling proportionally (default false)
+
+
+Exiting with exit code 0

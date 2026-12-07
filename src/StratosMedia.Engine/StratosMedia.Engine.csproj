@@ -1,0 +1,71 @@
+<!-- SPDX-License-Identifier: LGPL-2.1-or-later -->
+<!-- Copyright (c) Stratos Contributors. See LICENSE in the project root. -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>StratosMedia.Engine</RootNamespace>
+    <!-- LibraryImport generates unsafe marshalling code; our own code stays free of `unsafe` (security.md). -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsAotCompatible>true</IsAotCompatible>
+
+    <PackageId>StratosMedia.Engine</PackageId>
+    <Description>Stratos Media Engine (SME): a media engine with a managed C# API over a native Rust library. Planned; this version only proves the native chain.</Description>
+    <PackageTags>media;video;audio;transcoding;remux;hls</PackageTags>
+  </PropertyGroup>
+
+  <!--
+    The native library (crates/sme-ffi, E-02, E-04).
+
+    Development: every build runs `cargo build -p sme-ffi` for the machine's own platform and copies the library next to
+    the assembly, so tests load it without a package. Turn that off with -p:SmeBuildNative=false (cargo not installed,
+    or the library comes from artifacts/native).
+
+    Package: `dotnet pack` takes the release libraries that scripts/build-native.sh put in artifacts/native/<rid>/ and
+    places them under runtimes/<rid>/native/. Every RID below must be there; a missing one fails the pack unless
+    -p:SmeAllowMissingRids=true (local tests of the package only, never a release: D-10 in Stratos, E-04).
+  -->
+  <PropertyGroup>
+    <SmeRepoRoot>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..', '..'))</SmeRepoRoot>
+    <SmeNativeArtifacts>$(SmeRepoRoot)artifacts/native/</SmeNativeArtifacts>
+    <SmeHostNativeFile Condition="$([MSBuild]::IsOSPlatform('Windows'))">sme_native.dll</SmeHostNativeFile>
+    <SmeHostNativeFile Condition="$([MSBuild]::IsOSPlatform('OSX'))">libsme_native.dylib</SmeHostNativeFile>
+    <SmeHostNativeFile Condition="'$(SmeHostNativeFile)' == ''">libsme_native.so</SmeHostNativeFile>
+    <SmeCargoProfile Condition="'$(Configuration)' == 'Release'">release</SmeCargoProfile>
+    <SmeCargoProfile Condition="'$(SmeCargoProfile)' == ''">dev</SmeCargoProfile>
+    <SmeCargoOutDir Condition="'$(SmeCargoProfile)' == 'release'">release</SmeCargoOutDir>
+    <SmeCargoOutDir Condition="'$(SmeCargoOutDir)' == ''">debug</SmeCargoOutDir>
+  </PropertyGroup>
+
+  <!-- The tests reach the internal interop layer (NativeMethods, NativeError, SmeLog) directly. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="StratosMedia.Engine.Tests" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(SmeBuildNative)' != 'false'">
+    <None Include="$(SmeRepoRoot)target/$(SmeCargoOutDir)/$(SmeHostNativeFile)" Link="$(SmeHostNativeFile)"
+          CopyToOutputDirectory="PreserveNewest" Pack="false" Visible="false" />
+  </ItemGroup>
+
+  <Target Name="SmeBuildNativeForHost" BeforeTargets="BeforeBuild" Condition="'$(SmeBuildNative)' != 'false'">
+    <Exec Command="cargo build --quiet -p sme-ffi --profile $(SmeCargoProfile)" WorkingDirectory="$(SmeRepoRoot)" />
+  </Target>
+
+  <ItemGroup>
+    <SmePackageRid Include="linux-x64" File="libsme_native.so" />
+    <SmePackageRid Include="linux-arm64" File="libsme_native.so" />
+    <SmePackageRid Include="win-x64" File="sme_native.dll" />
+    <SmePackageRid Include="osx-arm64" File="libsme_native.dylib" />
+  </ItemGroup>
+
+  <Target Name="SmeAddNativeToPackage" BeforeTargets="_GetPackageFiles">
+    <ItemGroup>
+      <_SmeNativeFile Include="@(SmePackageRid->'$(SmeNativeArtifacts)%(Identity)/%(File)')" Rid="%(Identity)" />
+      <_SmeNativeMissing Include="@(_SmeNativeFile)" Condition="!Exists('%(_SmeNativeFile.Identity)')" />
+      <_SmeNativePresent Include="@(_SmeNativeFile)" Condition="Exists('%(_SmeNativeFile.Identity)')" />
+      <None Include="@(_SmeNativePresent)" Pack="true" PackagePath="runtimes/%(_SmeNativePresent.Rid)/native/" />
+    </ItemGroup>
+    <Error Condition="'@(_SmeNativeMissing)' != '' and '$(SmeAllowMissingRids)' != 'true'"
+           Text="Native library missing for: @(_SmeNativeMissing->'%(Rid)'). Run scripts/build-native.sh per RID, or pass -p:SmeAllowMissingRids=true for a local test package." />
+    <Warning Condition="'@(_SmeNativeMissing)' != '' and '$(SmeAllowMissingRids)' == 'true'"
+             Text="Test package without the native library for: @(_SmeNativeMissing->'%(Rid)'). Never publish it." />
+  </Target>
+</Project>

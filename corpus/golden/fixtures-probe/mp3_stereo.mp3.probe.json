@@ -1,0 +1,29 @@
+{
+  "source": "mp3_stereo.mp3",
+  "format": {
+    "format_name": "mp3",
+    "duration": "0.200000",
+    "bit_rate": "85320"
+  },
+  "streams": [
+    {
+      "index": 0,
+      "codec_type": "audio",
+      "codec_name": "mp3",
+      "profile": null,
+      "width": null,
+      "height": null,
+      "pix_fmt": null,
+      "sample_rate": "44100",
+      "channels": 2,
+      "channel_layout": "stereo",
+      "time_base": "1/14112000",
+      "duration": "0.200000",
+      "language": "und",
+      "disposition": {
+        "default": 0,
+        "forced": 0
+      }
+    }
+  ]
+}

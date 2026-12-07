@@ -1,0 +1,10 @@
+width 48
+height 32
+coded_width 48
+coded_height 32
+pix_fmt yuv422p
+sample_aspect_ratio 1:1
+display_aspect_ratio 3:2
+r_frame_rate 25/1
+time_base 1/25
+chroma_location center

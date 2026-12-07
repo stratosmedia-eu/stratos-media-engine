@@ -1,0 +1,4 @@
+<window>
+<time begin="1" end="2"/>one<clear/>more
+<time end="5"/>no begin
+<time begin=" 7" end="+8"/>spaces sign

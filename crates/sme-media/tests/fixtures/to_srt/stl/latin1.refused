@@ -1,0 +1,5 @@
+[stl @ 0x61d6ac6e7140] Invalid UTF-8 in decoded subtitles text; maybe missing -sub_charenc option
+[sist#0:0/stl @ 0x61d6ac6e5300] [dec:stl @ 0x61d6ac6e6880] Error decoding subtitles: Invalid data found when processing input
+[sist#0:0/stl @ 0x61d6ac6e5300] [dec:stl @ 0x61d6ac6e6880] Decode error rate 1 exceeds maximum 0.666667
+[sist#0:0/stl @ 0x61d6ac6e5300] [dec:stl @ 0x61d6ac6e6880] Task finished with error code: -1145393733 (Error number -1145393733 occurred)
+[sist#0:0/stl @ 0x61d6ac6e5300] [dec:stl @ 0x61d6ac6e6880] Terminating thread with return code -1145393733 (Error number -1145393733 occurred)

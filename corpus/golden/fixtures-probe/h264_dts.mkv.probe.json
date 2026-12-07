@@ -1,0 +1,48 @@
+{
+  "source": "h264_dts.mkv",
+  "format": {
+    "format_name": "matroska,webm",
+    "duration": "0.200000",
+    "bit_rate": "168320"
+  },
+  "streams": [
+    {
+      "index": 0,
+      "codec_type": "video",
+      "codec_name": "h264",
+      "profile": "High",
+      "width": 64,
+      "height": 36,
+      "pix_fmt": "yuv420p",
+      "sample_rate": null,
+      "channels": null,
+      "channel_layout": null,
+      "time_base": "1/1000",
+      "duration": "0.200000",
+      "language": null,
+      "disposition": {
+        "default": 0,
+        "forced": 0
+      }
+    },
+    {
+      "index": 1,
+      "codec_type": "audio",
+      "codec_name": "dts",
+      "profile": "DTS",
+      "width": null,
+      "height": null,
+      "pix_fmt": null,
+      "sample_rate": "8000",
+      "channels": 1,
+      "channel_layout": "mono",
+      "time_base": "1/1000",
+      "duration": null,
+      "language": null,
+      "disposition": {
+        "default": 0,
+        "forced": 0
+      }
+    }
+  ]
+}

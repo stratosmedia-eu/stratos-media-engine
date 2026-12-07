@@ -1,0 +1,29 @@
+{
+  "source": "flv_audio_only.flv",
+  "format": {
+    "format_name": "flv",
+    "duration": "0.328000",
+    "bit_rate": "34878"
+  },
+  "streams": [
+    {
+      "index": 0,
+      "codec_type": "audio",
+      "codec_name": "aac",
+      "profile": "LC",
+      "width": null,
+      "height": null,
+      "pix_fmt": null,
+      "sample_rate": "8000",
+      "channels": 1,
+      "channel_layout": "mono",
+      "time_base": "1/1000",
+      "duration": null,
+      "language": "und",
+      "disposition": {
+        "default": 0,
+        "forced": 0
+      }
+    }
+  ]
+}

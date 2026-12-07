@@ -1,0 +1,75 @@
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (c) Stratos Contributors. See LICENSE in the project root.
+// Reference: jellyfin-ffmpeg 8.1.3-1 ffprobe -show_streams -show_format -show_packets -read_intervals "%+#1" on the file made by ffmpeg -f w64 (S33).
+{
+    "packets": [
+        {
+            "codec_type": "audio",
+            "stream_index": 0,
+            "pts": 0,
+            "pts_time": "0.000000",
+            "dts": 0,
+            "dts_time": "0.000000",
+            "duration": 2206,
+            "duration_time": "0.050023",
+            "size": "8824",
+            "pos": "104",
+            "flags": "K__"
+        }
+    ],
+    "streams": [
+        {
+            "index": 0,
+            "codec_name": "pcm_s16le",
+            "codec_long_name": "PCM signed 16-bit little-endian",
+            "codec_type": "audio",
+            "codec_tag_string": "[1][0][0][0]",
+            "codec_tag": "0x0001",
+            "sample_fmt": "s16",
+            "sample_rate": "44100",
+            "channels": 2,
+            "bits_per_sample": 16,
+            "initial_padding": 0,
+            "r_frame_rate": "0/0",
+            "avg_frame_rate": "0/0",
+            "time_base": "1/44100",
+            "duration_ts": 2206,
+            "duration": "0.050023",
+            "bit_rate": "1411200",
+            "nb_read_packets": "1",
+            "disposition": {
+                "default": 0,
+                "dub": 0,
+                "original": 0,
+                "comment": 0,
+                "lyrics": 0,
+                "karaoke": 0,
+                "forced": 0,
+                "hearing_impaired": 0,
+                "visual_impaired": 0,
+                "clean_effects": 0,
+                "attached_pic": 0,
+                "timed_thumbnails": 0,
+                "non_diegetic": 0,
+                "captions": 0,
+                "descriptions": 0,
+                "metadata": 0,
+                "dependent": 0,
+                "still_image": 0,
+                "multilayer": 0
+            }
+        }
+    ],
+    "format": {
+        "filename": "crates/sme-media/tests/fixtures/w64/w64_s16le_stereo_44100.w64",
+        "nb_streams": 1,
+        "nb_programs": 0,
+        "nb_stream_groups": 0,
+        "format_name": "w64",
+        "format_long_name": "Sony Wave64",
+        "duration": "0.050023",
+        "size": "8928",
+        "bit_rate": "1427823",
+        "probe_score": 100
+    }
+}

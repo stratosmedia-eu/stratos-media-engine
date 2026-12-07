@@ -1,0 +1,9 @@
+{
+  "source": "crates/sme-media/tests/fixtures/flv/flv_h264_aac.flv",
+  "format_duration": "0.328000",
+  "stream_duration": "N/A",
+  "video_packets": 2,
+  "keyframe_pts_time": [
+    "0.128000"
+  ]
+}

@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (c) Stratos Contributors. See LICENSE in the project root.
+
+# The GPL build only (E-01, E-11 D1): x264 with FFmpeg's libx264.c option mapping.
+[package]
+name = "sme-x264"
+description = "Stratos Media Engine (GPL build): a safe x264 encoder with FFmpeg's option mapping (VID-02b, E-11)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+sme-x264-sys.workspace = true
+
+[lints]
+workspace = true

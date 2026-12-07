@@ -1,0 +1,8 @@
+{
+  "file": "mkv_trunc_header.mkv",
+  "mutation": "Truncated at 16 bytes (mid-EBML header)",
+  "expected_outcome": "malformed",
+  "exit_code": 1,
+  "first_error_line": "[matroska,webm @ 0x5e40c375bd40] Format matroska,webm detected only with low score of 1, misdetection possible!",
+  "json": {}
+}

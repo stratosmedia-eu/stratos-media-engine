@@ -1,0 +1,37 @@
+{
+  "id": "h264_ass",
+  "sources": {
+    "ass": {
+      "file": "corpus/golden/subtitles/h264_ass/out.ass",
+      "cues": [
+        {
+          "start_ms": 500,
+          "end_ms": 1500,
+          "text": "Hello {\\i1}SME{\\i0}",
+          "style": "Default"
+        },
+        {
+          "start_ms": 1800,
+          "end_ms": 2800,
+          "text": "Second line",
+          "style": "Default"
+        }
+      ]
+    },
+    "webvtt": {
+      "file": "corpus/golden/subtitles-vtt/h264_ass.vtt",
+      "cues": [
+        {
+          "start_ms": 500,
+          "end_ms": 1500,
+          "text": "Hello <i>SME</i>"
+        },
+        {
+          "start_ms": 1800,
+          "end_ms": 2800,
+          "text": "Second line"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,371 @@
+{
+  "source": "corpus/golden/probe-downloads/vc1_truehd_m2ts.json",
+  "format": {
+    "format_name": "mpegts",
+    "duration": "5.901711",
+    "bit_rate": "14213857"
+  },
+  "streams": [
+    {
+      "index": 0,
+      "codec_type": "video",
+      "codec_name": "vc1",
+      "profile": "Advanced",
+      "width": 1920,
+      "height": 1080,
+      "pix_fmt": "yuv420p",
+      "sample_rate": null,
+      "channels": null,
+      "channel_layout": null,
+      "time_base": "1/90000",
+      "duration": "5.901711",
+      "language": null,
+      "disposition": {
+        "default": 0,
+        "forced": 0
+      }
+    },
+    {
+      "index": 1,
+      "codec_type": "audio",
+      "codec_name": "truehd",
+      "profile": null,
+      "width": null,
+      "height": null,
+      "pix_fmt": null,
+      "sample_rate": "48000",
+      "channels": 6,
+      "channel_layout": "5.1(side)",
+      "time_base": "1/90000",
+      "duration": "5.184167",
+      "language": null,
+      "disposition": {
+        "default": 0,
+        "forced": 0
+      }
+    },
+    {
+      "index": 2,
+      "codec_type": "audio",
+      "codec_name": "ac3",
+      "profile": null,
+      "width": null,
+      "height": null,
+      "pix_fmt": null,
+      "sample_rate": "48000",
+      "channels": 6,
+      "channel_layout": "5.1(side)",
+      "time_base": "1/90000",
+      "duration": "5.216000",
+      "language": null,
+      "disposition": {
+        "default": 0,
+        "forced": 0
+      }
+    },
+    {
+      "index": 3,
+      "codec_type": "audio",
+      "codec_name": "ac3",
+      "profile": null,
+      "width": null,
+      "height": null,
+      "pix_fmt": null,
+      "sample_rate": "48000",
+      "channels": 6,
+      "channel_layout": "5.1(side)",
+      "time_base": "1/90000",
+      "duration": "5.216000",
+      "language": null,
+      "disposition": {
+        "default": 0,
+        "forced": 0
+      }
+    },
+    {
+      "index": 4,
+      "codec_type": "audio",
+      "codec_name": "ac3",
+      "profile": null,
+      "width": null,
+      "height": null,
+      "pix_fmt": null,
+      "sample_rate": "48000",
+      "channels": 6,
+      "channel_layout": "5.1(side)",
+      "time_base": "1/90000",
+      "duration": "5.216000",
+      "language": null,
+      "disposition": {
+        "default": 0,
+        "forced": 0
+      }
+    },
+    {
+      "index": 5,
+      "codec_type": "audio",
+      "codec_name": "ac3",
+      "profile": null,
+      "width": null,
+      "height": null,
+      "pix_fmt": null,
+      "sample_rate": "48000",
+      "channels": 6,
+      "channel_layout": "5.1(side)",
+      "time_base": "1/90000",
+      "duration": "5.216000",
+      "language": null,
+      "disposition": {
+        "default": 0,
+        "forced": 0
+      }
+    },
+    {
+      "index": 6,
+      "codec_type": "subtitle",
+      "codec_name": "hdmv_pgs_subtitle",
+      "profile": null,
+      "width": null,
+      "height": null,
+      "pix_fmt": null,
+      "sample_rate": null,
+      "channels": null,
+      "channel_layout": null,
+      "time_base": "1/90000",
+      "duration": "5.901711",
+      "language": null,
+      "disposition": {
+        "default": 0,
+        "forced": 0
+      }
+    },
+    {
+      "index": 7,
+      "codec_type": "subtitle",
+      "codec_name": "hdmv_pgs_subtitle",
+      "profile": null,
+      "width": null,
+      "height": null,
+      "pix_fmt": null,
+      "sample_rate": null,
+      "channels": null,
+      "channel_layout": null,
+      "time_base": "1/90000",
+      "duration": "5.901711",
+      "language": null,
+      "disposition": {
+        "default": 0,
+        "forced": 0
+      }
+    },
+    {
+      "index": 8,
+      "codec_type": "subtitle",
+      "codec_name": "hdmv_pgs_subtitle",
+      "profile": null,
+      "width": null,
+      "height": null,
+      "pix_fmt": null,
+      "sample_rate": null,
+      "channels": null,
+      "channel_layout": null,
+      "time_base": "1/90000",
+      "duration": "5.901711",
+      "language": null,
+      "disposition": {
+        "default": 0,
+        "forced": 0
+      }
+    },
+    {
+      "index": 9,
+      "codec_type": "subtitle",
+      "codec_name": "hdmv_pgs_subtitle",
+      "profile": null,
+      "width": null,
+      "height": null,
+      "pix_fmt": null,
+      "sample_rate": null,
+      "channels": null,
+      "channel_layout": null,
+      "time_base": "1/90000",
+      "duration": "5.901711",
+      "language": null,
+      "disposition": {
+        "default": 0,
+        "forced": 0
+      }
+    },
+    {
+      "index": 10,
+      "codec_type": "subtitle",
+      "codec_name": "hdmv_pgs_subtitle",
+      "profile": null,
+      "width": null,
+      "height": null,
+      "pix_fmt": null,
+      "sample_rate": null,
+      "channels": null,
+      "channel_layout": null,
+      "time_base": "1/90000",
+      "duration": "5.901711",
+      "language": null,
+      "disposition": {
+        "default": 0,
+        "forced": 0
+      }
+    },
+    {
+      "index": 11,
+      "codec_type": "subtitle",
+      "codec_name": "hdmv_pgs_subtitle",
+      "profile": null,
+      "width": null,
+      "height": null,
+      "pix_fmt": null,
+      "sample_rate": null,
+      "channels": null,
+      "channel_layout": null,
+      "time_base": "1/90000",
+      "duration": "5.901711",
+      "language": null,
+      "disposition": {
+        "default": 0,
+        "forced": 0
+      }
+    },
+    {
+      "index": 12,
+      "codec_type": "subtitle",
+      "codec_name": "hdmv_pgs_subtitle",
+      "profile": null,
+      "width": null,
+      "height": null,
+      "pix_fmt": null,
+      "sample_rate": null,
+      "channels": null,
+      "channel_layout": null,
+      "time_base": "1/90000",
+      "duration": "5.901711",
+      "language": null,
+      "disposition": {
+        "default": 0,
+        "forced": 0
+      }
+    },
+    {
+      "index": 13,
+      "codec_type": "subtitle",
+      "codec_name": "hdmv_pgs_subtitle",
+      "profile": null,
+      "width": null,
+      "height": null,
+      "pix_fmt": null,
+      "sample_rate": null,
+      "channels": null,
+      "channel_layout": null,
+      "time_base": "1/90000",
+      "duration": "5.901711",
+      "language": null,
+      "disposition": {
+        "default": 0,
+        "forced": 0
+      }
+    },
+    {
+      "index": 14,
+      "codec_type": "subtitle",
+      "codec_name": "hdmv_pgs_subtitle",
+      "profile": null,
+      "width": null,
+      "height": null,
+      "pix_fmt": null,
+      "sample_rate": null,
+      "channels": null,
+      "channel_layout": null,
+      "time_base": "1/90000",
+      "duration": "5.901711",
+      "language": null,
+      "disposition": {
+        "default": 0,
+        "forced": 0
+      }
+    },
+    {
+      "index": 15,
+      "codec_type": "subtitle",
+      "codec_name": "hdmv_pgs_subtitle",
+      "profile": null,
+      "width": null,
+      "height": null,
+      "pix_fmt": null,
+      "sample_rate": null,
+      "channels": null,
+      "channel_layout": null,
+      "time_base": "1/90000",
+      "duration": "5.901711",
+      "language": null,
+      "disposition": {
+        "default": 0,
+        "forced": 0
+      }
+    },
+    {
+      "index": 16,
+      "codec_type": "subtitle",
+      "codec_name": "hdmv_pgs_subtitle",
+      "profile": null,
+      "width": null,
+      "height": null,
+      "pix_fmt": null,
+      "sample_rate": null,
+      "channels": null,
+      "channel_layout": null,
+      "time_base": "1/90000",
+      "duration": "5.901711",
+      "language": null,
+      "disposition": {
+        "default": 0,
+        "forced": 0
+      }
+    },
+    {
+      "index": 17,
+      "codec_type": "subtitle",
+      "codec_name": "hdmv_pgs_subtitle",
+      "profile": null,
+      "width": null,
+      "height": null,
+      "pix_fmt": null,
+      "sample_rate": null,
+      "channels": null,
+      "channel_layout": null,
+      "time_base": "1/90000",
+      "duration": "5.901711",
+      "language": null,
+      "disposition": {
+        "default": 0,
+        "forced": 0
+      }
+    },
+    {
+      "index": 18,
+      "codec_type": "subtitle",
+      "codec_name": "hdmv_pgs_subtitle",
+      "profile": null,
+      "width": null,
+      "height": null,
+      "pix_fmt": null,
+      "sample_rate": null,
+      "channels": null,
+      "channel_layout": null,
+      "time_base": "1/90000",
+      "duration": "5.901711",
+      "language": null,
+      "disposition": {
+        "default": 0,
+        "forced": 0
+      }
+    }
+  ]
+}

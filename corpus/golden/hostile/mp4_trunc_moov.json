@@ -1,0 +1,8 @@
+{
+  "file": "mp4_trunc_moov.mp4",
+  "mutation": "Truncated right before moov box",
+  "expected_outcome": "malformed",
+  "exit_code": 1,
+  "first_error_line": "[mov,mp4,m4a,3gp,3g2,mj2 @ 0x5cb01ee9dd40] moov atom not found",
+  "json": {}
+}

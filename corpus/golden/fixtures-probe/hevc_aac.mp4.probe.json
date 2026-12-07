@@ -1,0 +1,48 @@
+{
+  "source": "hevc_aac.mp4",
+  "format": {
+    "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+    "duration": "0.200000",
+    "bit_rate": "228560"
+  },
+  "streams": [
+    {
+      "index": 0,
+      "codec_type": "video",
+      "codec_name": "hevc",
+      "profile": "Main",
+      "width": 64,
+      "height": 36,
+      "pix_fmt": "yuv420p",
+      "sample_rate": null,
+      "channels": null,
+      "channel_layout": null,
+      "time_base": "1/10240",
+      "duration": "0.200000",
+      "language": "und",
+      "disposition": {
+        "default": 1,
+        "forced": 0
+      }
+    },
+    {
+      "index": 1,
+      "codec_type": "audio",
+      "codec_name": "aac",
+      "profile": "LC",
+      "width": null,
+      "height": null,
+      "pix_fmt": null,
+      "sample_rate": "8000",
+      "channels": 1,
+      "channel_layout": "mono",
+      "time_base": "1/8000",
+      "duration": "0.200000",
+      "language": "und",
+      "disposition": {
+        "default": 1,
+        "forced": 0
+      }
+    }
+  ]
+}

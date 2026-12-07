@@ -1,0 +1,317 @@
+{
+  "source": "specs/PROBE-02-boxes.md",
+  "note": "Rows that name two boxes in the source (edts/elst, stsz/stz2, stco/co64) are split into one entry each. max_sane_size is null: the source leaves it blank (PROBE-01-limits.md holds the proposals); fields_needed is from memory of ISO/IEC 14496-12, see the source",
+  "count": 31,
+  "boxes": [
+    {
+      "fourcc": "ftyp",
+      "name": "File Type",
+      "container": "static",
+      "spec_section": "14496-12 §8.1.1",
+      "ffmpeg_reader": "MOV:1552-1598",
+      "ffmpeg_writer": "MOE:3800-3848",
+      "fields_needed": "`major_brand`, `minor_version`, `compatible_brands`",
+      "max_sane_size": null
+    },
+    {
+      "fourcc": "moov",
+      "name": "Movie",
+      "container": "static",
+      "spec_section": "§8.2.1",
+      "ffmpeg_reader": "MOV:1600-1615",
+      "ffmpeg_writer": "MOE:5200-5300",
+      "fields_needed": "container only",
+      "max_sane_size": null
+    },
+    {
+      "fourcc": "mvhd",
+      "name": "Movie Header",
+      "container": "static",
+      "spec_section": "§8.2.2",
+      "ffmpeg_reader": "MOV:1950-1987",
+      "ffmpeg_writer": "MOE:3850-3945",
+      "fields_needed": "`version`, `timescale`, `duration` (32- or 64-bit by version)",
+      "max_sane_size": null
+    },
+    {
+      "fourcc": "trak",
+      "name": "Track",
+      "container": "static",
+      "spec_section": "§8.3.1",
+      "ffmpeg_reader": "MOV:5204-5230",
+      "ffmpeg_writer": "MOE:4341-4420",
+      "fields_needed": "container only",
+      "max_sane_size": null
+    },
+    {
+      "fourcc": "tkhd",
+      "name": "Track Header",
+      "container": "static",
+      "spec_section": "§8.3.2",
+      "ffmpeg_reader": "MOV:5584-5670",
+      "ffmpeg_writer": "MOE:3948-4055",
+      "fields_needed": "`version`, `flags` (enabled, in movie), `track_ID`, `duration`, `width`, `height` (16.16 fixed), the display matrix (rotation)",
+      "max_sane_size": null
+    },
+    {
+      "fourcc": "edts",
+      "name": "Edit",
+      "container": "static",
+      "spec_section": "§8.6.5",
+      "ffmpeg_reader": "MOV:6367-6439",
+      "ffmpeg_writer": "MOE:4091-4198",
+      "fields_needed": "container only",
+      "max_sane_size": null
+    },
+    {
+      "fourcc": "elst",
+      "name": "Edit List",
+      "container": "static",
+      "spec_section": "§8.6.5",
+      "ffmpeg_reader": "MOV:6424",
+      "ffmpeg_writer": "MOE:4143-4156",
+      "fields_needed": "`version`, entry count, `segment_duration`, `media_time` (`-1` = empty edit, PROBE-R2 §5.6)",
+      "max_sane_size": null
+    },
+    {
+      "fourcc": "mdia",
+      "name": "Media",
+      "container": "static",
+      "spec_section": "§8.4.1",
+      "ffmpeg_reader": "MOV:5204",
+      "ffmpeg_writer": "MOE:3030-3065",
+      "fields_needed": "container only",
+      "max_sane_size": null
+    },
+    {
+      "fourcc": "mdhd",
+      "name": "Media Header",
+      "container": "static",
+      "spec_section": "§8.4.2",
+      "ffmpeg_reader": "MOV:1904-1948",
+      "ffmpeg_writer": "MOE:3030-3045",
+      "fields_needed": "`version`, `timescale`, `duration`, `language` (packed ISO-639-2)",
+      "max_sane_size": null
+    },
+    {
+      "fourcc": "hdlr",
+      "name": "Handler Reference",
+      "container": "static",
+      "spec_section": "§8.4.3",
+      "ffmpeg_reader": "MOV:782-846",
+      "ffmpeg_writer": "MOE:3050-3065",
+      "fields_needed": "`handler_type` (`vide`, `soun`, `subt`, `text`), name",
+      "max_sane_size": null
+    },
+    {
+      "fourcc": "minf",
+      "name": "Media Information",
+      "container": "static",
+      "spec_section": "§8.5.1",
+      "ffmpeg_reader": "MOV:5204",
+      "ffmpeg_writer": "MOE:3818",
+      "fields_needed": "container only",
+      "max_sane_size": null
+    },
+    {
+      "fourcc": "stbl",
+      "name": "Sample Table",
+      "container": "static",
+      "spec_section": "§8.5.2",
+      "ffmpeg_reader": "MOV:5204",
+      "ffmpeg_writer": "MOE:3367-3405",
+      "fields_needed": "container only",
+      "max_sane_size": null
+    },
+    {
+      "fourcc": "stsd",
+      "name": "Sample Description",
+      "container": "static",
+      "spec_section": "§8.5.2.2",
+      "ffmpeg_reader": "MOV:3104-3250",
+      "ffmpeg_writer": "MOE:3130-3160",
+      "fields_needed": "entry count; per entry the format FourCC (`avc1`, `hvc1`, `mp4a`, …) and its extradata (`avcC`, `hvcC`, `esds`)",
+      "max_sane_size": null
+    },
+    {
+      "fourcc": "stts",
+      "name": "Time to Sample",
+      "container": "static",
+      "spec_section": "§8.6.1.2",
+      "ffmpeg_reader": "MOV:3561-3645",
+      "ffmpeg_writer": "MOE:3206-3240",
+      "fields_needed": "entry count; `sample_count`, `sample_delta` pairs",
+      "max_sane_size": null
+    },
+    {
+      "fourcc": "ctts",
+      "name": "Composition Offset",
+      "container": "static",
+      "spec_section": "§8.6.1.3",
+      "ffmpeg_reader": "MOV:3729-3790",
+      "ffmpeg_writer": "MOE:3165-3204",
+      "fields_needed": "`version` (0 unsigned, 1 signed, PROBE-R2 §5.5); pairs",
+      "max_sane_size": null
+    },
+    {
+      "fourcc": "stss",
+      "name": "Sync Sample",
+      "container": "static",
+      "spec_section": "§8.6.2",
+      "ffmpeg_reader": "MOV:3413-3466",
+      "ffmpeg_writer": "MOE:291-325",
+      "fields_needed": "entry count; 1-based sample numbers",
+      "max_sane_size": null
+    },
+    {
+      "fourcc": "stsz",
+      "name": "Sample Size",
+      "container": "static",
+      "spec_section": "§8.7.2",
+      "ffmpeg_reader": "MOV:3468-3559",
+      "ffmpeg_writer": "MOE:224-258",
+      "fields_needed": "`sample_size` (0 = table follows), `sample_count`, sizes",
+      "max_sane_size": null
+    },
+    {
+      "fourcc": "stz2",
+      "name": "Compact Sample Size",
+      "container": "static",
+      "spec_section": "§8.7.2",
+      "ffmpeg_reader": "MOV:3468-3559",
+      "ffmpeg_writer": "MOE:224-258",
+      "fields_needed": "`field_size` (4, 8 or 16), sizes",
+      "max_sane_size": null
+    },
+    {
+      "fourcc": "stsc",
+      "name": "Sample to Chunk",
+      "container": "static",
+      "spec_section": "§8.7.3",
+      "ffmpeg_reader": "MOV:3271-3370",
+      "ffmpeg_writer": "MOE:260-289",
+      "fields_needed": "entry count; `first_chunk`, `samples_per_chunk`, `sample_description_index`",
+      "max_sane_size": null
+    },
+    {
+      "fourcc": "stco",
+      "name": "Chunk Offset (32-bit)",
+      "container": "static",
+      "spec_section": "§8.7.4",
+      "ffmpeg_reader": "MOV:2602-2660",
+      "ffmpeg_writer": "MOE:200-222",
+      "fields_needed": "entry count; 32-bit chunk offsets",
+      "max_sane_size": null
+    },
+    {
+      "fourcc": "co64",
+      "name": "Chunk Offset (64-bit)",
+      "container": "static",
+      "spec_section": "§8.7.4",
+      "ffmpeg_reader": "MOV:2602-2660",
+      "ffmpeg_writer": "MOE:200-222",
+      "fields_needed": "entry count; 64-bit chunk offsets (PROBE-R2 §5.4: a file over 4 GiB uses only `co64`)",
+      "max_sane_size": null
+    },
+    {
+      "fourcc": "udta",
+      "name": "User Data",
+      "container": "static",
+      "spec_section": "§8.10.1",
+      "ffmpeg_reader": "MOV:345-400",
+      "ffmpeg_writer": "MOE:4530-5020",
+      "fields_needed": "container only; `meta`/`ilst` tags and `covr` are optional",
+      "max_sane_size": null
+    },
+    {
+      "fourcc": "mvex",
+      "name": "Movie Extends",
+      "container": "fragmented",
+      "spec_section": "§8.8.4",
+      "ffmpeg_reader": "MOV:5204",
+      "ffmpeg_writer": "MOE:4446",
+      "fields_needed": "container only (presence marks a fragmented file)",
+      "max_sane_size": null
+    },
+    {
+      "fourcc": "trex",
+      "name": "Track Extends",
+      "container": "fragmented",
+      "spec_section": "§8.8.4",
+      "ffmpeg_reader": "MOV:5757-5781",
+      "ffmpeg_writer": "MOE:4426-4448",
+      "fields_needed": "`track_ID`, default sample duration, size, flags",
+      "max_sane_size": null
+    },
+    {
+      "fourcc": "moof",
+      "name": "Movie Fragment",
+      "container": "fragmented",
+      "spec_section": "§8.8.5",
+      "ffmpeg_reader": "MOV:1848-1880",
+      "ffmpeg_writer": "MOE:5735-5780`, `5909-5941",
+      "fields_needed": "container only",
+      "max_sane_size": null
+    },
+    {
+      "fourcc": "mfhd",
+      "name": "Movie Fragment Header",
+      "container": "fragmented",
+      "spec_section": "§8.8.6",
+      "ffmpeg_reader": "MOV:1850",
+      "ffmpeg_writer": "MOE:5739-5743",
+      "fields_needed": "`sequence_number`",
+      "max_sane_size": null
+    },
+    {
+      "fourcc": "traf",
+      "name": "Track Fragment",
+      "container": "fragmented",
+      "spec_section": "§8.8.7",
+      "ffmpeg_reader": "MOV:5204",
+      "ffmpeg_writer": "MOE:5693-5733",
+      "fields_needed": "container only",
+      "max_sane_size": null
+    },
+    {
+      "fourcc": "tfhd",
+      "name": "Track Fragment Header",
+      "container": "fragmented",
+      "spec_section": "§8.8.8",
+      "ffmpeg_reader": "MOV:5689-5755",
+      "ffmpeg_writer": "MOE:5437-5501",
+      "fields_needed": "`track_ID`, flags (`base-data-offset`, default values present), `base_data_offset`, defaults",
+      "max_sane_size": null
+    },
+    {
+      "fourcc": "tfdt",
+      "name": "Track Fragment Decode Time",
+      "container": "fragmented",
+      "spec_section": "§8.8.12",
+      "ffmpeg_reader": "MOV:5783-5820",
+      "ffmpeg_writer": "MOE:5681-5691",
+      "fields_needed": "`version`, `baseMediaDecodeTime` (64-bit for version 1; needed for HLS timing, PROBE-R2 §4.2)",
+      "max_sane_size": null
+    },
+    {
+      "fourcc": "trun",
+      "name": "Track Fragment Run",
+      "container": "fragmented",
+      "spec_section": "§8.8.9",
+      "ffmpeg_reader": "MOV:5822-6010",
+      "ffmpeg_writer": "MOE:5503-5557",
+      "fields_needed": "`version`, flags (data offset, first sample flags, per-sample duration/size/flags/CTS), `sample_count`, per-sample values",
+      "max_sane_size": null
+    },
+    {
+      "fourcc": "mdat",
+      "name": "Media Data",
+      "container": "fragmented",
+      "spec_section": "§8.1.1",
+      "ffmpeg_reader": "MOV:1402",
+      "ffmpeg_writer": "MOE:5910",
+      "fields_needed": "payload only (never copied into memory whole, see `security.md`)",
+      "max_sane_size": null
+    }
+  ]
+}

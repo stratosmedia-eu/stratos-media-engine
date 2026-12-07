@@ -1,0 +1,114 @@
+{
+  "segments": [
+    "0.m4s"
+  ],
+  "init": [
+    "init.mp4"
+  ],
+  "packets": [
+    {
+      "stream_index": 0,
+      "pts": 3200,
+      "dts": 0,
+      "duration": 1600,
+      "size": "1323",
+      "flags": "K__"
+    },
+    {
+      "stream_index": 0,
+      "pts": 4800,
+      "dts": 1600,
+      "duration": 1600,
+      "size": "12",
+      "flags": "___"
+    },
+    {
+      "stream_index": 1,
+      "pts": 9264,
+      "dts": 9264,
+      "duration": 1008,
+      "size": "310",
+      "flags": "K__"
+    },
+    {
+      "stream_index": 1,
+      "pts": 10272,
+      "dts": 10272,
+      "duration": 960,
+      "size": "199",
+      "flags": "K__"
+    },
+    {
+      "stream_index": 1,
+      "pts": 11232,
+      "dts": 11232,
+      "duration": 960,
+      "size": "207",
+      "flags": "K__"
+    },
+    {
+      "stream_index": 1,
+      "pts": 12192,
+      "dts": 12192,
+      "duration": 960,
+      "size": "200",
+      "flags": "K__"
+    },
+    {
+      "stream_index": 1,
+      "pts": 13152,
+      "dts": 13152,
+      "duration": 960,
+      "size": "207",
+      "flags": "K__"
+    },
+    {
+      "stream_index": 1,
+      "pts": 14112,
+      "dts": 14112,
+      "duration": 960,
+      "size": "197",
+      "flags": "K__"
+    },
+    {
+      "stream_index": 1,
+      "pts": 15072,
+      "dts": 15072,
+      "duration": 960,
+      "size": "200",
+      "flags": "K__"
+    },
+    {
+      "stream_index": 1,
+      "pts": 16032,
+      "dts": 16032,
+      "duration": 960,
+      "size": "200",
+      "flags": "K__"
+    },
+    {
+      "stream_index": 1,
+      "pts": 16992,
+      "dts": 16992,
+      "duration": 960,
+      "size": "204",
+      "flags": "K__"
+    },
+    {
+      "stream_index": 1,
+      "pts": 17952,
+      "dts": 17952,
+      "duration": 960,
+      "size": "208",
+      "flags": "K__"
+    },
+    {
+      "stream_index": 1,
+      "pts": 18912,
+      "dts": 18912,
+      "duration": 960,
+      "size": "304",
+      "flags": "K__"
+    }
+  ]
+}

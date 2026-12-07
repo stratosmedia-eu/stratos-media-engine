@@ -1,0 +1,33 @@
+WEBVTT
+
+00:00.000 --> 00:01.000
+a
+b
+c\hd
+
+00:01.000 --> 00:02.000
+top <u>under</u> str
+
+00:02.000 --> 00:03.000
+red big & <tag> done
+
+00:03.000 --> 00:04.000
+<i>open italic never closed</i>
+
+00:04.000 --> 00:05.000
+<b>style bold only</b>
+
+00:05.000 --> 00:06.000
+<b>b<i>bi</i></b>in
+
+00:06.000 --> 00:07.000
+<i><b>both</b></i>
+
+00:07.000 --> 00:08.000
+{comment}plain karaoke
+
+00:08.000 --> 00:09.000
+m 0 0 l 10 10after
+
+00:09.000 --> 00:10.000
+spaces  kept ,commas, in text

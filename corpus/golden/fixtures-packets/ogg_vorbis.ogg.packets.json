@@ -1,0 +1,86 @@
+{
+  "source": "crates/sme-media/tests/fixtures/ogg/ogg_vorbis.ogg",
+  "packets": [
+    {
+      "stream_index": 0,
+      "pts": 0,
+      "dts": 0,
+      "duration": 256,
+      "size": "20",
+      "flags": "K__",
+      "tags": {
+        "encoder": "Lavc62.28.103 libvorbis"
+      },
+      "side_data_list": [
+        {
+          "side_data_type": "Strings Metadata"
+        }
+      ]
+    },
+    {
+      "stream_index": 0,
+      "pts": 256,
+      "dts": 256,
+      "duration": 256,
+      "size": "18",
+      "flags": "K__"
+    },
+    {
+      "stream_index": 0,
+      "pts": 512,
+      "dts": 512,
+      "duration": 256,
+      "size": "17",
+      "flags": "K__"
+    },
+    {
+      "stream_index": 0,
+      "pts": 768,
+      "dts": 768,
+      "duration": 256,
+      "size": "18",
+      "flags": "K__"
+    },
+    {
+      "stream_index": 0,
+      "pts": 1024,
+      "dts": 1024,
+      "duration": 256,
+      "size": "18",
+      "flags": "K__"
+    },
+    {
+      "stream_index": 0,
+      "pts": 1280,
+      "dts": 1280,
+      "duration": 256,
+      "size": "17",
+      "flags": "K__"
+    },
+    {
+      "stream_index": 0,
+      "pts": 1536,
+      "dts": 1536,
+      "duration": 256,
+      "size": "20",
+      "flags": "K__"
+    },
+    {
+      "stream_index": 0,
+      "pts": 1792,
+      "dts": 1792,
+      "duration": 4294967104,
+      "size": "22",
+      "flags": "K__",
+      "side_data_list": [
+        {
+          "side_data_type": "Skip Samples",
+          "skip_samples": 0,
+          "discard_padding": 448,
+          "skip_reason": 0,
+          "discard_reason": 0
+        }
+      ]
+    }
+  ]
+}

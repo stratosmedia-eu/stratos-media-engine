@@ -1,0 +1,166 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+# Copyright (c) Stratos Contributors. See LICENSE in the project root.
+name: CI
+
+# Manual runs only (workflow_dispatch). Contributors run the same checks locally with `bash scripts/check-all.sh`.
+# Start a run from the Actions tab or with `gh workflow run CI`.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  CARGO_TERM_COLOR: always
+
+jobs:
+  rust:
+    name: Rust (build, test, clippy, fmt)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      # rust-toolchain.toml picks the channel and components; rustup is preinstalled on GitHub's runners.
+      - run: rustup show active-toolchain
+      - run: cargo fmt --check
+      - run: cargo build --locked
+      - run: cargo test --locked
+      - run: cargo clippy --locked --all-targets -- -D warnings
+
+  dotnet:
+    name: .NET (build, test; builds the native library with cargo)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # MinVer needs the history for the version
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: rustup show active-toolchain
+      - run: dotnet build StratosMedia.Engine.slnx -v q
+      - run: dotnet test --solution StratosMedia.Engine.slnx --no-build
+
+  licences:
+    name: Licence and advisory checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # MinVer needs the history for the version
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      # rust-toolchain.toml picks the channel and components; rustup is preinstalled on GitHub's runners.
+      - run: rustup show active-toolchain
+      - name: Install cargo-deny
+        run: which cargo-deny || cargo install --locked cargo-deny
+      - name: Cargo deny (licences, advisories, bans, sources)
+        run: cargo deny check licenses advisories bans sources
+      - name: Test check-licenses script
+        run: python3 -I scripts/ci/test_check_licenses.py
+      - name: Restore .NET solution
+        run: dotnet restore StratosMedia.Engine.slnx
+      - name: Check NuGet package licences
+        run: python3 -I scripts/ci/check-licenses.py .
+
+  headers:
+    name: Header and provenance check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - run: python3 -I scripts/ci/test_check_headers.py
+      - run: python3 -I scripts/ci/test_check_signoff.py
+      - run: python3 -I scripts/ci/test_check_abi.py
+      - run: python3 -I scripts/ci/check-headers.py .
+      - run: python3 -I scripts/ci/check-abi.py .
+      # DCO: Every non-merge commit of the pull request needs a Signed-off-by line.
+      - name: Check sign-off (DCO)
+        if: github.event_name == 'pull_request'
+        run: python3 -I scripts/ci/check-signoff.py "origin/${{ github.base_ref }}" "${{ github.event.pull_request.head.sha }}"
+
+  native:
+    name: Native (${{ matrix.rid }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - rid: linux-x64
+            os: ubuntu-latest
+          - rid: linux-arm64
+            os: ubuntu-24.04-arm
+          - rid: win-x64
+            os: windows-latest
+          - rid: osx-arm64
+            os: macos-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # MinVer needs the history for the version
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      # rust-toolchain.toml picks the channel and components; rustup is preinstalled on GitHub's runners.
+      - run: rustup show active-toolchain
+      - name: Build native library and CLI
+        run: bash scripts/build-native.sh ${{ matrix.rid }}
+      - name: Test .NET solution
+        run: dotnet test --solution StratosMedia.Engine.slnx
+      - name: Upload native artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: native-${{ matrix.rid }}
+          path: artifacts/native/${{ matrix.rid }}
+
+  package:
+    name: Package (NuGet)
+    needs: native
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # MinVer needs the history for the version
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: rustup show active-toolchain
+      - name: Download native artifacts (linux-x64)
+        uses: actions/download-artifact@v7
+        with:
+          name: native-linux-x64
+          path: artifacts/native/linux-x64
+      - name: Download native artifacts (linux-arm64)
+        uses: actions/download-artifact@v7
+        with:
+          name: native-linux-arm64
+          path: artifacts/native/linux-arm64
+      - name: Download native artifacts (win-x64)
+        uses: actions/download-artifact@v7
+        with:
+          name: native-win-x64
+          path: artifacts/native/win-x64
+      - name: Download native artifacts (osx-arm64)
+        uses: actions/download-artifact@v7
+        with:
+          name: native-osx-arm64
+          path: artifacts/native/osx-arm64
+      - name: Pack StratosMedia.Engine
+        run: dotnet pack src/StratosMedia.Engine -c Release
+      - name: Upload NuGet package
+        uses: actions/upload-artifact@v7
+        with:
+          name: package
+          path: src/StratosMedia.Engine/bin/Release/*.nupkg

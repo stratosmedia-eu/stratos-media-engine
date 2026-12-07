@@ -1,0 +1,9 @@
+probe 1
+rate 2997/125
+packet 4 1
+packet 6 1
+packet 9 1
+dialogues 3
+text 787d7d7b79
+text 7b7b387d
+text 7d

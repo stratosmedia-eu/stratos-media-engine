@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// Copyright (c) Stratos Contributors. See LICENSE in the project root.
+{
+  "sdk": {
+    "version": "10.0.100",
+    "rollForward": "latestFeature",
+    "allowPrerelease": false
+  },
+  // xUnit v3 runs on Microsoft.Testing.Platform; .NET 10 `dotnet test` needs this opt-in (no VSTest).
+  "test": {
+    "runner": "Microsoft.Testing.Platform"
+  }
+}
