@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: LGPL-2.1-or-later
 # Copyright (c) Stratos Contributors. See LICENSE in the project root.
-"""Tests for build-archive.sh and release_notes.py. Run: python3 -I scripts/release/test_release.py"""
+"""Tests for build-archive.sh, pack_archive.py and release_notes.py. Run: python3 -I scripts/release/test_release.py"""
 import hashlib
 import platform
 import subprocess
 import tarfile
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -50,6 +51,37 @@ class Notes(unittest.TestCase):
             "`sme-probe`",
         ):
             self.assertIn(needle, text)
+
+
+class Pack(unittest.TestCase):
+    def _pack(self, fmt: str, out: Path) -> Path:
+        with tempfile.TemporaryDirectory() as stage:
+            folder = Path(stage) / "sme-0.0.0-x"
+            folder.mkdir()
+            (folder / "sme.exe").write_bytes(b"MZ program")
+            (folder / "LICENSE").write_text("licence\n")
+            run = subprocess.run(
+                ["python3", "-I", str(HERE / "pack_archive.py"), stage, "sme-0.0.0-x", str(out), fmt, "1700000000"],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(run.returncode, 0, run.stderr)
+            return Path(run.stdout.strip())
+
+    def test_pack_zip_and_tar_reproducible_with_digest(self):
+        for fmt in ("zip", "tar.gz"):
+            with self.subTest(fmt=fmt), tempfile.TemporaryDirectory() as a, tempfile.TemporaryDirectory() as b:
+                first, second = self._pack(fmt, Path(a)), self._pack(fmt, Path(b))
+                self.assertEqual(first.read_bytes(), second.read_bytes())
+                digest, name = Path(f"{first}.sha256").read_text().split()
+                self.assertEqual(digest, hashlib.sha256(first.read_bytes()).hexdigest())
+                self.assertEqual(name, first.name)
+
+    def test_pack_zip_marks_programs_executable(self):
+        with tempfile.TemporaryDirectory() as out:
+            with zipfile.ZipFile(self._pack("zip", Path(out))) as archive:
+                modes = {i.filename: (i.external_attr >> 16) & 0o777 for i in archive.infolist()}
+        self.assertEqual(modes, {"sme-0.0.0-x/LICENSE": 0o644, "sme-0.0.0-x/sme.exe": 0o755})
 
 
 @unittest.skipUnless(platform.system() == "Linux" and platform.machine() == "x86_64", "linux-x64 only")

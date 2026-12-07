@@ -1,0 +1,175 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+# Copyright (c) Stratos Contributors. See LICENSE in the project root.
+name: Release
+
+# Every release tag (vX.Y.Z) on the public repository builds the `sme` archives for every supported platform and the
+# StratosMedia.Engine NuGet package, and publishes them as a pre-release on the repository's Releases page.
+# While the engine is in alpha, every version carries the "-alpha" suffix (0.1.64 -> 0.1.64-alpha). The package is
+# attached to the release only; publishing to nuget.org starts with the preview.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag to (re)build from the chosen branch, e.g. v0.1.64 (must match Cargo.toml)
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  CARGO_TERM_COLOR: always
+  TAG: ${{ github.event.inputs.tag || github.ref_name }}
+  PRERELEASE: alpha
+
+jobs:
+  archive:
+    name: Archive (${{ matrix.rid }}${{ matrix.gpl && ', GPL' || '' }})
+    if: github.repository == 'stratosmedia-eu/stratos-media-engine'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { rid: linux-x64, os: ubuntu-latest, gpl: false }
+          - { rid: linux-x64, os: ubuntu-latest, gpl: true }
+          - { rid: linux-arm64, os: ubuntu-24.04-arm, gpl: false }
+          - { rid: win-x64, os: windows-latest, gpl: false }
+          - { rid: osx-arm64, os: macos-latest, gpl: false }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # MinVer needs the history for the version
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.x"
+      - uses: actions/setup-dotnet@v6
+        if: ${{ !matrix.gpl }}
+        with:
+          global-json-file: global.json
+      # rust-toolchain.toml picks the channel and components; rustup is preinstalled on GitHub's runners.
+      - run: rustup show active-toolchain
+      - name: Check the tag matches Cargo.toml
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
+          [ "v$version" = "$TAG" ] || { echo "tag $TAG does not match Cargo.toml version $version" >&2; exit 1; }
+      - name: Build the native library and test the .NET connector
+        if: ${{ !matrix.gpl }}
+        run: |
+          bash scripts/build-native.sh ${{ matrix.rid }}
+          dotnet test --solution StratosMedia.Engine.slnx
+      - name: Build the archive
+        env:
+          SME_NATIVE_JOBS: 4
+        run: bash scripts/release/build-archive.sh ${{ matrix.rid }} ${{ matrix.gpl && '--gpl' || '' }}
+      - name: Upload the archive
+        uses: actions/upload-artifact@v7
+        with:
+          name: archive-${{ matrix.rid }}${{ matrix.gpl && '-gpl' || '' }}
+          path: artifacts/release/*
+          if-no-files-found: error
+      - name: Upload the native library
+        if: ${{ !matrix.gpl }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: native-${{ matrix.rid }}
+          path: artifacts/native/${{ matrix.rid }}
+          if-no-files-found: error
+
+  package:
+    name: Package (NuGet)
+    needs: archive
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Download the native libraries
+        uses: actions/download-artifact@v7
+        with:
+          pattern: native-*
+          path: artifacts/native-download
+      - name: Place the native libraries per RID
+        run: |
+          for dir in artifacts/native-download/native-*; do
+            rid=${dir##*/native-}
+            mkdir -p "artifacts/native/$rid"
+            cp "$dir"/* "artifacts/native/$rid/"
+          done
+          ls -R artifacts/native
+      - name: Pack StratosMedia.Engine
+        run: |
+          version="${TAG#v}-$PRERELEASE"
+          dotnet pack src/StratosMedia.Engine -c Release -p:SmeBuildNative=false -p:MinVerVersionOverride="$version" \
+            -o artifacts/package
+          (cd artifacts/package && sha256sum *.nupkg > "StratosMedia.Engine.$version.nupkg.sha256")
+      - name: Upload the package
+        uses: actions/upload-artifact@v7
+        with:
+          name: package
+          path: artifacts/package/*
+          if-no-files-found: error
+
+  publish:
+    name: Publish the GitHub release
+    needs: [archive, package]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Download the archives
+        uses: actions/download-artifact@v7
+        with:
+          pattern: archive-*
+          path: dist
+          merge-multiple: true
+      - name: Download the package
+        uses: actions/download-artifact@v7
+        with:
+          name: package
+          path: dist
+      - name: Create or update the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${TAG#v}"
+          ls -l dist
+          {
+            echo "Stratos Media Engine $version-$PRERELEASE: an alpha build. Interfaces and behaviour may change between releases."
+            echo
+            echo "| Platform | Program | |"
+            echo "|---|---|---|"
+            echo "| Linux x64 | \`sme-$version-linux-x64.tar.gz\` | LGPL build |"
+            echo "| Linux x64 | \`sme-$version-linux-x64-gpl.tar.gz\` | GPL build (adds the libx264 encoder) |"
+            echo "| Linux arm64 | \`sme-$version-linux-arm64.tar.gz\` | LGPL build |"
+            echo "| Windows x64 | \`sme-$version-win-x64.zip\` | LGPL build |"
+            echo "| macOS arm64 | \`sme-$version-osx-arm64.tar.gz\` | LGPL build |"
+            echo
+            echo "The .NET package \`StratosMedia.Engine.$version-$PRERELEASE.nupkg\` carries the native library for all four"
+            echo "platforms. Every file has a \`.sha256\` next to it. What \`sme\` handles itself is listed in docs/SERVED.md;"
+            echo "the rest is passed to the FFmpeg program you configure."
+          } > notes.md
+          title="Stratos Media Engine $version-$PRERELEASE"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --title "$title" --notes-file notes.md --prerelease
+            gh release upload "$TAG" dist/* --clobber
+          else
+            gh release create "$TAG" dist/* --verify-tag --title "$title" --notes-file notes.md --prerelease
+          fi
