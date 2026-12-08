@@ -94,8 +94,8 @@ const LIBAVCODEC_IDENT: &str = "Lavc62.28.103";
 pub const FRAME_SIZE: usize = 1024;
 /// The encoder delay in samples (`initial_padding`).
 pub const INITIAL_PADDING: usize = 1024;
-/// `ff_mpeg4audio_sample_rates`.
-const SAMPLE_RATES: [u32; 13] = [
+/// AAC sample rates from `ff_mpeg4audio_sample_rates`.
+pub const SAMPLE_RATES: [u32; 13] = [
     96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350,
 ];
 

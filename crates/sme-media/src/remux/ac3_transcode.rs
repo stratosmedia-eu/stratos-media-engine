@@ -4,8 +4,11 @@
 // Copyright (c) 2003 Thomas Raivio
 // Copyright (c) 2004 Gildas Bazin <gbazin at videolan dot org>
 // Copyright (c) 2009 Baptiste Coudurier <baptiste dot coudurier at gmail dot com>
+// Copyright (c) 2008 Vitor Sessak
+// Copyright (c) 2007 Bobby Bingham
 // Derived from: jellyfin-ffmpeg/libavformat/mux.c @ 7250de8375a4
 // Derived from: jellyfin-ffmpeg/libavcodec/decode.c @ 7250de8375a4
+// Derived from: jellyfin-ffmpeg/libavfilter/avfiltergraph.c @ 7250de8375a4
 // Derived from: jellyfin-ffmpeg/libavformat/movenc.c @ 7250de8375a4
 // Derived from: jellyfin-ffmpeg/fftools/ffmpeg_demux.c @ 7250de8375a4
 // Modified: Order encoded audio and video, handle AAC decoder priming, and check if the AC-3 init can be written.
@@ -24,7 +27,8 @@
 //!
 //! Two shapes of channel layout are served: the identity (the source's layout is the default layout of the requested
 //! channel count) and 5.1 to stereo (the `-ac 2` Jellyfin and Stratos send for a 5.1 source), which FFmpeg
-//! does in libswresample's rematrix with the mix levels of the frame's downmix metadata ([`Mix6to2`]). No resampling.
+//! does in libswresample's rematrix with the mix levels of the frame's downmix metadata ([`Mix6to2`]).
+//! When the rates differ, the scalar libswresample filter runs before the rematrix.
 //! Jellyfin's boost `-af volume=<n>` multiplies every decoded sample by the single-precision gain before the
 //! mix, as `af_volume.c` does for float samples. **Matroska input** differs from MP4 only in how the decoder
 //! sees the times, [`SourceTiming::Ticks`]. A stream that does not continue exactly where the last packet ended is an
@@ -47,12 +51,13 @@ use crate::remux::segmenter::{Decision, PacketInfo, Segmenter};
 use crate::remux::session::{ByteRange, Packet, PacketSource};
 use crate::source::ByteSource;
 use sme_audio::aac_dec::{AacDecoder, MAX_FRAME_BYTES as MAX_AAC_PACKET_BYTES};
-use sme_audio::aac_enc::{AacEncoder, AacPacket};
+use sme_audio::aac_enc::{AacEncoder, AacPacket, SAMPLE_RATES};
 use sme_audio::ac3::decoder::{Ac3Decoder, DecoderOptions, DownmixInfo, Pcm};
 use sme_audio::ac3::encoder::{Ac3Encoder, Codec, EncoderOptions, Precision, Samples};
 use sme_audio::dca::DcaDecoder;
 use sme_audio::flac::{self, StreamFormat as FlacFormat};
 pub use sme_audio::rematrix::{LAYOUT_5POINT1, LAYOUT_5POINT1_BACK, LAYOUT_STEREO, Mix6to2, default_layout};
+use sme_audio::resample::FloatResampler;
 pub use sme_audio::volume::Gain;
 use std::cell::RefCell;
 use std::collections::VecDeque;
@@ -95,6 +100,16 @@ pub enum OutputCodec {
     Eac3,
     /// `-codec:a:0 aac`.
     Aac,
+}
+
+impl OutputCodec {
+    /// The output sample rates that the FFmpeg CLI advertises for this encoder.
+    pub fn rates(self) -> &'static [u32] {
+        match self {
+            Self::Ac3 | Self::Eac3 => &[48_000, 44_100, 32_000],
+            Self::Aac => &SAMPLE_RATES,
+        }
+    }
 }
 
 /// The accurate-seek trim in the mapped audio clock (`ffmpeg_demux.c`). Retained input times include their origin.
@@ -275,7 +290,8 @@ impl Decoder {
                     channel_layout,
                     sample_rate: format.sample_rate,
                     samples_per_channel: frame.samples_per_channel,
-                    downmix: None,
+                    // FLAC carries no downmix side data, so libswresample takes its defaults.
+                    downmix: Some(DEFAULT_DOWNMIX),
                 })
             }
             Self::Dts(decoder) => {
@@ -353,10 +369,26 @@ pub struct Ac3Params {
     pub channels: u32,
     /// `-ab` in bits per second.
     pub bit_rate: u32,
+    /// `-ar`: the requested output sample rate, or automatic encoder negotiation.
+    pub sample_rate: Option<u32>,
     /// `-af volume=<n>`: every decoded sample times this single-precision gain before the channel mix
     /// (`vector_fmul_scalar` of `libavutil/float_dsp.c`, as `af_volume.c` calls it for float samples); `None` for none
     /// (a gain of exactly 1 passes the frame through).
     pub volume: Option<Gain>,
+}
+
+impl Ac3Params {
+    /// The requested rate, or the closest rate the encoder advertises (filter format negotiation).
+    pub fn output_rate(self, input_rate: u32) -> u32 {
+        self.sample_rate.unwrap_or_else(|| {
+            self.codec
+                .rates()
+                .iter()
+                .copied()
+                .min_by_key(|rate| rate.abs_diff(input_rate))
+                .unwrap_or(input_rate)
+        })
+    }
 }
 
 /// How the source's audio times reach the decoder.
@@ -471,6 +503,10 @@ pub struct Ac3TranscodeSource {
     /// The 5.1 to stereo matrix, set by the first frame when the command asks for two channels of a 5.1 source.
     mix: Option<Mix6to2>,
     encoder: Option<Encoder>,
+    resampler: Option<FloatResampler>,
+    /// Next resampler output time, including when a short input block released no samples.
+    resample_end_pts: i64,
+    input_rate: u32,
     /// Decoded samples not yet encoded, one vector per channel.
     fifo: Vec<Vec<f32>>,
     /// Presentation time (in the audio time base) of the first sample in `fifo`; meaningful once `started`.
@@ -552,6 +588,9 @@ impl Ac3TranscodeSource {
             decoder,
             mix: None,
             encoder: None,
+            resampler: None,
+            resample_end_pts: 0,
+            input_rate: 0,
             fifo: Vec::new(),
             fifo_pts: 0,
             chunks: VecDeque::new(),
@@ -763,7 +802,7 @@ impl Ac3TranscodeSource {
             Some(gain) => gain.apply(&planes),
             None => planes,
         };
-        let (planes, layout) = if frame.channel_layout == LAYOUT_5POINT1 && self.params.channels == 2 {
+        let layout = if frame.channel_layout == LAYOUT_5POINT1 && self.params.channels == 2 {
             let mix = frame
                 .downmix
                 .as_ref()
@@ -773,22 +812,35 @@ impl Ac3TranscodeSource {
             if *self.mix.get_or_insert(mix) != mix {
                 return Err(Error::Unsupported("downmix levels that change"));
             }
-            (mix.apply(&planes).map_err(Error::Unsupported)?, LAYOUT_STEREO)
+            LAYOUT_STEREO
         } else if frame.channel_layout != default_layout(self.params.channels).unwrap_or(0)
             || planes.len() != self.params.channels as usize
         {
             return Err(Error::Unsupported("a channel layout other than the requested one"));
         } else {
-            (planes, frame.channel_layout)
+            frame.channel_layout
         };
         if self.encoder.is_none() {
-            self.sample_rate = frame.sample_rate;
+            self.input_rate = frame.sample_rate;
+            self.sample_rate = self.params.output_rate(frame.sample_rate);
             if u64::from(frame.sample_rate) != self.ticks_of(self.audio) {
                 return Err(Error::Unsupported("an audio time scale other than the sample rate"));
             }
+            if self.sample_rate != frame.sample_rate {
+                self.resampler = Some(
+                    FloatResampler::new(frame.sample_rate, self.sample_rate, planes.len())
+                        .map_err(|_| Error::Unsupported("a sample rate conversion outside the scalar filter"))?,
+                );
+                let (_, ticks) = self
+                    .ticks
+                    .iter_mut()
+                    .find(|(stream, _)| *stream == self.audio)
+                    .ok_or(Error::Unsupported("no audio time base"))?;
+                *ticks = u64::from(self.sample_rate);
+            }
             self.encoder = Some(match self.params.codec {
                 OutputCodec::Ac3 | OutputCodec::Eac3 => {
-                    let mut options = EncoderOptions::new(Precision::Float, frame.sample_rate, layout);
+                    let mut options = EncoderOptions::new(Precision::Float, self.sample_rate, layout);
                     options.bit_rate = self.params.bit_rate;
                     if self.params.codec == OutputCodec::Eac3 {
                         options.codec = Codec::Eac3;
@@ -806,15 +858,15 @@ impl Ac3TranscodeSource {
                     } else {
                         layout
                     };
-                    let encoder = AacEncoder::new(frame.sample_rate, layout, i64::from(self.params.bit_rate))
+                    let encoder = AacEncoder::new(self.sample_rate, layout, i64::from(self.params.bit_rate))
                         .map_err(|_| Error::Unsupported("the AAC encoder refuses the stream"))?;
                     let channels = u32::try_from(encoder.channels()).map_err(|_| Error::Unsupported("channels"))?;
-                    self.first_entry = Some(aac_entry(encoder.extradata(), channels, frame.sample_rate)?);
+                    self.first_entry = Some(aac_entry(encoder.extradata(), channels, self.sample_rate)?);
                     Encoder::Aac(Box::new(encoder))
                 }
             });
-            self.fifo = vec![Vec::new(); planes.len()];
-        } else if frame.sample_rate != self.sample_rate {
+            self.fifo = vec![Vec::new(); self.params.channels as usize];
+        } else if frame.sample_rate != self.input_rate {
             return Err(Error::Unsupported("a sample rate that changes"));
         }
         let samples = frame.samples_per_channel;
@@ -828,7 +880,7 @@ impl Ac3TranscodeSource {
             mux_duration,
         } = self.timing
         {
-            let rate = u64::from(self.sample_rate);
+            let rate = u64::from(self.input_rate);
             // The block's tick: the file's own (`raw` reads the audio track a second time), moved by the command's input
             // offset, which the first packet shows (its sample count is the tick rescaled to nearest). The muxer-side
             // conversion of the packets' times must then reproduce them, or the stream is not served.
@@ -923,7 +975,7 @@ impl Ac3TranscodeSource {
         }
         if let Some(trim_us) = self.trim_start_us {
             // `atrim=start=`: the first sample at or after the cut stays (the cut in ticks of `1/rate`, rounded).
-            let cut = i128::from(trim_us) * i128::from(self.sample_rate);
+            let cut = i128::from(trim_us) * i128::from(self.input_rate);
             let cut =
                 i64::try_from((cut + if cut >= 0 { 500_000 } else { -500_000 }) / 1_000_000).map_err(|_| overflow())?;
             let kept = count - i64::try_from(from).map_err(|_| overflow())?;
@@ -935,7 +987,30 @@ impl Ac3TranscodeSource {
                 start = cut;
             }
         }
-        let kept = i64::try_from(samples - from.min(samples)).map_err(|_| overflow())?;
+        if let Some(resampler) = &mut self.resampler {
+            let input: Vec<_> = planes
+                .iter()
+                .map(|plane| plane.get(from..samples))
+                .collect::<Option<_>>()
+                .ok_or(Error::Unsupported("a short decoded frame"))?;
+            let start = resampler.output_pts(start).ok_or_else(overflow)?;
+            let output = resampler
+                .push(&input)
+                .map_err(|_| Error::Unsupported("a decoded frame outside the scalar filter"))?;
+            let count = output.first().map_or(0, Vec::len);
+            self.resample_end_pts = start.checked_add(count as i64).ok_or_else(overflow)?;
+            self.append_mixed(output, start, 0, count)
+        } else {
+            self.append_mixed(planes, start, from, samples)
+        }
+    }
+
+    fn append_mixed(&mut self, planes: Vec<Vec<f32>>, start: i64, from: usize, to: usize) -> Result<()> {
+        if from == to {
+            return Ok(());
+        }
+        let overflow = || Error::Unsupported("a timestamp that does not fit");
+        let kept = i64::try_from(to - from).map_err(|_| overflow())?;
         if !self.started {
             self.started = true;
             self.fifo_pts = start;
@@ -947,7 +1022,13 @@ impl Ac3TranscodeSource {
         }
         self.chunks.push_back((kept, start));
         self.tail_pts = start.checked_add(kept).ok_or_else(overflow)?;
-        self.append(&planes, from, samples)?;
+        // libswresample sets resample_first when reducing the channel count. Apply the matrix
+        // after filtering in that case, preserving its scalar floating-point operation order.
+        let planes = match self.mix {
+            Some(mix) => mix.apply(&planes).map_err(Error::Unsupported)?,
+            None => planes,
+        };
+        self.append(&planes, from, to)?;
         self.encode_full_frames()
     }
 
@@ -1056,6 +1137,11 @@ impl Ac3TranscodeSource {
 
     /// The end of the input: the partial last frame.
     fn finish(&mut self) -> Result<()> {
+        if let Some(resampler) = &mut self.resampler {
+            let output = resampler.finish();
+            let count = output.first().map_or(0, Vec::len);
+            self.append_mixed(output, self.resample_end_pts, 0, count)?;
+        }
         if self.fifo.first().is_some_and(|p| !p.is_empty()) {
             let count = self.fifo.first().map_or(0, Vec::len);
             self.encode(count)?;
@@ -1138,6 +1224,7 @@ mod tests {
                     codec: OutputCodec::Ac3,
                     channels: 2,
                     bit_rate: 192_000,
+                    sample_rate: None,
                     volume: None,
                 },
                 None,
@@ -1195,6 +1282,7 @@ mod tests {
                     codec: OutputCodec::Eac3,
                     channels: 2,
                     bit_rate: 192_000,
+                    sample_rate: None,
                     volume: None,
                 },
                 None,

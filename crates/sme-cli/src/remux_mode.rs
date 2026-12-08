@@ -42,7 +42,8 @@ use sme_media::remux::ac3_transcode::{
 };
 use sme_media::remux::builder::FragmentMode;
 use sme_media::remux::mkv_remux::{
-    copy_encoder_name, open_remux_owned as open_matroska, open_remux_with_content_encodings,
+    copy_encoder_name, open_remux_for_flac_transcode, open_remux_owned as open_matroska,
+    open_remux_with_content_encodings,
 };
 use sme_media::remux::mp4_source::Mp4PacketSource;
 use sme_media::remux::run::{FileSink, Resume, RunTrack, run_hls_controlled};
@@ -310,6 +311,7 @@ pub fn plan(command: &CommandLine) -> Result<RemuxPlan, &'static str> {
     let mut max_delay_us = DEFAULT_MAX_DELAY_US;
     let (mut encode, mut channels, mut bit_rate) = (None, None, None);
     let mut profile_low = false;
+    let mut sample_rate = None;
     let mut volume = None;
     let mut x264 = crate::video_encode::X264Request::default();
     let (mut encode_x264, mut x264_options, mut threads) = (false, false, 0i32);
@@ -380,6 +382,9 @@ pub fn plan(command: &CommandLine) -> Result<RemuxPlan, &'static str> {
             }
             ("ab", _) if opt.spec.is_none() => {
                 bit_rate = text(opt).and_then(|t| t.parse::<u32>().ok());
+            }
+            ("ar", _) if sample_rate.is_none() => {
+                sample_rate = Some(crate::route::hls_audio_rate(opt).ok_or("an -ar value the engine does not run")?);
             }
             // Jellyfin's downmix boost: `volume=<n>` ahead of the encoder; 1 changes nothing.
             ("af", OptValue::Filter(filter)) if opt.spec.is_none() => {
@@ -502,8 +507,11 @@ pub fn plan(command: &CommandLine) -> Result<RemuxPlan, &'static str> {
     if profile_low && encode != Some(OutputCodec::Aac) {
         return Err("-profile:a aac_low without the AAC encoder");
     }
-    // The transcode takes `-ac` and `-ab` and nothing else; they mean nothing to a copy.
+    // The transcode requires `-ac` and `-ab`. The chosen encoder decides which explicit rates it takes.
     let audio_ac3 = if let Some(codec) = encode {
+        if sample_rate.is_some_and(|rate| !codec.rates().contains(&rate)) {
+            return Err("an -ar value the encoder does not take");
+        }
         if copy_audio || copy_any_audio {
             return Err("an audio transcode mixed with a copy of the audio");
         }
@@ -516,13 +524,14 @@ pub fn plan(command: &CommandLine) -> Result<RemuxPlan, &'static str> {
                     codec,
                     channels,
                     bit_rate,
+                    sample_rate,
                     volume,
                 })
             }
             _ => return Err("an audio transcode without -ac 1|2|6 and -ab 32000..640000"),
         }
-    } else if channels.is_some() || bit_rate.is_some() || volume.is_some() {
-        return Err("-ac or -ab without an audio transcode");
+    } else if channels.is_some() || bit_rate.is_some() || sample_rate.is_some() || volume.is_some() {
+        return Err("-ac, -ab or -ar without an audio transcode");
     } else {
         None
     };
@@ -1147,16 +1156,30 @@ fn prepare_with_frame_prefixes(
         }
         // The packet stream takes the probe's reader: it reads the clusters while the run asks for them.
         // An input `-ss` follows the demuxer's seek; the offset is added in the file's ticks.
-        let opened = if restore_headers {
-            open_remux_with_content_encodings(Box::new(source), video, audio, plan.start_us, offset_us).map(
-                |(opened, layout)| {
-                    payloads = layout;
-                    opened
-                },
+        let flac_transcode = plan.audio_decoded
+            && probe
+                .streams
+                .get(audio)
+                .is_some_and(|s| s.codec == sme_media::codec::CodecId::Flac);
+        let opened = if flac_transcode {
+            open_remux_for_flac_transcode(
+                Box::new(source),
+                video,
+                audio,
+                plan.start_us,
+                offset_us,
+                restore_headers,
             )
+        } else if restore_headers {
+            open_remux_with_content_encodings(Box::new(source), video, audio, plan.start_us, offset_us)
         } else {
             open_matroska(Box::new(source), video, audio, plan.start_us, offset_us)
-        };
+                .map(|opened| (opened, MatroskaPayloads::default()))
+        }
+        .map(|(opened, layout)| {
+            payloads = layout;
+            opened
+        });
         match opened {
             Ok(opened) => opened,
             Err(e) => return Err(not_run("packets", &e)),
@@ -1462,7 +1485,7 @@ fn transcode_audio(
     if let SourceCodec::Flac(format) = source
         && !plan.audio_only
         && params.codec == OutputCodec::Ac3
-        && format.sample_rate != 48_000
+        && params.output_rate(format.sample_rate) != 48_000
     {
         return Err(RemuxOutcome::NotRun(
             "video-copy AC-3 HLS from FLAC outside the measured 48 kHz muxing path".to_owned(),
@@ -1517,6 +1540,11 @@ fn transcode_audio(
         return Err(RemuxOutcome::NotRun("no audio track".to_owned()));
     };
     track.init.sample_entry = with_es_id(&with_bit_rate(entry, u64::from(rate)), track.init.track_id);
+    track.init.timescale = source.sample_rate();
+    track.time_base = sme_media::probe::Rational {
+        num: 1,
+        den: u64::from(source.sample_rate()),
+    };
     Ok((Box::new(source), Box::new(overlay)))
 }
 

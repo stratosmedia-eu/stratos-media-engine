@@ -670,7 +670,7 @@ pub fn open_remux_with_offset(
     offset_us: i64,
 ) -> Result<(MatroskaRemux, Vec<(usize, TrackInit)>)> {
     let probed = probe_detailed(source)?;
-    let gate = Gate::new(&probed, video, audio, None)?;
+    let gate = Gate::new(&probed, video, audio, None, false)?;
     open_batch(source, &probed, &gate, seek_us, offset_us)
 }
 
@@ -697,7 +697,7 @@ pub fn open_remux_owned(
     seek_us: Option<i64>,
     offset_us: i64,
 ) -> Result<OwnedRemux> {
-    open_owned(source, video, audio, seek_us, offset_us, false).map(|(remux, _)| remux)
+    open_owned(source, video, audio, seek_us, offset_us, false, false).map(|(remux, _)| remux)
 }
 
 /// Opens an fMP4 HLS remux with frame-scope Matroska header stripping in the mapped tracks.
@@ -713,7 +713,22 @@ pub fn open_remux_with_content_encodings(
     seek_us: Option<i64>,
     offset_us: i64,
 ) -> Result<(OwnedRemux, MatroskaPayloads)> {
-    open_owned(source, video, audio, seek_us, offset_us, true)
+    open_owned(source, video, audio, seek_us, offset_us, true, false)
+}
+
+/// Opens an fMP4 HLS remux that will replace the input FLAC sample entry after decoding.
+///
+/// # Errors
+/// As for the Matroska remux and its optional header restoration.
+pub fn open_remux_for_flac_transcode(
+    source: Box<dyn ByteSource>,
+    video: usize,
+    audio: usize,
+    seek_us: Option<i64>,
+    offset_us: i64,
+    restore_headers: bool,
+) -> Result<(OwnedRemux, MatroskaPayloads)> {
+    open_owned(source, video, audio, seek_us, offset_us, restore_headers, true)
 }
 
 fn open_owned(
@@ -723,12 +738,13 @@ fn open_owned(
     seek_us: Option<i64>,
     offset_us: i64,
     restore_headers: bool,
+    flac_transcode: bool,
 ) -> Result<(OwnedRemux, MatroskaPayloads)> {
     let probed = probe_detailed(source.as_mut())?;
     let payloads = restore_headers
         .then(|| MatroskaPayloads::read(source.as_mut(), &probed, &[video, audio]))
         .transpose()?;
-    let gate = Gate::new(&probed, video, audio, payloads.as_ref())?;
+    let gate = Gate::new(&probed, video, audio, payloads.as_ref(), flac_transcode)?;
     // REMUX-01: an input seek on HEVC/AAC can make the final fragment differ even on the unstripped source.
     if gate.hevc && seek_us.is_some() && (gate.v.content_encoded || gate.a.content_encoded) {
         return Err(Error::Unsupported(
@@ -1327,6 +1343,7 @@ struct Gate<'a> {
     opus: bool,
     mp3: bool,
     flac: bool,
+    flac_transcode: bool,
     /// Samples in one audio frame, as `av_get_audio_frame_duration2` knows them (0 where packets say it).
     frame_samples: u32,
     /// The frame duration `ffmpeg_mux.c` gives `av_rescale_delta` (0: every packet rescaled on its own).
@@ -1349,6 +1366,7 @@ impl<'a> Gate<'a> {
         video: usize,
         audio: usize,
         payloads: Option<&'a MatroskaPayloads>,
+        flac_transcode: bool,
     ) -> Result<Self> {
         let (Some(v), Some(a)) = (probed.tracks.get(video), probed.tracks.get(audio)) else {
             return Err(Error::Unsupported("a mapped stream index the file does not have"));
@@ -1466,6 +1484,7 @@ impl<'a> Gate<'a> {
             opus,
             mp3,
             flac,
+            flac_transcode,
             frame_samples,
             delta_samples,
             stated,
@@ -1515,6 +1534,10 @@ impl<'a> Gate<'a> {
     fn flac_entry(&self) -> Result<Option<Vec<u8>>> {
         if !self.flac {
             return Ok(None);
+        }
+        // The encoder writes the sample entry afterwards. The packet clock still uses the input rate.
+        if self.flac_transcode {
+            return Ok(Some(Vec::new()));
         }
         Ok(Some(super::mkv_audio::flac_entry(
             &self.a.codec_private,

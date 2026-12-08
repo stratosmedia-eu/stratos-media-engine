@@ -424,7 +424,11 @@ fn sme_hands_every_other_aac_shape_to_the_fallback_before_writing_a_file() {
     let fake = dir.join("fallback.sh");
     support::write_executable(&fake, "#!/bin/sh\necho fallback-ran\n", 0o755);
     let cases = [
-        ("resample", "stereo.mp4", "-codec:a:0 aac -ac 2 -ab 256000 -ar 44100"),
+        (
+            "unsupported rate",
+            "stereo.mp4",
+            "-codec:a:0 aac -ac 2 -ab 256000 -ar 12345",
+        ),
         ("upmix", "stereo.mp4", "-codec:a:0 aac -ac 6 -ab 384000"),
         ("three channels", "stereo.mp4", "-codec:a:0 aac -ac 3 -ab 256000"),
         ("no bit rate", "stereo.mp4", "-codec:a:0 aac -ac 2"),

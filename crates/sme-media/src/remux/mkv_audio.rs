@@ -101,7 +101,13 @@ pub(super) fn aac_entry(config: &[u8], channels: u32, rate: u32) -> Result<Vec<u
     es.extend_from_slice(&descriptor(0x06, &[0x02])?);
     let mut esds = vec![0, 0, 0, 0];
     esds.extend_from_slice(&descriptor(0x03, &es)?);
-    audio_entry(b"mp4a", channels, rate, &boxed(b"esds", &esds)?)
+    // mov_write_audio_tag shifts the version-zero MP4 rate until it fits. The full rate
+    // remains in the AudioSpecificConfig and the media time scale.
+    let mut entry_rate = rate;
+    while entry_rate > u32::from(u16::MAX) {
+        entry_rate >>= 1;
+    }
+    audio_entry(b"mp4a", channels, entry_rate, &boxed(b"esds", &esds)?)
 }
 
 /// The FLAC `fLaC` entry with its `dfLa` box: the 34 bytes of STREAMINFO from the track's private data (`fLaC`, a block

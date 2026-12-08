@@ -11,6 +11,7 @@ Columns: our file · upstream folder (`upstream/<folder>`) · source paths (back
 
 | Our file | Upstream | Source path(s) | Commit | Licence |
 |----------|----------|----------------|--------|---------|
+| `crates/sme-audio/src/resample.rs` | upstream/ffmpeg | `libswresample/{resample.c,resample_template.c,swresample.c,options.c,audioconvert.c}`, `libavfilter/af_aresample.c` (Kaiser filter, exact rational float resampling and delay-adjusted timestamps) | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-media/src/concat.rs` | upstream/ffmpeg | `libavformat/concatdec.c` (list grammar and safe filenames), `libavformat/demux.c` (format bit-rate estimate), `libavutil/avstring.c` (`av_get_token`), `libavutil/parseutils.c` (`av_parse_time`) | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-cli/src/remux_mode.rs` | upstream/ffmpeg | `libavformat/concatdec.c` (`concat_read_packet` timestamp offset) | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-cli/src/concat_input.rs` | upstream/ffmpeg | `libavformat/concatdec.c` (`concat_read_header`, `open_file`, `copy_stream_props`) | `1041abdc962f` | LGPL-2.1-or-later |
@@ -311,7 +312,7 @@ Columns: our file · upstream folder (`upstream/<folder>`) · source paths (back
 | `crates/gpl/sme-x264/src/lib.rs` | upstream/ffmpeg | `libavcodec/libx264.c` | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-media/src/video/scale_expr.rs` | upstream/ffmpeg | `libavutil/eval.c`, `libavfilter/{vf_scale,scale_eval}.c` | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-media/src/video/filter_text.rs` | upstream/ffmpeg | `libavutil/{avstring,opt}.c`, `libavfilter/{graphparser,avfilter}.c` | `1041abdc962f` | LGPL-2.1-or-later |
-| `crates/sme-media/src/remux/ac3_transcode.rs` | upstream/jellyfin-ffmpeg | `libavformat/mux.c`, `libavcodec/decode.c`, `libavformat/movenc.c` (`handle_eac3`), `fftools/ffmpeg_demux.c` (accurate-seek trim) | `7250de8375a4` | LGPL-2.1-or-later |
+| `crates/sme-media/src/remux/ac3_transcode.rs` | upstream/jellyfin-ffmpeg | `libavformat/mux.c`, `libavcodec/decode.c`, `libavformat/movenc.c` (`handle_eac3`), `fftools/ffmpeg_demux.c` (accurate-seek trim), `libavfilter/avfiltergraph.c` (nearest advertised encoder rate) | `7250de8375a4` | LGPL-2.1-or-later |
 | `crates/sme-media/src/remux/video_transcode.rs` | upstream/ffmpeg | `fftools/{ffmpeg_dec,ffmpeg_filter,ffmpeg_enc,ffmpeg_mux_init}.c`, `libavformat/{avformat,movenc}.c`, `libavfilter/vf_scale.c` | `1041abdc962f` | LGPL-2.1-or-later |
 
 ## Third-party notices

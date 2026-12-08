@@ -242,25 +242,25 @@ dependencies = [
 
 [[package]]
 name = "sme-audio"
-version = "0.1.72"
+version = "0.1.73"
 dependencies = [
  "proptest",
 ]
 
 [[package]]
 name = "sme-avcodec"
-version = "0.1.72"
+version = "0.1.73"
 dependencies = [
  "sme-avcodec-sys",
 ]
 
 [[package]]
 name = "sme-avcodec-sys"
-version = "0.1.72"
+version = "0.1.73"
 
 [[package]]
 name = "sme-cli"
-version = "0.1.72"
+version = "0.1.73"
 dependencies = [
  "proptest",
  "sme-avcodec",
@@ -272,11 +272,11 @@ dependencies = [
 
 [[package]]
 name = "sme-core"
-version = "0.1.72"
+version = "0.1.73"
 
 [[package]]
 name = "sme-ffi"
-version = "0.1.72"
+version = "0.1.73"
 dependencies = [
  "sme-core",
  "sme-media",
@@ -284,11 +284,11 @@ dependencies = [
 
 [[package]]
 name = "sme-gpu"
-version = "0.1.72"
+version = "0.1.73"
 
 [[package]]
 name = "sme-media"
-version = "0.1.72"
+version = "0.1.73"
 dependencies = [
  "proptest",
  "sme-audio",
@@ -297,14 +297,14 @@ dependencies = [
 
 [[package]]
 name = "sme-x264"
-version = "0.1.72"
+version = "0.1.73"
 dependencies = [
  "sme-x264-sys",
 ]
 
 [[package]]
 name = "sme-x264-sys"
-version = "0.1.72"
+version = "0.1.73"
 
 [[package]]
 name = "syn"

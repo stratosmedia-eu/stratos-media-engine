@@ -497,12 +497,12 @@ fn sme_hands_every_other_shape_to_the_fallback_before_writing_a_file() {
             "-codec:a:0 ac3 -ac 2 -ab 96000 -af volume=2dB",
         ),
         (
-            "downmix with a resample",
+            "downmix to an unsupported rate",
             "surround",
-            "-codec:a:0 ac3 -ac 2 -ab 96000 -ar 44100",
+            "-codec:a:0 ac3 -ac 2 -ab 96000 -ar 11025",
         ),
         ("upmix", "stereo", "-codec:a:0 ac3 -ac 6 -ab 224000"),
-        ("resample", "stereo", "-codec:a:0 ac3 -ac 2 -ab 96000 -ar 44100"),
+        ("unsupported rate", "stereo", "-codec:a:0 ac3 -ac 2 -ab 96000 -ar 11025"),
         (
             "filter",
             "stereo",

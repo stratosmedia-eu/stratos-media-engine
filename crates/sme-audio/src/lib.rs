@@ -21,5 +21,6 @@ pub mod flac;
 pub mod lfg;
 pub mod md5;
 pub mod rematrix;
+pub mod resample;
 pub mod tx;
 pub mod volume;

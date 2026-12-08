@@ -103,7 +103,7 @@ name 8.1.3-1 were measured with it.
   FFmpeg's SIMD rounds the float decoder and transform differently by an ulp, which can move an encoder decision: decoded
   SNR 74 dB or more (112 to 150 dB on the full-length variants), never audible. **Falls back:** any other source codec,
   a channel count other than the source's (downmix, which Jellyfin sends for 5.1 to stereo as `-ac 2`, and upmix),
-  `-ar`, `-af` other than `volume=<n>`, `-ac` 3, 4, 5, 7 or 8, no `-ac` or no `-ab`, E-AC-3 as the target,
+  `-af` other than `volume=<n>`, `-ac` 3, 4, 5, 7 or 8, no `-ac` or no `-ab`,
   the progressive MP4 and
   audio-only inputs outside the FLAC case below, a stream whose frames do not follow each other, and an encoder that refuses the stream. The
   decision is made when the input is opened, before a file is written. Speed (release build, 5 minutes of 5.1 at 640 kb/s,
@@ -117,8 +117,8 @@ name 8.1.3-1 were measured with it.
   through `AVDownmixInfo`), the LFE at zero and no normalisation (float output); the C kernel is `mix6to2`
   (`t = C*c + LFE*0; L = t + FL*1 + SL*s`), ported from `rematrix_template.c`/`rematrix.c` with the same operation
   order, then the AC-3 encoder at two channels. **Falls back at run time** (before any file is written) for Lt/Rt or
-  Pro Logic II preferred mixes (`dmixmod` 1 or 3), an LFE mix level, levels that change mid-stream, `-af` (also
-  `volume=`: now served), `-ar`. **Measured** (6 variants: AC-3 5.1 at 192k and 640k, E-AC-3 5.1,
+  Pro Logic II preferred mixes (`dmixmod` 1 or 3), an LFE mix level, levels that change mid-stream, and
+  `-af` filters outside the supported `volume=` form. **Measured** (6 variants: AC-3 5.1 at 192k and 640k, E-AC-3 5.1,
   `-ss 3.5`, a loud source whose mix passes full scale, other mix levels; `-af volume=2` falls back as intended):
   playlist, `init.mp4` (except `udta`) and packet structure identical; against the reference built without SIMD
   (`-cpuflags 0`) the audio is byte for byte identical in all six; against the reference's SIMD build decoded SNR is
@@ -180,7 +180,7 @@ name 8.1.3-1 were measured with it.
   `audio_frame_queue.c` dates them (one frame of delay, every packet 1024 samples before its frame). A six-channel request
   is encoded as 5.1 with back channels and channel configuration 6, as the reference does (its format negotiation picks the
   encoder's first six-channel layout; the side channels are taken as they are). The `mp4a` entry carries the encoder's
-  AudioSpecificConfig, the `esds` and `btrt` the bit rate. **Falls back:** `-ar`, `-ac` 3, 4, 5, 7 or 8, no `-ac` or no
+  AudioSpecificConfig, the `esds` and `btrt` the bit rate. **Falls back:** `-ac` 3, 4, 5, 7 or 8, no `-ac` or no
   `-ab`, `-q:a`, another profile, `-aac_coder` or any other encoder option, `libfdk_aac`, and everything the AC-3
   transcode refuses. **Measured:** the encoder alone on 20 generated variants (mono, stereo,
   5.1 side with PCE and back, 7.1, 24/32/44.1/48 kHz, silence, a partial last frame, clipping input, past frame 257, a rate
@@ -191,6 +191,15 @@ name 8.1.3-1 were measured with it.
   `udta`) too. Against the reference's SIMD build the decoded SNR is 69.0 dB (stereo) and 48.6 dB (5.1), equal to the
   reference's own SIMD-versus-scalar gap, with playlist, `init.mp4`, the video and every audio packet's time and duration
   identical. Goldens `corpus/golden/fixtures-hls-aacenc/`, tests in `crates/sme-cli/tests/aac_transcode.rs`.
+- **Audio sample-rate conversion in fMP4 HLS (AUD-09).** The native AAC, AC-3 and E-AC-3 transcodes accept one
+  output `-ar` for the mapped audio stream. AC-3 and E-AC-3 take 32, 44.1 or 48 kHz. AAC accepts its standard rates
+  from 7.35 to 96 kHz. Without `-ar`, filter format negotiation chooses the closest encoder rate. The scalar
+  libswresample port preserves the Kaiser filter's mirrored boundaries, exact rational phases and delay-adjusted
+  timestamps. It accepts rates from 7,350 to 192,000 Hz when the reduced output numerator is at most 1024.
+  A rate change is applied after the input seek trim and gain and before 5.1-to-stereo mixing. Audio-only HLS
+  from native FLAC and video-copy HLS from Matroska FLAC can downsample 88.2 and 96 kHz input. The existing
+  video-copy FLAC-to-AC-3 muxing limit keeps that output at 48 kHz. A copied audio stream, a rate outside the
+  supported filter or encoder, and unsupported command shapes fall back.
 - **DTS in Matroska as a transcode source.** Jellyfin's HLS `-codec:a:0 ac3|aac -ac 1|2|6 -ab <b>` (and `-af volume=<n>`,
   `-ss`, any audio track) is served from DTS core audio in Matroska (`A_DTS`): `crates/sme-audio/src/dca/` is a port of
   FFmpeg's `dca` core decoder (C only, float output, 32-band QMF and LFE interpolation). The 5.1 to stereo mix uses
@@ -745,8 +754,7 @@ name only, never a value, path or URL: `parse: unknown option -foo`, `parse: mis
 `parse: stream specifier on -hls_time`, `parse: unknown program`. An unsupported option or value is named the same way,
 by the option only (`unsupported_option: -vf`, `unsupported_value: -hls_segment_type`). The options Stratos's background jobs send
 (`-progress`, `-protocol_whitelist`, `-ar`, `-t`, `-quality`, `-vf`, `-output_ts_offset`, `-frames`) are in the option
-table, so those commands parse and fall back with a family reason (`unsupported_input`, `unsupported_option`). A mid-run
-hand-over in `hls-direct` keeps its own fallback line with reason `mid-run hand-over`.
+table. Unsupported uses fall back with a family reason (`unsupported_input`, `unsupported_option`). A mid-run hand-over in `hls-direct` keeps its own fallback line with reason `mid-run hand-over`.
 
 When `sme` starts serving a run and it ends with an error without falling back (`CLI-06`, decision E-17), it writes
 `mode: failed` (never `mode: served`) with one of these fixed reason codes (no paths, values or URLs):
@@ -1256,11 +1264,11 @@ errors).
 - **FLAC decoding and HLS audio source (AUD-08a).** The scalar FLAC decoder reconstructs signed PCM from fixed,
   LPC, constant and verbatim subframes, Rice partitions, wasted bits, and stereo decorrelation. It checks both frame
   checksums. Jellyfin’s fMP4 HLS transcode to AC-3 or AAC serves supported FLAC packets in MP4 and Matroska with video
-  copy, and native FLAC on the unmapped `-vn -acodec ac3|aac` line. The transcode serves 16- and 24-bit input at the
-  source sample rate and supported encoder layouts. The video-copy AC-3 path serves 48 kHz FLAC. With 2-second
-  video keyframes, the FLAC comparison covers HLS targets of 1, 3 and 6 seconds, including `-ss 6`. Encoder output
-  and copied video are interleaved by decode time across FLAC blocks. Native FLAC seeks, rate conversion and
-  unsupported downmixes use the configured FFmpeg. The generated cases compare scalar PCM and HLS.
+  copy, and native FLAC on the unmapped `-vn -acodec ac3|aac` line. The transcode accepts 16- and 24-bit input in
+  supported layouts. It can preserve the input rate or convert it to an encoder rate. The video-copy AC-3 path
+  produces 48 kHz output from FLAC. With 2-second video keyframes, the FLAC comparison covers HLS targets of 1, 3 and 6 seconds, including `-ss 6`. Encoder output
+  and copied video are interleaved by decode time across FLAC blocks. Native FLAC seeks and unsupported
+  downmixes use the configured FFmpeg. The generated cases compare scalar PCM and HLS.
 - **FLAC files in the probe.** `.flac` input (and loopback HTTP input starting `fLaC`): `STREAMINFO` with a sample count,
   16 or 24 bits (`s16`, `s32` with `bits_per_raw_sample`), 1 to 8 channels (the layout from a valid
   `WAVEFORMATEXTENSIBLE_CHANNEL_MASK`, which then leaves the tags, else the default for the count), one `VORBIS_COMMENT` block

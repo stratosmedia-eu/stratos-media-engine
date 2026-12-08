@@ -10,6 +10,7 @@
 use crate::args::{CommandLine, Input, MapSource, Opt, OptValue, Output, ParseError, Program, parse_with_program};
 use crate::input::{Location, locate, output_path, progress_target, whitelist};
 use crate::stream_spec::{StreamSpec, StreamType};
+use sme_media::remux::ac3_transcode::OutputCodec;
 use sme_media::subtitles::charset::Charset;
 use std::fmt;
 
@@ -434,12 +435,26 @@ struct Copies {
     /// `-ac` and `-ab` were given.
     channels: bool,
     bit_rate: bool,
+    /// A single `-ar` for the mapped audio stream.
+    sample_rate: Option<u32>,
     /// `-af volume=<n>`: Jellyfin's downmix boost.
     volume: bool,
     /// `-codec:v:0 libx264` (VID-02b, GPL build only).
     video_x264: bool,
     /// One of libx264's options or `-vf` was given (checked by `video_encode::X264Request`).
     x264_options: bool,
+}
+
+/// Reads the decimal rate for the single mapped HLS audio output.
+pub(crate) fn hls_audio_rate(opt: &Opt) -> Option<u32> {
+    if !matches!(
+        opt.spec,
+        None | Some(StreamSpec::Type(StreamType::Audio) | StreamSpec::TypeIndex(StreamType::Audio, 0))
+    ) {
+        return None;
+    }
+    let rate = text(opt);
+    is_digits(rate).then(|| rate.parse().ok()).flatten()
 }
 
 fn remux_output_option(opt: &Opt, copies: &mut Copies) -> Check {
@@ -476,6 +491,12 @@ fn remux_output_option(opt: &Opt, copies: &mut Copies) -> Check {
         ("af", OptValue::Filter(filter)) if opt.spec.is_none() => {
             expect(opt, volume_gain(filter).is_some() && !copies.volume)?;
             copies.volume = true;
+            Ok(())
+        }
+        ("ar", _) => {
+            let rate = hls_audio_rate(opt).ok_or_else(|| bad_value(opt))?;
+            expect(opt, copies.sample_rate.is_none())?;
+            copies.sample_rate = Some(rate);
             Ok(())
         }
         ("ab", _) if opt.spec.is_none() => {
@@ -725,12 +746,25 @@ fn decide_remux(command: &CommandLine) -> Route {
                 }));
             }
         }
-        // `-ac` and `-ab` belong to the audio transcode alone, which needs both.
+        // An audio transcode needs `-ac` and `-ab` and can request an encoder rate with `-ar`.
         if copies.audio_ac3 {
+            let codec = if copies.audio_aac {
+                OutputCodec::Aac
+            } else {
+                OutputCodec::Ac3
+            };
+            if let Some(rate) = copies.sample_rate
+                && !codec.rates().contains(&rate)
+            {
+                return Err(FallbackReason::UnsupportedValue {
+                    option: "ar".into(),
+                    value: rate.to_string(),
+                });
+            }
             if copies.audio || copies.audio_copy_unspecified || !copies.channels || !copies.bit_rate {
                 return Err(FallbackReason::NotAllCopy);
             }
-        } else if copies.channels || copies.bit_rate || copies.volume {
+        } else if copies.channels || copies.bit_rate || copies.sample_rate.is_some() || copies.volume {
             return Err(FallbackReason::NotAllCopy);
         }
         if copies.profile && !copies.audio_aac {
@@ -1512,7 +1546,10 @@ mod tests {
             "-codec:a:0 ac3 -ac 6 -ab 640001x",                             // not a number
             "-codec:a:0 ac3 -ac 6 -ab 31999",                               // below the encoder's range
             "-codec:a:0 ac3 -ac 6 -ab 640001",                              // above AC-3's 640 kb/s
-            "-codec:a:0 ac3 -ac 6 -ab 640000 -ar 48000",                    // a resample
+            "-codec:a:0 ac3 -ac 6 -ab 640000 -ar 11025",                    // AC-3 does not take this rate
+            "-codec:a:0 ac3 -ac 2 -ab 128000 -ar 44100 -ar 48000",          // two rates
+            "-codec:a:0 ac3 -ac 2 -ab 128000 -ar:a:1 44100",                // another output track
+            "-codec:a:0 copy -ar 44100",                                    // a copy is not resampled
             "-codec:a:0 ac3 -ac 6 -ab 640000 -af volume=2dB",               // a filter with a unit
             "-codec:a:0 ac3 -ac 6 -ab 640000 -af volume=1+1",               // an expression
             "-codec:a:0 ac3 -ac 6 -ab 640000 -af volume=0",                 // silence
@@ -1538,6 +1575,8 @@ mod tests {
             "-codec:a:0 aac -ac 2 -ab 256000",
             "-codec:a:0 aac -ac 6 -ab 640000",
             "-codec:a:0 aac -profile:a aac_low -ac 2 -ab 256000",
+            "-codec:a:0 aac -ac 2 -ab 256000 -ar:a:0 44100",
+            "-codec:a:0 ac3 -ac 2 -ab 128000 -ar 48000",
             "-codec:a:0 aac -ac 2 -ab 256000 -af volume=2",
         ] {
             let line = REMUX.replace("-codec:a:0 copy", audio);
@@ -1552,7 +1591,7 @@ mod tests {
             "-codec:a:0 aac -ac 2",                               // no bit rate
             "-codec:a:0 aac -ab 256000",                          // no channel count
             "-codec:a:0 aac -ac 8 -ab 640000",                    // 7.1 is not served
-            "-codec:a:0 aac -ac 2 -ab 256000 -ar 44100",          // a resample
+            "-codec:a:0 aac -ac 2 -ab 256000 -ar 12345",          // AAC does not take this rate
             "-codec:a:0 aac -profile:a aac_he -ac 2 -ab 64000",   // HE-AAC
             "-codec:a:0 ac3 -profile:a aac_low -ac 2 -ab 192000", // a profile AC-3 does not have
             "-codec:a:0 copy -profile:a aac_low",                 // a copy has no profile

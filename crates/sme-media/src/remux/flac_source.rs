@@ -3,7 +3,6 @@
 
 //! Frame-exact, sample-clock packets from a native FLAC file for audio-only transcoding.
 
-use super::mkv_audio::flac_entry;
 use super::session::{ByteRange, Packet, PacketSource};
 use crate::flac_probe::read_head;
 use crate::fmp4::init::{Handler, TrackInit};
@@ -27,7 +26,8 @@ pub struct FlacPacketSource {
 }
 
 impl FlacPacketSource {
-    /// Open native FLAC at the first audio frame. Returns the initial track and the STREAMINFO bytes for its decoder.
+    /// Open native FLAC at the first audio frame. Returns the source track clock and the STREAMINFO for decoding.
+    /// The caller sets the encoder's sample entry before muxing.
     pub fn open(mut source: Box<dyn ByteSource>) -> Result<(Self, TrackInit, Vec<u8>)> {
         let (metadata, prefix) = read_head(source.as_mut())?;
         let info = metadata.streaminfo;
@@ -41,7 +41,6 @@ impl FlacPacketSource {
             bits_per_sample: info.bits_per_sample,
             max_block_size: info.max_block_size,
         };
-        let channels = u32::from(format.channels);
         let track = TrackInit {
             track_id: 1,
             handler: Handler::Audio,
@@ -51,7 +50,7 @@ impl FlacPacketSource {
             width: 0,
             height: 0,
             width_fraction: 0,
-            sample_entry: flac_entry(&prefix, channels, format.sample_rate)?,
+            sample_entry: Vec::new(),
             edits: Vec::new(),
         };
         let codec_private = prefix.get(8..42).ok_or(UNSUPPORTED)?.to_vec();
