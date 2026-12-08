@@ -13,9 +13,10 @@ use paths::fixtures;
 use sme_media::mp4::boxes::walk;
 use sme_media::remux::builder::FragmentMode;
 use sme_media::remux::mp4_source::Mp4PacketSource;
-use sme_media::remux::run::{FileSink, MemorySink, RunError, RunTrack, run_hls};
-use sme_media::remux::session::{HlsConfig, PlaylistType};
+use sme_media::remux::run::{FileSink, MemorySink, Resume, RunError, RunTrack, run_hls, run_hls_controlled};
+use sme_media::remux::session::{HlsConfig, Packet, PacketSource, PlaylistType};
 use sme_media::source::SliceSource;
+use std::ops::ControlFlow;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -96,6 +97,58 @@ fn run_event_playlist_is_rewritten_after_each_segment_and_ends_at_the_end() {
         text.contains("#EXT-X-PLAYLIST-TYPE:EVENT") && text.ends_with("#EXT-X-ENDLIST\n"),
         "{text}"
     );
+}
+
+#[test]
+fn a_quit_before_the_next_video_packet_finalizes_the_same_output_as_eof() {
+    struct Prefix(Vec<Packet>);
+    impl PacketSource for Prefix {
+        fn next_packet(&mut self) -> sme_media::malformed::Result<Option<Packet>> {
+            Ok(self.0.pop())
+        }
+    }
+
+    let data = std::fs::read(fixtures().join("mp4_bframes.mp4")).expect("fixture");
+    let mut packets = Mp4PacketSource::open(&mut SliceSource::new(&data), &[]).expect("valid");
+    let tracks = RunTrack::from_setups(packets.track_setups());
+    let video = tracks
+        .iter()
+        .find(|track| track.init.handler == sme_media::fmp4::init::Handler::Video)
+        .expect("video")
+        .stream;
+    let cfg = config(0, PlaylistType::Event);
+    let mut stopped = MemorySink::default();
+    let mut resume = Resume::default();
+    let mut accepted = Vec::new();
+    let outcome = run_hls_controlled(
+        &mut SliceSource::new(&data),
+        &mut packets,
+        &tracks,
+        &cfg,
+        &mut stopped,
+        &mut |count, packet, _| {
+            if packet.stream == video && count == 2 {
+                return Ok(ControlFlow::Break(()));
+            }
+            accepted.push(packet);
+            Ok(ControlFlow::Continue(()))
+        },
+        &mut resume,
+    )
+    .expect("stopped run");
+    assert_eq!(outcome.video_packets, 1);
+    assert!(outcome.playlist.ends_with("#EXT-X-ENDLIST\n"));
+    let mut eof = MemorySink::default();
+    accepted.reverse();
+    run_hls(
+        &mut SliceSource::new(&data),
+        &mut Prefix(accepted),
+        &tracks,
+        &cfg,
+        &mut eof,
+    )
+    .expect("prefix run");
+    assert_eq!(stopped, eof);
 }
 
 #[test]

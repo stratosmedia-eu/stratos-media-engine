@@ -1,0 +1,4 @@
+ffconcat version 1.0
+file 'part '\''one'\''.m2ts'
+duration 49.075
+file part\ two.m2ts

@@ -283,6 +283,8 @@ fn probe_option(opt: &Opt) -> Check {
     match opt.name.as_str() {
         "v" | "loglevel" => expect(opt, LOG_LEVELS.contains(&t)),
         "threads" => expect(opt, is_digits(t)),
+        "f" => expect(opt, t == "concat"),
+        "safe" => expect(opt, matches!(t, "0" | "1")),
         "analyzeduration" | "probesize" => expect(opt, crate::probe_mode::budget_count(t).is_some()),
         "print_format" | "of" => expect(opt, matches!(t, "json" | "default")),
         "protocol_whitelist" => expect(opt, is_whitelist(t)),
@@ -359,8 +361,15 @@ fn decide_probe(command: &CommandLine) -> Route {
         };
         once(&command.global, "protocol_whitelist")?;
         let protocols = whitelist(&command.global);
-        input_supported(&input.url, PROBE_EXTENSIONS, protocols)
-            .or_else(|reason| input_supported(&input.url, &["avi", "flv"], protocols).map_err(|_| reason))?;
+        let concat = crate::concat_input::options(&command.global)
+            .map_err(|_| FallbackReason::UnsupportedOption("f/safe".to_owned()))?;
+        if concat.is_some() {
+            crate::concat_input::script_location(&input.url, protocols)
+                .ok_or_else(|| FallbackReason::UnsupportedInput(input.url.clone()))?;
+        } else {
+            input_supported(&input.url, PROBE_EXTENSIONS, protocols)
+                .or_else(|reason| input_supported(&input.url, &["avi", "flv"], protocols).map_err(|_| reason))?;
+        }
         let writer = command
             .global
             .iter()
@@ -613,12 +622,10 @@ fn decide_remux(command: &CommandLine) -> Route {
                 return Err(unsupported(opt));
             }
             match opt.name.as_str() {
-                // Global options that change neither the output files nor the exit code, only what FFmpeg prints on
-                // stderr (`sme` prints nothing when it serves; see RELEASE.md).
-                "nostdin" | "y" | "n" | "hide_banner" | "nostats" => {}
+                "stdin" | "nostdin" | "y" | "n" | "hide_banner" | "nostats" => {}
                 "v" | "loglevel" => expect(opt, LOG_LEVELS.contains(&text(opt)))?,
-                // FFmpeg's progress report, written by the engine at the end of a run.
                 "progress" => expect(opt, progress_target(text(opt)).is_some())?,
+                "stats_period" => expect(opt, crate::remux_mode::stats_period(text(opt)).is_some())?,
                 _ => return Err(unsupported(opt)),
             }
         }
@@ -626,13 +633,22 @@ fn decide_remux(command: &CommandLine) -> Route {
             return Err(FallbackReason::WrongFileCount);
         };
         once(&input.options, "protocol_whitelist")?;
-        input_supported(&input.url, REMUX_EXTENSIONS, whitelist(&input.options))?;
+        let protocols = whitelist(&input.options);
+        let concat = crate::concat_input::options(&input.options)
+            .map_err(|_| FallbackReason::UnsupportedOption("f/safe".to_owned()))?;
+        if concat.is_some() {
+            crate::concat_input::script_location(&input.url, protocols)
+                .ok_or_else(|| FallbackReason::UnsupportedInput(input.url.clone()))?;
+        } else {
+            input_supported(&input.url, REMUX_EXTENSIONS, protocols)?;
+        }
         for opt in &input.options {
             if opt.spec.is_some() {
                 return Err(unsupported(opt));
             }
             match opt.name.as_str() {
                 "ss" => expect(opt, is_seconds(text(opt)))?,
+                "f" | "safe" if concat.is_some() => (),
                 "protocol_whitelist" => expect(opt, is_whitelist(text(opt)))?,
                 // How deeply FFmpeg probes the input: for a file with an index (MP4, Matroska) the streams are the same.
                 "analyzeduration" | "probesize" => expect(opt, is_size(text(opt)))?,
@@ -643,6 +659,16 @@ fn decide_remux(command: &CommandLine) -> Route {
         }
         let progressive = extension(&output.url).as_deref() == Some("mp4") && output_path(&output.url).is_some();
         if progressive {
+            if concat.is_some() {
+                return Err(FallbackReason::UnsupportedOutput(output.url.clone()));
+            }
+            if let Some(opt) = command
+                .global
+                .iter()
+                .find(|opt| matches!(opt.name.as_str(), "stdin" | "stats_period"))
+            {
+                return Err(unsupported(opt));
+            }
             let mut copies = Copies::default();
             for opt in &output.options {
                 progressive_output_option(opt, &mut copies)?;

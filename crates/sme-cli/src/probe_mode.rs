@@ -14,7 +14,7 @@
 //! FFmpeg's exact answer or error.
 
 use crate::args::{CommandLine, Opt, OptValue};
-use crate::input::{Input, locate, whitelist};
+use crate::input::{Input, Location, locate, whitelist};
 use crate::probe_json::{InputFile, Sections, missing_fields, write_default, write_json};
 use sme_media::analysis::limits::{ANALYZE_US, Budget, MIN_PROBESIZE, PROBESIZE};
 use sme_media::codec::CodecId;
@@ -137,23 +137,39 @@ pub fn answer(command: &CommandLine) -> ProbeAnswer {
         Ok(budget) => budget,
         Err(reason) => return ProbeAnswer::Fallback(reason.to_owned()),
     };
-    let Some(location) = locate(&input.url, whitelist(&command.global)) else {
-        return ProbeAnswer::Fallback("an input the probe does not read itself".to_owned());
+    let concat = match crate::concat_input::options(&command.global) {
+        Ok(options) => options,
+        Err(reason) => return ProbeAnswer::Fallback(reason.to_owned()),
     };
-    let mut file = match Input::open(&location) {
-        Ok(file) => file,
-        Err(err) => return ProbeAnswer::Fallback(format!("cannot open the input: {}", err.kind())),
-    };
-    let size = match file.seek(SeekFrom::End(0)) {
-        Ok(size) => size,
-        Err(err) => return ProbeAnswer::Fallback(format!("cannot read the input's size: {}", err.kind())),
-    };
-    if let Err(err) = file.seek(SeekFrom::Start(0)) {
-        return ProbeAnswer::Fallback(format!("cannot rewind the input: {}", err.kind()));
-    }
-    let result = match sme_media::probe::probe_reader_with_budget(file, budget) {
-        Ok(result) => result,
-        Err(err) => return ProbeAnswer::Fallback(err.to_string()),
+    let protocols = whitelist(&command.global);
+    let (result, size) = if let Some(options) = concat {
+        let Some(Location::File(path)) = crate::concat_input::script_location(&input.url, protocols) else {
+            return ProbeAnswer::Fallback("a concat script the native probe does not open".to_owned());
+        };
+        match crate::concat_input::probe(&path, options, budget) {
+            Ok(opened) => opened,
+            Err(reason) => return ProbeAnswer::Fallback(reason),
+        }
+    } else {
+        let Some(location) = locate(&input.url, protocols) else {
+            return ProbeAnswer::Fallback("an input the probe does not read itself".to_owned());
+        };
+        let mut file = match Input::open(&location) {
+            Ok(file) => file,
+            Err(err) => return ProbeAnswer::Fallback(format!("cannot open the input: {}", err.kind())),
+        };
+        let size = match file.seek(SeekFrom::End(0)) {
+            Ok(size) => size,
+            Err(err) => return ProbeAnswer::Fallback(format!("cannot read the input's size: {}", err.kind())),
+        };
+        if let Err(err) = file.seek(SeekFrom::Start(0)) {
+            return ProbeAnswer::Fallback(format!("cannot rewind the input: {}", err.kind()));
+        }
+        let result = match sme_media::probe::probe_reader_with_budget(file, budget) {
+            Ok(result) => result,
+            Err(err) => return ProbeAnswer::Fallback(err.to_string()),
+        };
+        (result, size)
     };
     let mpeg_ts = matches!(result.format.container, Container::MpegTs { .. });
     let mpeg_ps = result.format.container == Container::MpegPs;

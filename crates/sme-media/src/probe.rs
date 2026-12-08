@@ -103,6 +103,8 @@ pub enum Container {
     },
     /// MPEG program stream (TS-06).
     MpegPs,
+    /// A concat demuxer script explicitly opened by the command.
+    Concat,
     /// MPEG audio layer 3 with optional ID3 tags.
     Mp3,
     /// Native FLAC with Vorbis comments.
@@ -204,6 +206,7 @@ impl Container {
             Self::Mp4 => "QuickTime / MOV",
             Self::Matroska => "Matroska / WebM",
             Self::MpegPs => "MPEG-PS (MPEG-2 Program Stream)",
+            Self::Concat => "Virtual concatenation script",
             Self::MpegTs { .. } => "MPEG-TS (MPEG-2 Transport Stream)",
             Self::Mp3 => "MP2/3 (MPEG audio layer 2/3)",
             Self::Flac => "raw FLAC",
@@ -288,6 +291,7 @@ impl Container {
             Self::Mp4 => "mov,mp4,m4a,3gp,3g2,mj2",
             Self::Matroska => "matroska,webm",
             Self::MpegPs => "mpeg",
+            Self::Concat => "concat",
             Self::MpegTs { .. } => "mpegts",
             Self::Mp3 => "mp3",
             Self::Flac => "flac",
@@ -879,6 +883,7 @@ pub fn probe_with_budget(source: &mut dyn ByteSource, budget: crate::analysis::l
         Container::Matroska => crate::matroska::probe::probe(source),
         Container::MpegTs { .. } => crate::ts_probe::probe(source, budget),
         Container::MpegPs => crate::ps_probe::probe(source, budget),
+        Container::Concat => Err(Error::Unsupported("concat requires an explicitly named script")),
         Container::Mp3 => crate::mp3::probe(source),
         Container::Flac => crate::flac_probe::probe(source),
         Container::Flv => crate::flv_probe::probe(source, budget),

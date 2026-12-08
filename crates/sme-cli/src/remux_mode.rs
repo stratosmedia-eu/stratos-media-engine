@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Copyright (c) Stratos Contributors. See LICENSE in the project root.
+// Copyright (c) 2012 Nicolas George
+// Derived from: ffmpeg/libavformat/concatdec.c @ 1041abdc962f
 
 //! The direct-stream family run by the engine (CLI-04): a command that routed to
 //! [`crate::route::Family::DirectStreamHls`] is mapped onto an [`HlsConfig`] and run by `sme_media`'s HLS run loop,
@@ -26,6 +28,7 @@
 use crate::args::{CommandLine, MapSource, Opt, OptValue};
 pub use crate::input::ProgressTarget;
 use crate::input::{Input, Location, has_protocol, locate, output_path, progress_target, whitelist};
+use crate::job_control::{Keyboard, Progress, piped_stdin};
 use crate::stream_spec::{StreamSpec, StreamType};
 use sme_media::analysis::limits::Budget;
 use sme_media::fmp4::init::{
@@ -40,14 +43,16 @@ use sme_media::remux::mkv_remux::{
     copy_encoder_name, open_remux_owned as open_matroska, open_remux_with_content_encodings,
 };
 use sme_media::remux::mp4_source::Mp4PacketSource;
-use sme_media::remux::run::{FileSink, Resume, RunTrack, run_hls_resumable};
+use sme_media::remux::run::{FileSink, Resume, RunTrack, run_hls_controlled};
 use sme_media::remux::session::{HlsConfig, Packet, PacketSource, PlaylistType};
-use sme_media::remux::ts_run::{TsTrack, run_hls_ts};
+use sme_media::remux::ts_run::{TsTrack, run_hls_ts_controlled};
 use sme_media::remux::ts_source::{TsPacketSource, seek_bias_us};
 use sme_media::source::{ByteSource, ReaderSource};
 use sme_media::ts_mux::TsCodec;
 use sme_media::video_signal::colour_numbers;
 use std::io::Write;
+use std::ops::ControlFlow;
+use std::time::Duration;
 
 /// The audio re-encoding of Jellyfin's HLS line, `-codec:a:0 ac3|aac -ac <channels> -ab <bit_rate>`.
 pub use sme_media::remux::ac3_transcode::Ac3Params as Ac3Encode;
@@ -83,6 +88,7 @@ pub struct RemuxPlan {
     pub input: Location,
     /// The requested input analysis limits, checked when the TS mux path uses them.
     analysis_budget: Result<Budget, &'static str>,
+    concat: Option<crate::concat_input::Options>,
     /// The playlist path (the command's output).
     pub playlist: String,
     /// The input `-ss` in microseconds (`None`: no seek).
@@ -91,6 +97,9 @@ pub struct RemuxPlan {
     pub drop_metadata: bool,
     /// Where `-progress` goes, if the command asked for it.
     pub progress: Option<ProgressTarget>,
+    stats_period: Duration,
+    stdin: bool,
+    info: bool,
     /// Which audio stream `-map 0:a:<n>` names.
     pub audio_index: usize,
     /// `-map 0:<i> -map 0:<j>`: the absolute stream indexes (video, audio), when the command names streams that way; they
@@ -208,10 +217,18 @@ pub fn plan(command: &CommandLine) -> Result<RemuxPlan, &'static str> {
     let ([input], [output]) = (command.inputs.as_slice(), command.outputs.as_slice()) else {
         return Err("not one input and one output");
     };
-    let location = locate(&input.url, whitelist(&input.options)).ok_or("an input the engine does not read")?;
+    let concat = crate::concat_input::options(&input.options)?;
+    let protocols = whitelist(&input.options);
+    let location = if concat.is_some() {
+        crate::concat_input::script_location(&input.url, protocols)
+    } else {
+        locate(&input.url, protocols)
+    }
+    .ok_or("an input the engine does not read")?;
     // A file is chosen by its extension; an HTTP resource has none, so its container is read from the bytes when the
     // run opens it (anything but MP4/MOV is then `NotRun`).
-    if let Location::File(path) = &location
+    if concat.is_none()
+        && let Location::File(path) = &location
         && !extension(path).is_some_and(|e| ENGINE_INPUTS.contains(&e.as_str()))
     {
         return Err("input container not remuxed by the engine yet");
@@ -220,7 +237,7 @@ pub fn plan(command: &CommandLine) -> Result<RemuxPlan, &'static str> {
     if input.options.iter().any(|o| {
         !matches!(
             o.name.as_str(),
-            "analyzeduration" | "probesize" | "fflags" | "protocol_whitelist" | "ss"
+            "analyzeduration" | "probesize" | "fflags" | "protocol_whitelist" | "ss" | "f" | "safe"
         )
     }) {
         return Err("an input option the engine does not run");
@@ -248,6 +265,23 @@ pub fn plan(command: &CommandLine) -> Result<RemuxPlan, &'static str> {
                 .ok_or("a -progress target the engine does not write")
         })
         .transpose()?;
+    let stats_period = command
+        .global
+        .iter()
+        .filter(|opt| opt.name == "stats_period")
+        .try_fold(STATS_PERIOD, |_, opt| {
+            text(opt).and_then(stats_period).ok_or("an invalid -stats_period")
+        })?;
+    let stdin = command
+        .global
+        .iter()
+        .rfind(|opt| matches!(opt.name.as_str(), "stdin" | "nostdin"))
+        .is_none_or(|opt| opt.name == "stdin");
+    let info = command
+        .global
+        .iter()
+        .rfind(|opt| matches!(opt.name.as_str(), "v" | "loglevel"))
+        .is_none_or(|opt| text(opt) == Some("info"));
     let mut maps = Vec::new();
     let mut audio_index = 0usize;
     let mut absolute: Vec<usize> = Vec::new();
@@ -589,9 +623,29 @@ pub fn plan(command: &CommandLine) -> Result<RemuxPlan, &'static str> {
     if config.init_name.is_empty() || config.init_name.contains(['/', '\\']) {
         return Err("an init file name with a folder");
     }
+    let analysis_budget = crate::probe_mode::budget(&input.options);
+    if concat.is_some() && !analysis_budget.is_ok_and(crate::concat_input::supported_budget) {
+        return Err("concat remux requires the default analysis budgets or larger");
+    }
+    if concat.is_some() && progress.is_some() {
+        return Err("concat remux uses the copy line without a separate progress output");
+    }
+    if concat.is_some()
+        && (ts.is_none()
+            || start_us.is_some()
+            || !copyts
+            || audio_only
+            || aac_filter
+            || tag_hvc1
+            || audio_ac3.is_some()
+            || video_x264.is_some())
+    {
+        return Err("concat remux requires separately validated TS copy inputs without a seek");
+    }
     Ok(RemuxPlan {
         input: location,
-        analysis_budget: crate::probe_mode::budget(&input.options),
+        concat,
+        analysis_budget,
         audio_index,
         absolute_maps,
         tag_hvc1,
@@ -603,6 +657,9 @@ pub fn plan(command: &CommandLine) -> Result<RemuxPlan, &'static str> {
         drop_metadata,
         start_us,
         progress,
+        stats_period,
+        stdin,
+        info,
         playlist: output_path(&output.url).ok_or("an output the engine does not write")?,
         config,
         ts,
@@ -622,7 +679,12 @@ pub enum RemuxOutcome {
 }
 
 /// Period for periodic `progress=continue` updates (0.5 s, matching FFmpeg's `-stats_period`).
-pub const STATS_PERIOD: std::time::Duration = std::time::Duration::from_millis(500);
+pub const STATS_PERIOD: Duration = Duration::from_millis(500);
+
+pub(crate) fn stats_period(text: &str) -> Option<Duration> {
+    let micros = u64::try_from(ss_micros(text)?).ok()?;
+    (micros > 0).then(|| Duration::from_micros(micros))
+}
 
 /// A clock that measures elapsed time for periodic progress updates.
 pub trait Clock {
@@ -686,10 +748,6 @@ fn write_progress_block(target: &ProgressTarget, text: &str) -> std::io::Result<
 
 fn write_progress(target: &ProgressTarget, video_packets: u64) -> std::io::Result<()> {
     write_progress_block(target, &progress_text(video_packets))
-}
-
-fn write_progress_continue(target: &ProgressTarget, video_packets: u64) -> std::io::Result<()> {
-    write_progress_block(target, &progress_continue_text(video_packets))
 }
 
 /// Runs a plan using the default system clock: probes the input, maps streams, and runs.
@@ -1598,8 +1656,130 @@ fn transcode_video(
     Err(RemuxOutcome::NotRun("a video transcode needs the GPL build".to_owned()))
 }
 
+/// The demuxed samples are validated and retained before the run can write any outputs. Read entries in script
+/// order so a failure in one file prevents opening the remaining files.
+fn prepare_concat(plan: &RemuxPlan, options: crate::concat_input::Options) -> Result<Prepared, RemuxOutcome> {
+    const MAX_PAYLOAD_BYTES: usize = 128 * 1024 * 1024;
+    const MAX_PACKETS: usize = 262_144;
+    let refuse = || RemuxOutcome::NotRun("concat inputs have incompatible stream descriptions or times".to_owned());
+    let Location::File(script) = &plan.input else {
+        return Err(refuse());
+    };
+    let (_, entries) = crate::concat_input::read_script(script, options).map_err(RemuxOutcome::NotRun)?;
+    let mut first: Option<Prepared> = None;
+    let mut samples = Vec::new();
+    let mut packets = Vec::new();
+    let mut last_end = [None; 2];
+    let mut cursor_us = 0i64;
+    for entry in entries {
+        crate::concat_input::require_regular_file(&entry.path).map_err(RemuxOutcome::NotRun)?;
+        let location = Location::File(entry.path);
+        let selection = Selection {
+            input: &location,
+            offset: InputOffset::None,
+            ..plan.selection()
+        };
+        let mut current = prepare_with_frame_prefixes(selection, false, Ok(Budget::default()))?;
+        if !crate::concat_input::supported_transport(&current.probe) || current.tracks.len() != 2 {
+            return Err(refuse());
+        }
+        if let Some(first) = &first
+            && !first
+                .tracks
+                .iter()
+                .zip(&current.tracks)
+                .all(|(a, b)| a.stream == b.stream && a.init == b.init && a.time_base == b.time_base)
+        {
+            return Err(refuse());
+        }
+        let duration = entry
+            .duration_us
+            .or_else(|| {
+                current
+                    .probe
+                    .format
+                    .duration
+                    .and_then(|time| time.in_units(1_000_000))
+                    .and_then(|us| i64::try_from(us).ok())
+            })
+            .ok_or_else(refuse)?;
+        let origin = current
+            .probe
+            .format
+            .start_time
+            .and_then(|time| time.in_units(1_000_000))
+            .and_then(|us| i64::try_from(us).ok())
+            .ok_or_else(refuse)?;
+        // `concat_read_packet`: the file starts at the preceding declared durations, less its own in-point.
+        let delta = cursor_us.checked_sub(origin).ok_or_else(refuse)?;
+        cursor_us = cursor_us.checked_add(duration).ok_or_else(refuse)?;
+        let mut source = current.sample_bytes.take().ok_or_else(refuse)?;
+        while let Some(mut packet) = current
+            .packets
+            .next_packet()
+            .map_err(|error| RemuxOutcome::NotRun(error.to_string()))?
+        {
+            let (index, track) = current
+                .tracks
+                .iter()
+                .enumerate()
+                .find(|(_, track)| track.stream == packet.stream)
+                .ok_or_else(refuse)?;
+            let shift = ticks_nearest(delta, track.init.timescale).ok_or_else(refuse)?;
+            packet.dts = packet.dts.checked_add(shift).ok_or_else(refuse)?;
+            packet.pts = Some(packet.pts.and_then(|pts| pts.checked_add(shift)).ok_or_else(refuse)?);
+            let end_time = last_end.get_mut(index).ok_or_else(refuse)?;
+            if end_time.is_some_and(|end| packet.dts < end) {
+                return Err(refuse());
+            }
+            *end_time = Some(packet.dts.checked_add(i64::from(packet.duration)).ok_or_else(refuse)?);
+            let offset = samples.len();
+            let end = offset
+                .checked_add(packet.data.size as usize)
+                .filter(|&end| end <= MAX_PAYLOAD_BYTES)
+                .ok_or_else(refuse)?;
+            if packets.len() >= MAX_PACKETS {
+                return Err(refuse());
+            }
+            samples.resize(end, 0);
+            source
+                .read_exact_at(packet.data.offset, samples.get_mut(offset..end).ok_or_else(refuse)?)
+                .map_err(|error| RemuxOutcome::NotRun(error.to_string()))?;
+            packet.data.offset = offset as u64;
+            packets.push(packet);
+        }
+        if first.is_none() {
+            first = Some(current);
+        }
+    }
+    let mut prepared = first.ok_or_else(refuse)?;
+    prepared.packets = Box::new(ConcatPackets(packets.into_iter()));
+    prepared.sample_bytes = Some(Box::new(
+        ReaderSource::new(std::io::Cursor::new(samples)).map_err(|_| refuse())?,
+    ));
+    prepared.probe.format.start_time = Some(sme_media::probe::TimeValue::new(0, 1_000_000));
+    Ok(prepared)
+}
+
+struct ConcatPackets(std::vec::IntoIter<Packet>);
+
+impl PacketSource for ConcatPackets {
+    fn next_packet(&mut self) -> sme_media::malformed::Result<Option<Packet>> {
+        Ok(self.0.next())
+    }
+}
+
 /// [`run_with_clock`] that keeps in `resume` what was written, for a hand-over to the fallback after a failure (S31).
 pub fn run_with_resume(plan: &RemuxPlan, clock: &dyn Clock, resume: &mut Resume) -> RemuxOutcome {
+    run_hls_job(plan, clock, resume, false)
+}
+
+/// Runs a CLI HLS job, including `q`, `p` and `u` on a redirected Linux input pipe when stdin is enabled.
+pub fn run_cli(plan: &RemuxPlan, resume: &mut Resume) -> RemuxOutcome {
+    run_hls_job(plan, &SystemClock::default(), resume, plan.stdin)
+}
+
+fn run_hls_job(plan: &RemuxPlan, clock: &dyn Clock, resume: &mut Resume, read_stdin: bool) -> RemuxOutcome {
     let not_run = |what: &str, e: &dyn std::fmt::Display| RemuxOutcome::NotRun(format!("{what}: {e}"));
     let open = || Input::open(&plan.input).and_then(ReaderSource::new);
     let Prepared {
@@ -1609,11 +1789,15 @@ pub fn run_with_resume(plan: &RemuxPlan, clock: &dyn Clock, resume: &mut Resume)
         mut tracks,
         streams,
         payloads,
-    } = match prepare_with_frame_prefixes(
-        plan.selection(),
-        plan.ts.is_none() && plan.video_x264.is_none(),
-        plan.analysis_budget,
-    ) {
+    } = match if let Some(options) = plan.concat {
+        prepare_concat(plan, options)
+    } else {
+        prepare_with_frame_prefixes(
+            plan.selection(),
+            plan.ts.is_none() && plan.video_x264.is_none(),
+            plan.analysis_budget,
+        )
+    } {
         Ok(prepared) => prepared,
         Err(outcome) => return outcome,
     };
@@ -1664,25 +1848,40 @@ pub fn run_with_resume(plan: &RemuxPlan, clock: &dyn Clock, resume: &mut Resume)
         return RemuxOutcome::Failed(format!("cannot create the progress file: {}", e.kind()));
     }
     let mut sink = FileSink::new(&plan.playlist);
-    let mut last_progress = clock.elapsed();
-    let mut listener = |video_packets: u64| {
+    let reader = if read_stdin { piped_stdin() } else { None };
+    let keyboard_enabled = reader.is_some();
+    let start = clock.elapsed();
+    let mut keyboard = Keyboard::new(reader, start, plan.stats_period);
+    let mut last_progress = start;
+    let mut progress = Progress::new(&streams, plan.copyts, !plan.audio_only);
+    let mut accepted_packet = false;
+    let mut accepted_video = 0;
+    let mut listener = |video_packets: u64, packet, time_base| {
+        if accepted_packet && keyboard_enabled && keyboard.check(clock, plan.stats_period).is_break() {
+            if plan.info {
+                eprintln!("\n\n[q] command received. Exiting.\n");
+            }
+            return Ok(ControlFlow::Break(()));
+        }
+        accepted_packet = true;
         if let Some(target) = &plan.progress {
-            let now = clock.elapsed();
-            if now.saturating_sub(last_progress) >= STATS_PERIOD {
-                if let Err(e) = write_progress_continue(target, video_packets) {
-                    return Err(sme_media::remux::run::RunError::Sink(e));
-                }
+            let now = keyboard.active_elapsed(clock.elapsed());
+            if now.saturating_sub(last_progress) >= plan.stats_period {
+                let text = progress.block(accepted_video, now.saturating_sub(start));
+                write_progress_block(target, &text).map_err(sme_media::remux::run::RunError::Sink)?;
                 last_progress = now;
             }
+            progress.observe(packet, time_base);
+            accepted_video = video_packets;
         }
-        Ok(())
+        Ok(ControlFlow::Continue(()))
     };
     if let Some(ts) = plan.ts {
         let ts_tracks = match ts_tracks(ts, &probe, &tracks) {
             Ok(ts_tracks) => ts_tracks,
             Err(outcome) => return outcome,
         };
-        let run = run_hls_ts(
+        let run = run_hls_ts_controlled(
             input.as_mut(),
             packets.as_mut(),
             ts_tracks,
@@ -1693,7 +1892,7 @@ pub fn run_with_resume(plan: &RemuxPlan, clock: &dyn Clock, resume: &mut Resume)
         );
         return finish(plan, run);
     }
-    let run = run_hls_resumable(
+    let run = run_hls_controlled(
         input.as_mut(),
         packets.as_mut(),
         &tracks,

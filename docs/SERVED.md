@@ -570,12 +570,14 @@ name 8.1.3-1 were measured with it.
   Measured (the S28 review's 21 real-shaped inputs over a local Range server): 146
   lines byte-identical to the reference over the same URL, 0 different; the 9 that fall back fall back on the local
   file too (content not proven).
-- **`-progress pipe:1` (or `pipe:2`, a path, a `file:/dir/x` URL) on the direct-stream command:** `sme`
-  writes FFmpeg's key=value block when the run has finished (`frame=<video packets>`, `fps=0.00`, `stream_0_0_q=-1.0`,
-  `bitrate=N/A`, `total_size=N/A`, `out_time_us=0`, …, `speed=   0x`, `progress=end`), byte-identical to the reference's
-  output for the same command (checked on 2-frame fixtures and a 750-frame, 5-segment file: the HLS muxer reports no
-  size or time, and a remux ends before the first 0.5 s block). There is no `progress=continue` block; a caller that
-  waits for `progress=end` sees it once the playlist and segments are written. A run that fails prints none.
+- **Progress and piped stdin on native HLS.** `-progress pipe:1`, `pipe:2`, or a local path (including a `file:` URL)
+  writes flushed key=value blocks while packets are processed. The default interval is 0.5 seconds, and a positive
+  decimal-seconds `-stats_period` overrides it. The intermediate blocks report the video count, the trailing mapped
+  decode time, and speed based on active time. The existing final `progress=end` block follows the final playlist.
+  On Linux x86-64 and AArch64, redirected stdin supports `q` to flush the accepted packets and close the playlist,
+  `p` to pause before the next packet, and `u` to resume. `-nostdin` disables reading the pipe. A pause pauses the
+  progress clock, and closing the input pipe resumes work. Input preparation and reads already in flight finish before
+  the mux checks for a command. This scope covers TS and fMP4 HLS output.
 - **Stratos's direct-stream command, MP4/MOV input (`HlsCommandFactory`):** `-hide_banner -nostdin -v error -y
   -progress pipe:1 -nostats [-ss <t>] -protocol_whitelist http,tcp -i <input> -map 0:v:0 -map 0:a:<n> -c:v copy -c:a copy
   -map_metadata -1 -map_chapters -1 -copyts -output_ts_offset <s> -max_muxing_queue_size 2048 -f hls -hls_time <s>
@@ -832,6 +834,14 @@ errors).
   `-analyzeduration` and `-probesize` when supplied. The file walk is bounded to 64 MiB and the AMF reader bounds script size,
   item count, and nesting. Truncated tags, invalid keyframe indexes, enhanced variants, codec changes, and analysis that
   stops before recording the needed fields delegate. Fuzz targets `flv_tag` and `flv_amf`.
+- **Concat script input for transport recordings.** On Unix, `-f concat` accepts a named local `.concat` or `.ffconcat`
+  script containing `file` and optional `duration` lines. A positive decimal duration in seconds sets the next file's
+  start, and a duration on every entry supplies the script's total duration. The default `-safe 1` applies FFmpeg's
+  portable relative-name rule after token decoding. `-safe 0` also allows literal local absolute paths and names with spaces. The
+  native route opens only the named script and its supported transport entries. Plain local paths must have no `.` or `..`
+  components. The JSON probe uses the first complete H.264 and 48 kHz AC-3 transport recording. The same tracks can be
+  copied to TS HLS. Other protocols, directives, stream layouts, overlapping remux timestamps, and seeks delegate. The
+  script is bounded to 256 KiB and 128 entries. Remux preflight retains up to 128 MiB of sample data and 262,144 packets.
 - **IVF files in the probe.** `.ivf` input (and loopback HTTP input starting `DKIF`): VP8, VP9 and AV1 whose header frame count is the
   number of frames in the file (nothing after the last frame), whose timestamps run 0, 1, 2, ... and whose frame rate (the reduced time base's
   reciprocal, `r_frame_rate`) is 5 or more (slower ones make ffprobe set an average frame rate too). Fields as `ivf_read_header` and the first frame give them:

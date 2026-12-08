@@ -27,7 +27,7 @@
 //! `avg_frame_rate` to its MPEG-TS muxer, so `enable_pcr_generation_for_stream` finds no frame period. The playlist is
 //! version 3 without `#EXT-X-MAP`; durations as the fMP4 run computes them, in the 90 kHz time base.
 
-use super::run::{RunError, RunOutcome, extinf_duration, listed_name, rescale_nearest};
+use super::run::{PacketListener, RunError, RunOutcome, extinf_duration, listed_name, rescale_nearest};
 use super::segmenter::{Decision, PacketInfo, Segmenter};
 use super::session::{HlsConfig, Packet, PacketSource, PlaylistType, SegmentInfo, SegmentSink, segment_name};
 use crate::hls_playlist::{MediaPlaylist, PlaylistKind, Segment, write_media_playlist};
@@ -37,6 +37,7 @@ use crate::mp4toannexb::{H264ToAnnexB, HevcToAnnexB, MAX_PACKET_BYTES};
 use crate::probe::Rational;
 use crate::source::ByteSource;
 use crate::ts_mux::{AdtsConfig, TsCodec, TsMuxError, TsMuxer, TsStreamSetup};
+use std::ops::ControlFlow;
 
 /// `#EXT-X-VERSION` of an MPEG-TS playlist (the reference writes 3).
 const TS_PLAYLIST_VERSION: u8 = 3;
@@ -355,6 +356,31 @@ pub fn run_hls_ts(
     sink: &mut dyn SegmentSink,
     listener: &mut dyn FnMut(u64) -> Result<(), RunError>,
 ) -> Result<RunOutcome, RunError> {
+    run_hls_ts_controlled(
+        input,
+        packets,
+        tracks,
+        config,
+        max_delay_us,
+        sink,
+        &mut |count, _, _| listener(count).map(ControlFlow::Continue),
+    )
+}
+
+/// Runs TS HLS with a listener that can stop before the current packet, then writes the ordinary trailer.
+///
+/// # Errors
+///
+/// As [`run_hls_ts`].
+pub fn run_hls_ts_controlled(
+    input: &mut dyn ByteSource,
+    packets: &mut dyn PacketSource,
+    tracks: Vec<TsTrack>,
+    config: &HlsConfig,
+    max_delay_us: i64,
+    sink: &mut dyn SegmentSink,
+    listener: &mut PacketListener<'_>,
+) -> Result<RunOutcome, RunError> {
     let Some(video) = tracks.first().filter(|t| t.setup.codec.is_video()) else {
         return Err(RunError::Invalid("the first track is not video"));
     };
@@ -428,10 +454,11 @@ pub fn run_hls_ts(
             duration,
             ..packet
         };
-        if is_video {
-            video_packets += 1;
+        let next_count = video_packets + u64::from(is_video);
+        if listener(next_count, packet, track.time_base)?.is_break() {
+            break;
         }
-        listener(video_packets)?;
+        video_packets = next_count;
         let info = PacketInfo {
             is_video,
             keyframe: packet.keyframe,

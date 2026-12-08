@@ -1290,3 +1290,10 @@ path = "fuzz_targets/avi_probe.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "concat_script"
+path = "fuzz_targets/concat_script.rs"
+test = false
+doc = false
+bench = false

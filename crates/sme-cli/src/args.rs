@@ -223,6 +223,7 @@ const FFMPEG_OPTIONS: &[Def] = &[
     def("init_hw_device", Global, Text, false),
     def("filter_hw_device", Global, Text, false),
     def("progress", Global, Text, false),
+    def("stats_period", Global, Text, false),
     // Per file, input side.
     def("ss", PerFile, Text, false),
     def("to", PerFile, Text, false),
@@ -247,6 +248,7 @@ const FFMPEG_OPTIONS: &[Def] = &[
     def("noautorotate", PerFile, Flag, false),
     // Per file, either side or output side.
     def("f", PerFile, Text, false),
+    def("safe", PerFile, Text, false),
     def("threads", PerFile, Text, true),
     def("c", PerFile, Text, true),
     def("codec", PerFile, Text, true),
@@ -313,6 +315,8 @@ const FFPROBE_OPTIONS: &[Def] = &[
     def("loglevel", Global, Text, false),
     def("hide_banner", Global, Flag, false),
     def("threads", Global, Text, false),
+    def("f", Global, Text, false),
+    def("safe", Global, Text, false),
     def("analyzeduration", Global, Text, false),
     def("probesize", Global, Text, false),
     def("fflags", Global, Text, false),

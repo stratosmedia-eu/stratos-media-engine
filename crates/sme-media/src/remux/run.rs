@@ -29,6 +29,7 @@ use crate::probe::{Rational, TimeValue};
 use crate::source::ByteSource;
 use std::collections::{HashMap, VecDeque};
 use std::fmt;
+use std::ops::ControlFlow;
 
 /// `#EXT-X-VERSION` of an fMP4 playlist (R-02; the reference writes 7).
 const FMP4_PLAYLIST_VERSION: u8 = 7;
@@ -428,6 +429,34 @@ pub fn run_hls_resumable(
     listener: &mut dyn FnMut(u64) -> Result<(), RunError>,
     resume: &mut Resume,
 ) -> Result<RunOutcome, RunError> {
+    run_hls_controlled(
+        input,
+        packets,
+        tracks,
+        config,
+        sink,
+        &mut |count, _, _| listener(count).map(ControlFlow::Continue),
+        resume,
+    )
+}
+
+/// Observes the pending HLS packet, the video count including that packet, and its decode time base.
+pub type PacketListener<'a> = dyn FnMut(u64, Packet, Rational) -> Result<ControlFlow<()>, RunError> + 'a;
+
+/// Runs HLS with an observer that can stop before the current packet. A stop writes the ordinary HLS trailer.
+///
+/// # Errors
+///
+/// As [`run_hls_with_listener`].
+pub fn run_hls_controlled(
+    input: &mut dyn ByteSource,
+    packets: &mut dyn PacketSource,
+    tracks: &[RunTrack],
+    config: &HlsConfig,
+    sink: &mut dyn SegmentSink,
+    listener: &mut PacketListener<'_>,
+    resume: &mut Resume,
+) -> Result<RunOutcome, RunError> {
     if tracks.is_empty() {
         return Err(RunError::Invalid("no tracks mapped"));
     }
@@ -478,10 +507,11 @@ pub fn run_hls_resumable(
             pts: packet.pts,
             time_base: track.time_base,
         };
-        if info.is_video {
-            video_packets += 1;
+        let next_count = video_packets + u64::from(info.is_video);
+        if listener(next_count, packet, track.time_base)?.is_break() {
+            break;
         }
-        listener(video_packets)?;
+        video_packets = next_count;
         if let Decision::Cut { finished } = segmenter.push(&info) {
             run.finish_segment(input, finished, &current, Some(&packet), sink)?;
             resume.listed.extend(run.listed.last().cloned());

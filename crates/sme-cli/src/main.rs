@@ -54,7 +54,7 @@ fn main() -> ExitCode {
         if let Some(Ok(plan)) = plan {
             // The record is written when the run ends: only then is it known whether `sme` served the command.
             let mut resume = Resume::default();
-            match remux_mode::run_with_resume(&plan, &remux_mode::SystemClock::default(), &mut resume) {
+            match remux_mode::run_cli(&plan, &mut resume) {
                 RemuxOutcome::Done => {
                     report::report(served(Some(Family::DirectStreamHls)), &args);
                     return ExitCode::SUCCESS;

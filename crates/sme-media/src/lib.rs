@@ -71,6 +71,7 @@ pub mod codec2_header;
 pub mod codec2_probe;
 pub mod codec_config;
 pub mod codec_long_name;
+pub mod concat;
 pub mod daud_header;
 pub mod dcstr_header;
 pub mod derf_header;

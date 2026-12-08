@@ -647,6 +647,7 @@ struct AnalysisPackets<P> {
     pes: P,
     ready: VecDeque<Packet>,
     flush_video: bool,
+    first_packets: [Option<usize>; 2],
 }
 
 fn check_packet(pes: &ts_demux::TsPacket) -> Result<()> {
@@ -670,16 +671,16 @@ impl<P: AnalysisPes> PacketSource for AnalysisPackets<P> {
         &self.setups
     }
     fn next_packet(&mut self) -> Result<Option<Packet>> {
-        loop {
+        let packet = loop {
             if let Some(packet) = self.ready.pop_front() {
-                return Ok(Some(packet));
+                break Some(packet);
             }
             let Some(pes) = self.pes.next_pes()? else {
                 if std::mem::take(&mut self.flush_video) {
                     self.ready
                         .extend(self.tracks.iter_mut().filter_map(|track| track.pending_video.take()));
                 }
-                return Ok(self.ready.pop_front());
+                break self.ready.pop_front();
             };
             check_packet(&pes)?;
             let (index, track) = self
@@ -689,7 +690,13 @@ impl<P: AnalysisPes> PacketSource for AnalysisPackets<P> {
                 .find(|(_, track)| track.pid == pes.pid)
                 .ok_or(UNSUPPORTED_FRAME)?;
             track.read_pes(index, &pes, &mut self.ready)?;
+        };
+        if let Some(packet) = packet
+            && let Some(slot) = self.first_packets.iter_mut().find(|slot| slot.is_none())
+        {
+            *slot = Some(packet.stream);
         }
+        Ok(packet)
     }
 }
 
@@ -758,6 +765,7 @@ struct Head {
     tracks: Vec<Track>,
     stride: usize,
     analysis: analysis::Analysis,
+    first_packets: [Option<usize>; 2],
 }
 
 fn analyse_packets(
@@ -765,7 +773,7 @@ fn analyse_packets(
     pes: impl AnalysisPes,
     eof: bool,
     budget: Budget,
-) -> Result<(Vec<Track>, analysis::Analysis)> {
+) -> Result<(Vec<Track>, analysis::Analysis, [Option<usize>; 2])> {
     let tracks = program
         .pmt
         .streams
@@ -790,6 +798,7 @@ fn analyse_packets(
         pes,
         ready: VecDeque::new(),
         flush_video: eof,
+        first_packets: [None; 2],
     };
     let analysis = analysis::run_with_budget(&mut packets, budget)?;
     // With this stream order the bounded probe can stop on a different AAC parser mean.
@@ -816,7 +825,7 @@ fn analyse_packets(
             "MPEG-TS analysis left a stream without codec parameters",
         ));
     }
-    Ok((packets.tracks, analysis))
+    Ok((packets.tracks, analysis, packets.first_packets))
 }
 
 fn head_program(bytes: &[u8], eof: bool) -> Result<(StableProgram, usize)> {
@@ -834,12 +843,13 @@ fn analyse_head(bytes: &[u8], eof: bool, budget: Budget) -> Result<Option<Head>>
         &program,
         eof,
     )?;
-    let (tracks, analysis) = analyse_packets(&program, pes, eof, budget)?;
+    let (tracks, analysis, first_packets) = analyse_packets(&program, pes, eof, budget)?;
     Ok((eof || analysis.stop != analysis::Stop::Eof).then_some(Head {
         program,
         tracks,
         stride,
         analysis,
+        first_packets,
     }))
 }
 
@@ -851,12 +861,13 @@ fn read_analysis_head(source: &mut dyn ByteSource, budget: Budget, bytes: &mut V
         source.read_exact_at(0, bytes)?;
         let (program, stride) = head_program(bytes, false)?;
         let pes = StreamingPes::open(source, &program, stride)?;
-        let (tracks, analysis) = analyse_packets(&program, pes, true, budget)?;
+        let (tracks, analysis, first_packets) = analyse_packets(&program, pes, true, budget)?;
         return Ok(Head {
             program,
             tracks,
             stride,
             analysis,
+            first_packets,
         });
     }
     loop {
@@ -880,6 +891,13 @@ fn read_analysis_head(source: &mut dyn ByteSource, budget: Budget, bytes: &mut V
 }
 
 pub(crate) fn probe(source: &mut dyn ByteSource, budget: Budget) -> Result<ProbeResult> {
+    probe_with_packet_prefix(source, budget).map(|(probe, _)| probe)
+}
+
+pub(crate) fn probe_with_packet_prefix(
+    source: &mut dyn ByteSource,
+    budget: Budget,
+) -> Result<(ProbeResult, [Option<usize>; 2])> {
     if budget.probesize < PROBESIZE {
         return Err(Error::Unsupported("MPEG-TS analysis with -probesize below the default"));
     }
@@ -895,6 +913,7 @@ pub(crate) fn probe(source: &mut dyn ByteSource, budget: Budget) -> Result<Probe
         tracks,
         stride,
         analysis,
+        first_packets,
     } = read_analysis_head(source, budget, &mut bytes)?;
     let container = Container::MpegTs {
         ts_id: program.transport_stream_id,
@@ -931,7 +950,7 @@ pub(crate) fn probe(source: &mut dyn ByteSource, budget: Budget) -> Result<Probe
         .enumerate()
         .map(|(index, (track, time))| track.stream(index, time, &format, analysis.stop == analysis::Stop::Eof))
         .collect::<Result<Vec<_>>>()?;
-    Ok(ProbeResult {
+    let probe = ProbeResult {
         format: FormatInfo {
             container,
             duration: format
@@ -955,5 +974,6 @@ pub(crate) fn probe(source: &mut dyn ByteSource, budget: Budget) -> Result<Probe
             bytes: analysis.read_size,
             micros: u64::try_from(timings::rescale(analyzed_ticks, 1_000_000, CLOCK)).unwrap_or(0),
         }),
-    })
+    };
+    Ok((probe, first_packets))
 }

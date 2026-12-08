@@ -8,9 +8,11 @@
 
 pub mod args;
 pub mod attachment_mode;
+mod concat_input;
 pub mod fallback;
 pub mod handover;
 pub mod input;
+mod job_control;
 pub mod keyframe_mode;
 pub mod probe_json;
 pub mod probe_mode;

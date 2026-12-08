@@ -11,6 +11,10 @@ Columns: our file · upstream folder (`upstream/<folder>`) · source paths (back
 
 | Our file | Upstream | Source path(s) | Commit | Licence |
 |----------|----------|----------------|--------|---------|
+| `crates/sme-media/src/concat.rs` | upstream/ffmpeg | `libavformat/concatdec.c` (list grammar and safe filenames), `libavformat/demux.c` (format bit-rate estimate), `libavutil/avstring.c` (`av_get_token`), `libavutil/parseutils.c` (`av_parse_time`) | `1041abdc962f` | LGPL-2.1-or-later |
+| `crates/sme-cli/src/remux_mode.rs` | upstream/ffmpeg | `libavformat/concatdec.c` (`concat_read_packet` timestamp offset) | `1041abdc962f` | LGPL-2.1-or-later |
+| `crates/sme-cli/src/concat_input.rs` | upstream/ffmpeg | `libavformat/concatdec.c` (`concat_read_header`, `open_file`, `copy_stream_props`) | `1041abdc962f` | LGPL-2.1-or-later |
+| `crates/sme-cli/src/job_control.rs` | upstream/jellyfin-ffmpeg | `fftools/ffmpeg.c` (`read_key`, `check_keyboard_interaction`, `print_report`), `fftools/ffmpeg_sched.c` (`send_to_mux`, `trailing_dts`), `debian/patches/0028-add-pause-support-for-ffmpeg-cli.patch` | `7250de8375a4` | LGPL-2.1-or-later |
 | `crates/sme-media/src/fwse_header.rs` | upstream/ffmpeg | `libavformat/fwse.c` (`fwse_probe`, `fwse_read_header`) | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-media/src/hca_header.rs` | upstream/ffmpeg | `libavformat/hca.c` (`hca_probe`, `hca_read_header`) | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-media/src/apac_header.rs` | upstream/ffmpeg | `libavformat/apac.c` (`apac_probe`, `apac_read_header`) | `1041abdc962f` | LGPL-2.1-or-later |
