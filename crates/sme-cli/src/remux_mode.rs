@@ -1370,8 +1370,18 @@ fn transcode_audio(
     } else {
         plan.start_us.map(|_| 0)
     };
-    let (source, overlay) = Ac3TranscodeSource::open(packets, audio, real, ticks, params, trim_us, clock)
+    let (mut source, overlay) = Ac3TranscodeSource::open(packets, audio, real, ticks, params, trim_us, clock)
         .map_err(|e| not_run("AC-3 transcode", &e))?;
+    if params.codec == OutputCodec::Ac3
+        && plan.start_us.is_some()
+        && plan.video_x264.is_none()
+        && plan.config.fragment_mode == FragmentMode::Discontinuous
+        && let Some(video) = tracks.first().filter(|track| track.stream != audio)
+    {
+        source
+            .check_ac3_init(plan.config.hls_time_us, video.time_base)
+            .map_err(|e| not_run("AC-3 transcode", &e))?;
+    }
     let (Some(entry), Some(rate)) = (source.sample_entry(), source.bit_rate()) else {
         return Err(RemuxOutcome::NotRun("no encoded audio".to_owned()));
     };

@@ -92,6 +92,9 @@ name 8.1.3-1 were measured with it.
   audio-only inputs outside the FLAC case below, a stream whose frames do not follow each other, and an encoder that refuses the stream. The
   decision is made when the input is opened, before a file is written. Speed (release build, 5 minutes of 5.1 at 640 kb/s,
   50 segments): the reference 1.7 s, `sme` 4.7 s (94 ms a segment, 64 times real time), 30 MB of memory for both.
+  On the video-copy fMP4 line with input `-ss`, the first fragment needs an encoded audio packet before its first cut.
+  A seek can leave only video in that fragment, including when a keyframe arrives in decode order before the first
+  AC-3 packet. Those commands fall back before creating the playlist, segments or progress file (REMUX-03).
 - **5.1 mixed down to stereo on that line.** `-codec:a:0 ac3 -ac 2 -ab <b>` from an MP4/MOV AC-3 or E-AC-3 **5.1**
   source (Jellyfin's and Stratos's most common audio shape). FFmpeg does not use the decoder's downmix here: it inserts
   libswresample's rematrix, with the centre and surround levels from the frame's downmix metadata (`cmixlev`/`surmixlev`

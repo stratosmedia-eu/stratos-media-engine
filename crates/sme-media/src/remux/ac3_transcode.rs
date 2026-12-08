@@ -1,9 +1,13 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Copyright (c) Stratos Contributors. See LICENSE in the project root.
 // Copyright (c) 2000, 2001, 2002 Fabrice Bellard (FFmpeg mux.c).
+// Copyright (c) 2003 Thomas Raivio
+// Copyright (c) 2004 Gildas Bazin <gbazin at videolan dot org>
+// Copyright (c) 2009 Baptiste Coudurier <baptiste dot coudurier at gmail dot com>
 // Derived from: jellyfin-ffmpeg/libavformat/mux.c @ 7250de8375a4
 // Derived from: jellyfin-ffmpeg/libavcodec/decode.c @ 7250de8375a4
-// Modified: Order encoded audio and video by decode time and handle AAC decoder priming.
+// Derived from: jellyfin-ffmpeg/libavformat/movenc.c @ 7250de8375a4
+// Modified: Order encoded audio and video, handle AAC decoder priming, and check if the AC-3 init can be written.
 
 //! Audio re-encoded to AC-3 inside an HLS remux: Jellyfin's `-codec:a:0 ac3 -ac <n> -ab <b>` with the video
 //! copied. The packets of the mapped AC-3 or E-AC-3 audio stream are decoded (float decoder, like FFmpeg's `ac3`/`eac3`
@@ -35,9 +39,10 @@
 //! [`OverlaySource`] serves from a bounded window of the newest frames.
 
 use crate::malformed::{Error, Malformed, Result};
-use crate::probe::{Container, StreamInfo};
+use crate::probe::{Container, Rational, StreamInfo};
 use crate::remux::mkv_audio::{aac_entry, ac3_entry};
 use crate::remux::mkv_remux::rescale_delta;
+use crate::remux::segmenter::{Decision, PacketInfo, Segmenter};
 use crate::remux::session::{ByteRange, Packet, PacketSource};
 use crate::source::ByteSource;
 use sme_audio::aac_dec::{AacDecoder, MAX_FRAME_BYTES as MAX_AAC_PACKET_BYTES};
@@ -557,6 +562,42 @@ impl Ac3TranscodeSource {
         Ok((source, OverlaySource { store, len }))
     }
 
+    /// Checks the first fragment on a copied-video AC-3 run. Successful lookahead is replayed in mux order.
+    ///
+    /// # Errors
+    ///
+    /// MOV needs an AC-3 packet to write `dac3` (`movenc.c:415–427`). A seek can leave only video before the
+    /// first HLS cut, where FFmpeg tries to flush the init (`hlsenc.c:2504–2519`). Such a run must fall back.
+    pub fn check_ac3_init(&mut self, hls_time_us: u64, video_time_base: Rational) -> Result<()> {
+        let mut segmenter = Segmenter::new(hls_time_us, 0, true);
+        let mut prefix = Vec::new();
+        while let Some(packet) = self.next_packet()? {
+            if packet.stream == self.audio {
+                self.queue.push_front(packet);
+                for video in prefix.into_iter().rev() {
+                    self.queue.push_front(video);
+                }
+                return Ok(());
+            }
+            let video = PacketInfo {
+                is_video: true,
+                keyframe: packet.keyframe,
+                pts: packet.pts,
+                time_base: video_time_base,
+            };
+            if matches!(segmenter.push(&video), Decision::Cut { .. }) {
+                break;
+            }
+            if prefix.len() == MAX_QUEUED_PACKETS {
+                return Err(Error::Unsupported("too many packets before the first AC-3 frame"));
+            }
+            prefix.push(packet);
+        }
+        Err(Error::Unsupported(
+            "an initial HLS fragment without AC-3 packets (REMUX-03)",
+        ))
+    }
+
     /// The sample entry of the encoded stream, without `btrt`: `ac-3` with `dac3`, or `mp4a` with an `esds` whose bit
     /// rates are 0.
     pub fn sample_entry(&self) -> Option<&[u8]> {
@@ -985,6 +1026,67 @@ mod tests {
             next_offset: VIRTUAL_BASE,
             held: 0,
         }
+    }
+
+    #[test]
+    fn ac3_init_requires_an_audio_packet_before_the_first_cut() {
+        struct Packets(VecDeque<Packet>);
+        impl PacketSource for Packets {
+            fn next_packet(&mut self) -> Result<Option<Packet>> {
+                Ok(self.0.pop_front())
+            }
+        }
+
+        let fixture = include_bytes!("../../tests/fixtures/ac3/ac3_st_192k.ac3");
+        let packet = |stream, dts, pts, size| Packet {
+            stream,
+            dts,
+            pts: Some(pts),
+            duration: 0,
+            keyframe: true,
+            data: ByteRange { offset: 0, size },
+        };
+        let start = packet(0, -80, 0, 0);
+        let cut = packet(0, 2920, 3000, 0);
+        let setup = |packets| {
+            Ac3TranscodeSource::open(
+                Box::new(Packets(packets)),
+                1,
+                store(fixture).real,
+                vec![(0, 1000), (1, 48_000)],
+                Ac3Params {
+                    source: SourceCodec::Ac3,
+                    codec: OutputCodec::Ac3,
+                    channels: 2,
+                    bit_rate: 192_000,
+                    volume: None,
+                },
+                None,
+                SourceClock {
+                    timing: SourceTiming::Samples,
+                    raw: None,
+                    pts_shift: 0,
+                },
+            )
+            .expect("open transcode")
+            .0
+        };
+        let video_time = Rational { num: 1, den: 1000 };
+        let mut delayed = setup(VecDeque::from([start, cut, packet(1, 144_000, 144_000, 768)]));
+        assert!(matches!(
+            delayed.check_ac3_init(3_000_000, video_time),
+            Err(Error::Unsupported(
+                "an initial HLS fragment without AC-3 packets (REMUX-03)"
+            ))
+        ));
+
+        let mut ready = setup(VecDeque::from([start, packet(1, 96_000, 96_000, 768), cut]));
+        ready
+            .check_ac3_init(3_000_000, video_time)
+            .expect("first fragment has AC-3");
+        assert_eq!(ready.next_packet().expect("first video"), Some(start));
+        assert_eq!(ready.next_packet().expect("first audio").expect("packet").stream, 1);
+        assert_eq!(ready.next_packet().expect("video keyframe"), Some(cut));
     }
 
     #[test]
