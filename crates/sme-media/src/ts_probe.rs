@@ -1,9 +1,15 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Copyright (c) 2002-2003 Fabrice Bellard
 // Copyright (c) 2005 Ian Caulfield
+// Copyright (c) 2003, 2008 Michael Niedermayer <michaelni@gmx.at>
+// Copyright (c) 2009 Robert Swain ( rob opendot cl )
+// Copyright (c) 2012-2013 Guillaume Martres
 // Copyright (c) Stratos Contributors. Modified: MPEG-TS probe and packet-source adapter, TS-03.
 // Derived from: jellyfin-ffmpeg/libavformat/mpegts.c @ 7250de8375a4
+// Derived from: jellyfin-ffmpeg/libavformat/aacdec.c @ 7250de8375a4
 // Derived from: jellyfin-ffmpeg/libavcodec/dvbsub_parser.c @ 7250de8375a4
+// Derived from: jellyfin-ffmpeg/libavcodec/h264_parser.c @ 7250de8375a4
+// Derived from: jellyfin-ffmpeg/libavcodec/hevc/parser.c @ 7250de8375a4
 
 //! Conservative MPEG-TS probe for stable, seekable inputs.
 
@@ -20,16 +26,21 @@ use crate::probe::{
     TimeValue,
 };
 use crate::source::ByteSource;
-use crate::ts_demux::program::{check_tail, inspect_head};
+use crate::ts_demux::program::{StableTables, check_tail, inspect_head};
 use crate::ts_demux::window::WindowPackets;
-use crate::ts_demux::{self, StableProgram};
+use crate::ts_demux::{self, StableProgram, TsPacket, TsStreamDemuxer};
 use crate::{ts_descriptors, ts_stream_types};
 use std::collections::VecDeque;
 
-/// Physical head read limit. At most the reference's default probesize is held for analysis.
-const HEAD_BYTES: u64 = PROBESIZE;
+/// Physical bytes can exceed `probesize`, which counts parsed packet payloads after TS and PES framing.
+const HEAD_BYTES: u64 = 8 * 1024 * 1024;
+/// Larger caller budgets can scan more of an aligned TS through the streaming demuxer.
+const STREAM_SCAN_BYTES: u64 = 256 * 1024 * 1024;
+const STREAM_CHUNK_PACKETS: usize = 1024;
 /// Start with a small read so normal audio files need only a fraction of probesize.
 const FIRST_HEAD_BYTES: u64 = 64 * 1024;
+/// `adts_aac_probe` gives a stream starting with three good frames the extension score plus one.
+const MIN_PRIVATE_ADTS_FRAMES: i64 = 3;
 const CLOCK: i64 = 90_000;
 const TIME_BASE: (i64, i64) = (1, CLOCK);
 const RATE_UNKNOWN: Rational = Rational { num: 0, den: 0 };
@@ -171,6 +182,7 @@ struct Track {
     descriptors: ts_descriptors::DescriptorInfo,
     audio: Option<AudioFormat>,
     video: Option<video::Video>,
+    pending_video: Option<Packet>,
     pgs_size: Option<(u32, u32)>,
     bit_rate: i64,
     frames: i64,
@@ -202,6 +214,15 @@ impl Track {
             Some("hdmv_pgs_subtitle") => CodecId::HdmvPgs,
             Some("dvb_subtitle") if descriptors.subtitle_entries == 1 => CodecId::DvbSubtitle,
             Some("dvb_teletext") if descriptors.subtitle_entries > 0 => CodecId::DvbTeletext,
+            // mpegts.c:956–957 requests probing on private PES with an unspecified codec.
+            // Every packet of this candidate must still pass the AAC frame checks below.
+            None if stream.stream_type == 0x06
+                && stream.registration.is_none()
+                && program_registration == Some(*b"HDMV")
+                && (0x1100..=0x111f).contains(&stream.pid) =>
+            {
+                CodecId::Aac
+            }
             Some("dvb_subtitle" | "dvb_teletext") => {
                 return Err(Error::Unsupported(
                     "MPEG-TS subtitle descriptor outside the supported subset",
@@ -225,6 +246,7 @@ impl Track {
                 CodecId::Mpeg2Video => Some(video::Video::new(video::Encoding::Mpeg2)),
                 _ => None,
             },
+            pending_video: None,
             codec,
             codec_tag,
             descriptors,
@@ -304,16 +326,23 @@ impl Track {
         }
         if let Some(video) = self.video.as_mut() {
             let dts = pes.dts.and_then(|dts| i64::try_from(dts).ok()).ok_or(UNSTABLE_TIME)?;
-            video.feed(&pes.data, timestamp, dts)?;
+            let duration = video.feed(&pes.data, timestamp, dts)?;
             self.start = Some(self.start.map_or(timestamp, |start| start.min(timestamp)));
-            output.push_back(Packet {
+            let packet = Packet {
                 stream: index,
                 size: pes.data.len() as u64,
                 dts: Some(dts),
                 pts: Some(timestamp),
-                duration: video.duration().unwrap_or(0),
+                duration,
                 params_known: true,
-            });
+            };
+            // The Annex B parsers emit an access unit when the next AUD marks its end.
+            // h264_parser.c:82–170 and hevc/parser.c:258–305.
+            if matches!(self.codec, CodecId::H264 | CodecId::Hevc) {
+                output.extend(self.pending_video.replace(packet));
+            } else {
+                output.push_back(packet);
+            }
             return Ok(());
         }
         if pes.dts != pes.pts
@@ -409,8 +438,19 @@ impl Track {
         })
     }
 
-    fn stream(self, index: usize, time: StreamTimes, format: &timings::FormatTimes) -> Result<StreamInfo> {
+    fn stream(
+        self,
+        index: usize,
+        time: StreamTimes,
+        format: &timings::FormatTimes,
+        complete: bool,
+    ) -> Result<StreamInfo> {
         let kind = self.kind();
+        if self.codec == CodecId::Aac && self.codec_tag == 0x06 && self.frames < MIN_PRIVATE_ADTS_FRAMES {
+            return Err(Error::Unsupported(
+                "M2TS private PES lacks a confirmed ADTS probe score",
+            ));
+        }
         if self.codec == CodecId::DvbSubtitle && time.start.is_none() {
             return Err(Error::Unsupported(
                 "MPEG-TS DVB subtitle has no observed start timestamp",
@@ -522,7 +562,7 @@ impl Track {
             codec_private: Vec::new(),
         };
         if let Some(video) = self.video {
-            video.apply(&mut stream)?;
+            video.apply(&mut stream, complete)?;
         } else if kind == StreamKind::Audio && audio.is_none() {
             return Err(UNSUPPORTED_FRAME);
         }
@@ -530,11 +570,83 @@ impl Track {
     }
 }
 
-struct AnalysisPackets<'a> {
+trait AnalysisPes {
+    fn next_pes(&mut self) -> Result<Option<TsPacket>>;
+}
+
+impl AnalysisPes for WindowPackets<'_> {
+    fn next_pes(&mut self) -> Result<Option<TsPacket>> {
+        Ok(self.next())
+    }
+}
+
+/// A packet-aligned source for a custom budget, with persistent validation across the read windows.
+struct StreamingPes<'a> {
+    source: &'a mut dyn ByteSource,
+    demux: TsStreamDemuxer,
+    tables: StableTables<'a>,
+    buffer: Vec<u8>,
+    stride: usize,
+    sync: usize,
+    offset: u64,
+    limit: u64,
+}
+
+impl<'a> StreamingPes<'a> {
+    fn open(source: &'a mut dyn ByteSource, program: &'a StableProgram, stride: usize) -> Result<Self> {
+        let sync = stride.saturating_sub(ts_demux::TS_PACKET_SIZE);
+        if !matches!(stride, ts_demux::TS_PACKET_SIZE | ts_demux::M2TS_PACKET_SIZE) || program.sync != sync {
+            return Err(Error::Unsupported(
+                "MPEG-TS alignment outside the streaming -probesize or -analyzeduration path",
+            ));
+        }
+        let limit = source.len().min(STREAM_SCAN_BYTES / stride as u64 * stride as u64);
+        Ok(Self {
+            source,
+            demux: TsStreamDemuxer::new(),
+            tables: StableTables::new(program),
+            buffer: vec![0; stride * STREAM_CHUNK_PACKETS],
+            stride,
+            sync,
+            offset: 0,
+            limit,
+        })
+    }
+}
+
+impl AnalysisPes for StreamingPes<'_> {
+    fn next_pes(&mut self) -> Result<Option<TsPacket>> {
+        loop {
+            if let Some(packet) = self.demux.next_packet()? {
+                return Ok(Some(packet));
+            }
+            if self.offset == self.source.len() {
+                return Ok(None);
+            }
+            if self.offset == self.limit {
+                return Err(Error::Unsupported(
+                    "MPEG-TS streaming scan did not reach -probesize or -analyzeduration",
+                ));
+            }
+            let count = (self.limit - self.offset).min(self.buffer.len() as u64) as usize;
+            let data = self.buffer.get_mut(..count).ok_or(UNSTABLE_TIME)?;
+            self.source.read_exact_at(self.offset, data)?;
+            self.tables.check(data, self.stride, self.sync, self.offset)?;
+            self.demux.push(data)?;
+            self.offset += count as u64;
+            if self.offset == self.source.len() {
+                self.demux.finish();
+            }
+        }
+    }
+}
+
+struct AnalysisPackets<P> {
     setups: Vec<StreamSetup>,
     tracks: Vec<Track>,
-    pes: WindowPackets<'a>,
+    pes: P,
     ready: VecDeque<Packet>,
+    flush_video: bool,
 }
 
 fn check_packet(pes: &ts_demux::TsPacket) -> Result<()> {
@@ -544,7 +656,7 @@ fn check_packet(pes: &ts_demux::TsPacket) -> Result<()> {
     Ok(())
 }
 
-impl PacketSource for AnalysisPackets<'_> {
+impl<P: AnalysisPes> PacketSource for AnalysisPackets<P> {
     fn format_name(&self) -> &'static str {
         "mpegts"
     }
@@ -562,7 +674,13 @@ impl PacketSource for AnalysisPackets<'_> {
             if let Some(packet) = self.ready.pop_front() {
                 return Ok(Some(packet));
             }
-            let Some(pes) = self.pes.next() else { return Ok(None) };
+            let Some(pes) = self.pes.next_pes()? else {
+                if std::mem::take(&mut self.flush_video) {
+                    self.ready
+                        .extend(self.tracks.iter_mut().filter_map(|track| track.pending_video.take()));
+                }
+                return Ok(self.ready.pop_front());
+            };
             check_packet(&pes)?;
             let (index, track) = self
                 .tracks
@@ -642,10 +760,12 @@ struct Head {
     analysis: analysis::Analysis,
 }
 
-fn analyse_head(bytes: &[u8], eof: bool, budget: Budget) -> Result<Option<Head>> {
-    let stride = ts_demux::detect_packet_size(bytes)
-        .ok_or(Error::Malformed(Malformed::new(0, "MPEG-TS packet size not found")))?;
-    let program = inspect_head(bytes, stride, eof)?;
+fn analyse_packets(
+    program: &StableProgram,
+    pes: impl AnalysisPes,
+    eof: bool,
+    budget: Budget,
+) -> Result<(Vec<Track>, analysis::Analysis)> {
     let tracks = program
         .pmt
         .streams
@@ -664,6 +784,49 @@ fn analyse_head(bytes: &[u8], eof: bool, budget: Budget) -> Result<Option<Head>>
             avg_frame_rate: None,
         })
         .collect();
+    let mut packets = AnalysisPackets {
+        setups,
+        tracks,
+        pes,
+        ready: VecDeque::new(),
+        flush_video: eof,
+    };
+    let analysis = analysis::run_with_budget(&mut packets, budget)?;
+    // With this stream order the bounded probe can stop on a different AAC parser mean.
+    if analysis.stop != analysis::Stop::Eof
+        && packets
+            .tracks
+            .iter()
+            .filter(|track| track.audio.is_some_and(|format| format.rate == 44_100))
+            .skip_while(|track| !matches!(track.codec, CodecId::Ac3 | CodecId::Eac3))
+            .any(|track| track.codec == CodecId::Aac)
+    {
+        return Err(Error::Unsupported(
+            "MPEG-TS bounded AAC analysis after 44.1 kHz AC-3 or E-AC-3",
+        ));
+    }
+    if (eof || analysis.stop != analysis::Stop::Eof)
+        && analysis
+            .streams
+            .iter()
+            .zip(&packets.setups)
+            .any(|(stream, setup)| !stream.params_known && setup.kind != StreamKind::Subtitle)
+    {
+        return Err(Error::Unsupported(
+            "MPEG-TS analysis left a stream without codec parameters",
+        ));
+    }
+    Ok((packets.tracks, analysis))
+}
+
+fn head_program(bytes: &[u8], eof: bool) -> Result<(StableProgram, usize)> {
+    let stride = ts_demux::detect_packet_size(bytes)
+        .ok_or(Error::Malformed(Malformed::new(0, "MPEG-TS packet size not found")))?;
+    Ok((inspect_head(bytes, stride, eof)?, stride))
+}
+
+fn analyse_head(bytes: &[u8], eof: bool, budget: Budget) -> Result<Option<Head>> {
+    let (program, stride) = head_program(bytes, eof)?;
     let pes = WindowPackets::new(
         bytes.get(program.sync..).ok_or(UNSTABLE_TIME)?,
         stride,
@@ -671,42 +834,49 @@ fn analyse_head(bytes: &[u8], eof: bool, budget: Budget) -> Result<Option<Head>>
         &program,
         eof,
     )?;
-    let mut packets = AnalysisPackets {
-        setups,
-        tracks,
-        pes,
-        ready: VecDeque::new(),
-    };
-    let analysis = analysis::run_with_budget(&mut packets, budget)?;
-    if !eof && analysis.stop == analysis::Stop::Eof {
-        return Ok(None);
-    }
-    // On a bounded head, FFmpeg's video parser delays emitting a picture until the
-    // next access unit. This changes which AAC frames reach its running bit-rate mean.
-    if analysis.stop != analysis::Stop::Eof
-        && packets.tracks.iter().any(|track| track.video.is_some())
-        && packets.tracks.iter().any(|track| track.codec == CodecId::Aac)
-    {
-        return Err(Error::Unsupported(
-            "MPEG-TS AAC bit rate depends on video analysis lookahead",
-        ));
-    }
-    if analysis
-        .streams
-        .iter()
-        .zip(&packets.setups)
-        .any(|(stream, setup)| !stream.params_known && setup.kind != StreamKind::Subtitle)
-    {
-        return Err(Error::Unsupported(
-            "MPEG-TS analysis left a stream without codec parameters",
-        ));
-    }
-    Ok(Some(Head {
+    let (tracks, analysis) = analyse_packets(&program, pes, eof, budget)?;
+    Ok((eof || analysis.stop != analysis::Stop::Eof).then_some(Head {
         program,
-        tracks: packets.tracks,
+        tracks,
         stride,
         analysis,
     }))
+}
+
+fn read_analysis_head(source: &mut dyn ByteSource, budget: Budget, bytes: &mut Vec<u8>) -> Result<Head> {
+    let size = source.len();
+    let mut limit = size.min(FIRST_HEAD_BYTES);
+    if budget != Budget::default() && size > HEAD_BYTES {
+        bytes.resize(limit as usize, 0);
+        source.read_exact_at(0, bytes)?;
+        let (program, stride) = head_program(bytes, false)?;
+        let pes = StreamingPes::open(source, &program, stride)?;
+        let (tracks, analysis) = analyse_packets(&program, pes, true, budget)?;
+        return Ok(Head {
+            program,
+            tracks,
+            stride,
+            analysis,
+        });
+    }
+    loop {
+        if limit == 0 {
+            return Err(UNSTABLE_TIME);
+        }
+        let previous = bytes.len();
+        bytes.resize(limit as usize, 0);
+        source.read_exact_at(previous as u64, bytes.get_mut(previous..).ok_or(UNSTABLE_TIME)?)?;
+        if let Some(head) = analyse_head(bytes, limit == size, budget)? {
+            return Ok(head);
+        }
+        let next = limit.saturating_mul(2).min(HEAD_BYTES).min(size);
+        if next == limit {
+            return Err(Error::Unsupported(
+                "MPEG-TS head probe did not reach the analysis boundary",
+            ));
+        }
+        limit = next;
+    }
 }
 
 pub(crate) fn probe(source: &mut dyn ByteSource, budget: Budget) -> Result<ProbeResult> {
@@ -720,30 +890,12 @@ pub(crate) fn probe(source: &mut dyn ByteSource, budget: Budget) -> Result<Probe
     }
     let size = source.len();
     let mut bytes = Vec::new();
-    let mut limit = size.min(FIRST_HEAD_BYTES);
     let Head {
         program,
         tracks,
         stride,
         analysis,
-    } = loop {
-        let previous = bytes.len();
-        bytes.resize(limit as usize, 0);
-        source.read_exact_at(previous as u64, bytes.get_mut(previous..).ok_or(UNSTABLE_TIME)?)?;
-        if let Some(head) = analyse_head(&bytes, limit == size, budget)? {
-            break head;
-        }
-        let next = limit.saturating_mul(2).min(HEAD_BYTES).min(size);
-        if next == limit {
-            let why = if budget == Budget::default() {
-                "MPEG-TS head probe did not reach the analysis boundary"
-            } else {
-                "MPEG-TS bounded head did not reach -probesize or -analyzeduration"
-            };
-            return Err(Error::Unsupported(why));
-        }
-        limit = next;
-    };
+    } = read_analysis_head(source, budget, &mut bytes)?;
     let container = Container::MpegTs {
         ts_id: program.transport_stream_id,
         packet_size: stride as u16,
@@ -777,7 +929,7 @@ pub(crate) fn probe(source: &mut dyn ByteSource, budget: Budget) -> Result<Probe
         .into_iter()
         .zip(times)
         .enumerate()
-        .map(|(index, (track, time))| track.stream(index, time, &format))
+        .map(|(index, (track, time))| track.stream(index, time, &format, analysis.stop == analysis::Stop::Eof))
         .collect::<Result<Vec<_>>>()?;
     Ok(ProbeResult {
         format: FormatInfo {

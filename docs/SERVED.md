@@ -10,7 +10,7 @@ name 8.1.3-1 were measured with it.
 
 - **Jellyfin probe limits (PROBE-10).** Served probes accept `-analyzeduration 200M -probesize 1G` using decimal
   microseconds and packet bytes. MP4 and Matroska check those limits for fields dependent on packet analysis.
-  MPEG-TS uses them in the analysis loop within its 5,000,000-byte head read cap. MPEG-PS with custom limits uses
+  MPEG-TS uses them in the analysis loop, including the bounded streaming path below. MPEG-PS with custom limits uses
   JSON when packet analysis can reach EOF within its 8 MiB head read cap. Values outside the native analysis model
   use the configured ffprobe with a reason naming the relevant option. DVD navigation and raw AAC, AC-3,
   E-AC-3 and DTS use ffprobe at warning verbosity or higher to preserve its diagnostics. The pinned comparison
@@ -20,8 +20,16 @@ name 8.1.3-1 were measured with it.
   The bounded head and PTS end scan also serve DVB subtitle listings and PMT-only teletext listings at error verbosity
   or lower, plus PGS on supported Blu-ray `.m2ts` streams (SUB-04). Jellyfin-ffmpeg 8.1.3-2 comparison gave 141 native byte-identical
   answers, 31 fallbacks and zero differences. The TS-03a long-variant comparison served a 251 MB AC-3 recording.
-  Changes to program tables, unsupported frame or stream shapes, long video plus AAC at the analysis cutoff,
-  teletext page payloads and extra ffprobe modes use the configured ffprobe.
+  Changes to program tables, unsupported frame or stream shapes, teletext page payloads and extra ffprobe modes use
+  the configured ffprobe.
+- **Long MPEG-TS recordings (TS-03c).** The probe separates parsed packet bytes from the transport framing and
+  recognizes regular DTS at fractional frame rates. H.264 and HEVC packet analysis accounts for access-unit
+  lookahead before applying the AAC bitrate cutoff. Private audio in a stable HDMV program serves when it probes
+  as AAC-LC. The default analysis can read up to 8 MiB of the file to reach its 5,000,000-byte payload limit.
+  Larger budgets can stream up to 256 MiB of aligned TS or M2TS with bounded buffering. Unknown frame timing,
+  incomplete analysis, and cutoff-sensitive AAC following 44.1 kHz AC-3 or E-AC-3 use the configured ffprobe.
+  Across 16 generated TS and M2TS inputs over 32 seconds in two probe and two HLS forms, the pinned comparison
+  gave 57 native matches, seven matching fallbacks, and zero differences.
 - **MPEG-PS probe (TS-06).** `.mpg`, `.mpeg`, `.vob`, and `.ps` program streams with supported progressive MPEG-1 or
   MPEG-2 I/P pictures, MP2, AC-3, mono/stereo DVD LPCM, complete DVD subtitle packets, and recognized DVD navigation
   use JSON. The probe splits elementary packets for the shared analysis loop, then
@@ -30,9 +38,10 @@ name 8.1.3-1 were measured with it.
   jellyfin-ffmpeg 8.1.3-2 matrix gave 14 native byte-identical probes and 24 matching
   fallbacks across 19 inputs and two command forms, with zero differences and long inputs above 32 and 35 seconds.
 - **MPEG-TS as a remux input (TS-04).** Stable, aligned single-program `.ts` and `.m2ts` with supported H.264 or HEVC
-  and 48 kHz AAC-LC, AC-3 or E-AC-3 can feed Jellyfin and Stratos fMP4 HLS, Jellyfin TS HLS, and progressive MP4. The source checks
-  program tables and timestamp continuity before output and reassembles PES with bounded buffering. For MP4 output, AAC requires
-  `-bsf:a aac_adtstoasc` and AAC input seeks use the configured FFmpeg. Timestamp wraps and discontinuities use the
+  and 44.1 or 48 kHz AAC-LC or AC-3, or 48 kHz E-AC-3, can feed Jellyfin and Stratos fMP4 HLS and Jellyfin TS HLS.
+  Stable streams also feed progressive MP4. The source checks program tables and timestamp continuity before output
+  and reassembles PES with bounded buffering. For MP4 output, AAC requires `-bsf:a aac_adtstoasc` and uses the input
+  analysis budget for the sample-entry bitrate. AAC input seeks use the configured FFmpeg. Timestamp wraps and discontinuities use the
   configured FFmpeg. The existing AC-3 and GPL libx264 transcode lines can read these TS packets, and the HLS
   handover restarts relative to the TS input timeline. Reference comparisons gave 30 native MP4-output matches
   and 22 native TS-output matches, with 15 fallbacks and zero differences across those two suites.

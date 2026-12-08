@@ -27,6 +27,7 @@ use crate::args::{CommandLine, MapSource, Opt, OptValue};
 pub use crate::input::ProgressTarget;
 use crate::input::{Input, Location, has_protocol, locate, output_path, progress_target, whitelist};
 use crate::stream_spec::{StreamSpec, StreamType};
+use sme_media::analysis::limits::Budget;
 use sme_media::fmp4::init::{
     TrackInit, VideoEntryMeta, ac3_box_bit_rate, mp4a_object_type, with_bit_rate, with_es_id,
     with_hevc_array_completeness, with_video_boxes,
@@ -80,6 +81,8 @@ const ENGINE_INPUTS: &[&str] = &["mp4", "m4v", "m4a", "mov", "mkv", "webm", "ts"
 pub struct RemuxPlan {
     /// Where the input is read from (a local path or a loopback HTTP resource).
     pub input: Location,
+    /// The requested input analysis limits, checked when the TS mux path uses them.
+    analysis_budget: Result<Budget, &'static str>,
     /// The playlist path (the command's output).
     pub playlist: String,
     /// The input `-ss` in microseconds (`None`: no seek).
@@ -213,7 +216,7 @@ pub fn plan(command: &CommandLine) -> Result<RemuxPlan, &'static str> {
     {
         return Err("input container not remuxed by the engine yet");
     }
-    // Probing options and `-fflags +genpts` change nothing for a file with an index; the route admits only those and `-ss`.
+    // The TS AAC copy path uses the probing options to reproduce the bit rate written in MP4.
     if input.options.iter().any(|o| {
         !matches!(
             o.name.as_str(),
@@ -588,6 +591,7 @@ pub fn plan(command: &CommandLine) -> Result<RemuxPlan, &'static str> {
     }
     Ok(RemuxPlan {
         input: location,
+        analysis_budget: crate::probe_mode::budget(&input.options),
         audio_index,
         absolute_maps,
         tag_hvc1,
@@ -879,10 +883,14 @@ pub struct Prepared {
 /// copies, opens the packet source and builds the output tracks' sample entries as the reference muxer writes them.
 /// Reads only; [`RemuxOutcome::NotRun`] when the engine does not reproduce the command.
 pub fn prepare(plan: Selection<'_>) -> Result<Prepared, RemuxOutcome> {
-    prepare_with_frame_prefixes(plan, false)
+    prepare_with_frame_prefixes(plan, false, Ok(Budget::default()))
 }
 
-fn prepare_with_frame_prefixes(plan: Selection<'_>, restore_headers: bool) -> Result<Prepared, RemuxOutcome> {
+fn prepare_with_frame_prefixes(
+    plan: Selection<'_>,
+    restore_headers: bool,
+    analysis_budget: Result<Budget, &'static str>,
+) -> Result<Prepared, RemuxOutcome> {
     let not_run = |what: &str, e: &dyn std::fmt::Display| RemuxOutcome::NotRun(format!("{what}: {e}"));
     let mut source = match Input::open(plan.input).and_then(ReaderSource::new) {
         Ok(source) => source,
@@ -1005,6 +1013,26 @@ fn prepare_with_frame_prefixes(plan: Selection<'_>, restore_headers: bool) -> Re
         return Err(RemuxOutcome::NotRun(
             "the AAC ADTS filter requires a TS AAC stream".to_owned(),
         ));
+    }
+    if ts_aac && !plan.ts_output && !plan.audio_decoded {
+        let budget = analysis_budget.map_err(|reason| RemuxOutcome::NotRun(reason.to_owned()))?;
+        if budget != Budget::default() {
+            let measured =
+                sme_media::probe::probe_with_budget(&mut source, budget).map_err(|e| not_run("TS AAC analysis", &e))?;
+            let report =
+                || RemuxOutcome::NotRun("the requested TS analysis did not find the mapped AAC stream".to_owned());
+            let stream = probe.streams.get_mut(audio).ok_or_else(report)?;
+            let analyzed = measured
+                .streams
+                .get(audio)
+                .filter(|analyzed| {
+                    analyzed.codec == stream.codec
+                        && analyzed.ffprobe_extra.as_ref().and_then(|extra| extra.id)
+                            == stream.ffprobe_extra.as_ref().and_then(|extra| extra.id)
+                })
+                .ok_or_else(report)?;
+            stream.bit_rate = analyzed.bit_rate;
+        }
     }
     let offset_us = input_offset_us(plan.offset, plan.start_us, &probe)?;
     // The container is read from the bytes, not the name (a `.mkv` that is an MP4 is run as an MP4).
@@ -1581,7 +1609,11 @@ pub fn run_with_resume(plan: &RemuxPlan, clock: &dyn Clock, resume: &mut Resume)
         mut tracks,
         streams,
         payloads,
-    } = match prepare_with_frame_prefixes(plan.selection(), plan.ts.is_none() && plan.video_x264.is_none()) {
+    } = match prepare_with_frame_prefixes(
+        plan.selection(),
+        plan.ts.is_none() && plan.video_x264.is_none(),
+        plan.analysis_budget,
+    ) {
         Ok(prepared) => prepared,
         Err(outcome) => return outcome,
     };
@@ -1728,10 +1760,13 @@ fn ts_tracks(
 
             _ => {
                 let rate = stream.sample_rate.unwrap_or(0);
-                let exact = if probe.format.container == Container::Matroska {
-                    rate != 0 && rate % 1000 == 0
-                } else {
-                    u64::from(rate) == track.time_base.den && track.time_base.num == 1
+                let exact = match probe.format.container {
+                    Container::Matroska => rate != 0 && rate % 1000 == 0,
+                    // TS input at 44.1 kHz keeps its original packet clock for TS output.
+                    Container::MpegTs { .. } if rate == 44_100 => {
+                        track.time_base.num == 1 && track.time_base.den == 90_000
+                    }
+                    _ => u64::from(rate) == track.time_base.den && track.time_base.num == 1,
                 };
                 if !exact {
                     return Err(not_run("an audio time base the 90 kHz rescale does not reproduce"));

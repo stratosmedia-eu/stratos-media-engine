@@ -9,7 +9,7 @@ are not counted.
 
 | Area | Rows | served | built | called | planned | later | no | Score |
 |------|------| ------ | ----- | ------ | ------- | ----- | -- |-------|
-| Containers (demux / mux) | 99 | 48 | 51 | 0 | 0 | 0 | 0 | 48.5 % |
+| Containers (demux / mux) | 99 | 49 | 50 | 0 | 0 | 0 | 0 | 49.5 % |
 | Video codecs | 7 | 0 | 0 | 1 | 6 | 0 | 0 | 0.0 % |
 | Audio codecs | 13 | 9 | 1 | 0 | 3 | 0 | 0 | 69.2 % |
 | Hardware paths (decode → filter → encode, zero-copy) | 9 | 0 | 0 | 0 | 1 | 8 | 0 | 0.0 % |
@@ -19,6 +19,6 @@ are not counted.
 | Player needs (when SME runs inside a player) | 14 | 0 | 0 | 0 | 0 | 14 | 0 | 0.0 % |
 | Libraries jellyfin-ffmpeg builds with (E-12) | 16 | 0 | 0 | 2 | 3 | 10 | 1 | 0.0 % |
 | Network protocols and live (E-12, `LIVE.md`) | 5 | 0 | 0 | 0 | 5 | 0 | 0 | 0.0 % |
-| **Total** | **224** | **83** | **55** | **3** | **39** | **42** | **2** | **37.4 %** |
+| **Total** | **224** | **84** | **54** | **3** | **39** | **42** | **2** | **37.8 %** |
 
 Files ported from upstream with provenance (`UPSTREAM.md`): **305**.

@@ -128,8 +128,10 @@ pub struct StreamState {
     pub params_known: bool,
     /// `frame_delay_evidence`: a video packet whose DTS and PTS differ.
     pub frame_delay_evidence: bool,
-    /// `duration_count` of the frame-rate guess (kept 0 until the `rfps` port lands with the first video format).
+    /// `duration_count`: the number of positive DTS intervals used by the frame-rate counter.
     pub duration_count: u64,
+    rfps_last_dts: Option<i64>,
+    rfps_duration_sum: i64,
 }
 
 /// What the loop ends with.
@@ -238,8 +240,11 @@ pub fn run_with_budget(source: &mut dyn PacketSource, budget: limits::Budget) ->
                 }
             }
         }
-        if setup.kind == StreamKind::Video && matches!((packet.dts, packet.pts), (Some(dts), Some(pts)) if dts != pts) {
-            state.frame_delay_evidence = true;
+        if setup.kind == StreamKind::Video {
+            count_frame_intervals(state, packet.dts);
+            if matches!((packet.dts, packet.pts), (Some(dts), Some(pts)) if dts != pts) {
+                state.frame_delay_evidence = true;
+            }
         }
         state.params_known = packet.params_known;
         state.frames += 1;
@@ -275,6 +280,19 @@ fn stream_done(setup: &StreamSetup, state: &StreamState, no_timestamps: bool) ->
         && state.frames < ts_probe
         && matches!(setup.kind, StreamKind::Video | StreamKind::Audio);
     !waits_for_dts
+}
+
+/// Records the DTS interval used by `ff_rfps_add_frame` (`demux.c:2336–2368,2391–2392`).
+fn count_frame_intervals(state: &mut StreamState, dts: Option<i64>) {
+    let Some(dts) = dts else { return };
+    let previous = state.rfps_last_dts.replace(dts);
+    if let Some(duration) = previous.and_then(|last| dts.checked_sub(last))
+        && (1..i64::MAX).contains(&duration)
+        && let Some(sum) = state.rfps_duration_sum.checked_add(duration)
+    {
+        state.rfps_duration_sum = sum;
+        state.duration_count += 1;
+    }
 }
 
 /// The non-increasing and discontinuous DTS checks and the stored DTS values (`demux.c:2846-2875`).
@@ -474,6 +492,27 @@ mod tests {
         packet.stream = 3;
         let mut source = script(vec![packet]);
         assert!(matches!(run(&mut source), Err(Error::Malformed(_))));
+    }
+
+    #[test]
+    fn reordered_video_reaches_the_completed_stream_duration_limit() {
+        let packets = (0..20)
+            .map(|index| Packet {
+                pts: Some((index + 2) * 90_000),
+                ..audio_packet(10, 90_000, Some(index * 90_000))
+            })
+            .collect();
+        let mut source = script(packets);
+        source.no_header = true;
+        let video = source.setups.first_mut().expect("video setup");
+        video.kind = StreamKind::Video;
+        video.frame_rates_known = true;
+        let analysis = run(&mut source).expect("analysis");
+        assert_eq!(analysis.stop, Stop::AnalyzeDuration { stream: 0 });
+        assert_eq!(analysis.packets, 8);
+        let state = analysis.streams.first().expect("video state");
+        assert_eq!(state.duration_count, 6);
+        assert!(state.frame_delay_evidence);
     }
 
     #[test]

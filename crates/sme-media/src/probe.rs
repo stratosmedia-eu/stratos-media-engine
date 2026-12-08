@@ -860,7 +860,12 @@ pub fn probe(source: &mut dyn ByteSource) -> Result<ProbeResult> {
     probe_with_budget(source, crate::analysis::limits::Budget::default())
 }
 
-fn probe_with_budget(source: &mut dyn ByteSource, budget: crate::analysis::limits::Budget) -> Result<ProbeResult> {
+/// Probes a byte source using the requested limits for packet-driven stream analysis.
+///
+/// # Errors
+///
+/// As [`probe`]. A packet analysis beyond the reader's supported bounds is unsupported.
+pub fn probe_with_budget(source: &mut dyn ByteSource, budget: crate::analysis::limits::Budget) -> Result<ProbeResult> {
     match detect(source)? {
         Container::Mp4 => crate::mp4::probe::probe(source),
         Container::Matroska => crate::matroska::probe::probe(source),

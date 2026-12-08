@@ -176,7 +176,7 @@ Columns: our file · upstream folder (`upstream/<folder>`) · source paths (back
 | `crates/sme-media/src/au_probe.rs` | upstream/ffmpeg | `libavformat/au.c` (`au_probe`, `au_read_header`) | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-media/src/adx_probe.rs` | upstream/ffmpeg | `libavformat/adxdec.c` (`adx_probe`, `adx_read_header`) | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-cli/src/probe_mode.rs` | upstream/jellyfin-ffmpeg | `libavutil/eval.c` | `7250de8375a4` | LGPL-2.1-or-later |
-| `crates/sme-media/src/analysis/mod.rs` | upstream/ffmpeg | `libavformat/demux.c` (`avformat_find_stream_info`'s loop: the stop rules, `read_size`, the DTS checks, the analysed time) | `1041abdc962f` | LGPL-2.1-or-later |
+| `crates/sme-media/src/analysis/mod.rs` | upstream/ffmpeg | `libavformat/demux.c` (`avformat_find_stream_info`'s loop: the stop rules, `read_size`, the DTS checks, the analysed time, `ff_rfps_add_frame` interval count) | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-media/src/analysis/limits.rs` | upstream/ffmpeg | `libavformat/demux.c` (the analyze durations, `fps_analyze_framecount`), `libavformat/options_table.h` (`probesize`, `analyzeduration`, `max_ts_probe`) | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-media/src/analysis/timings.rs` | upstream/ffmpeg | `libavformat/demux.c` (`estimate_timings`, `estimate_timings_from_bit_rate`, `fill_all_stream_timings`, `update_stream_timings`), `libavutil/mathematics.c` (`av_rescale_rnd`, `av_rescale_q`) | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-media/src/analysis/timings/pts.rs` | upstream/jellyfin-ffmpeg | `libavformat/demux.c` (`estimate_timings_from_pts`) | `7250de8375a4` | LGPL-2.1-or-later |
@@ -422,10 +422,10 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 | `crates/sme-audio/src/dca/tables.rs` | upstream/ffmpeg | `libavcodec/{dcadata.c,dcahuff.c}` (generated) | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-audio/src/dca/mod.rs` | upstream/ffmpeg | `libavcodec/dcadec.c` | `1041abdc962f` | LGPL-2.1-or-later |
 | `scripts/gen/dca_tables.py` | upstream/ffmpeg | `libavcodec/{dcadata.c,dcahuff.c}` | `1041abdc962f` | LGPL-2.1-or-later |
-| `crates/sme-media/src/ts_probe.rs` | upstream/jellyfin-ffmpeg | `libavformat/mpegts.c` (`mpegts_probe` and DVB descriptors), `libavcodec/dvbsub_parser.c` (segment framing) | `7250de8375a4` | LGPL-2.1-or-later |
+| `crates/sme-media/src/ts_probe.rs` | upstream/jellyfin-ffmpeg | `libavformat/mpegts.c` (`mpegts_probe`, private PES probing, DVB descriptors), `libavcodec/dvbsub_parser.c` (segment framing), `libavcodec/{h264_parser,hevc/parser}.c` (access-unit emission), `libavformat/aacdec.c` (ADTS probe threshold) | `7250de8375a4` | LGPL-2.1-or-later |
 | `crates/sme-cli/src/probe_json.rs` | upstream/jellyfin-ffmpeg | `fftools/textformat/tf_default.c` and `fftools/ffprobe.c` (default section layout and optional values) | `7250de8375a4` | LGPL-2.1-or-later |
-| `crates/sme-media/src/ts_probe/video.rs` | upstream/jellyfin-ffmpeg | `libavcodec/bsf/extract_extradata.c` (`extract_extradata_h2645`, `extract_extradata_mpeg12`) | `7250de8375a4` | LGPL-2.1-or-later |
-| `crates/sme-media/src/remux/ts_source.rs` | upstream/jellyfin-ffmpeg | `libavformat/mpegts.c` (timestamp seek), `libavformat/hevc.c` (HEVC sample entry), `fftools/ffmpeg_demux.c` (decode-time seek adjustment) | `7250de8375a4` | LGPL-2.1-or-later |
+| `crates/sme-media/src/ts_probe/video.rs` | upstream/jellyfin-ffmpeg | `libavcodec/bsf/extract_extradata.c` (`extract_extradata_h2645`, `extract_extradata_mpeg12`), `libavformat/demux.c` (parsed frame duration) | `7250de8375a4` | LGPL-2.1-or-later |
+| `crates/sme-media/src/remux/ts_source.rs` | upstream/jellyfin-ffmpeg | `libavformat/mpegts.c` (timestamp seek), `libavformat/hevc.c` (HEVC sample entry), `fftools/ffmpeg_demux.c` (decode-time seek adjustment), `libavformat/demux.c` and `libavutil/mathematics.c` (audio timestamp interpolation) | `7250de8375a4` | LGPL-2.1-or-later |
 
 ### Unicode subtitle mapping data
 

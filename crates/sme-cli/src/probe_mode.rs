@@ -73,7 +73,7 @@ pub(crate) fn budget_count(text: &str) -> Option<u64> {
 }
 
 /// The last occurrence of an option is the effective value.
-fn budget(options: &[Opt]) -> Result<Budget, &'static str> {
+pub(crate) fn budget(options: &[Opt]) -> Result<Budget, &'static str> {
     let count = |name, default| match options.iter().rev().find(|opt| opt.name == name) {
         Some(Opt {
             value: OptValue::Text(value),

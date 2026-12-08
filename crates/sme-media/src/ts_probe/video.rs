@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
-// Copyright (c) Stratos Contributors. Modified: extract stream parameter sets for MPEG-TS probing.
+// Copyright (c) 2000, 2001, 2002 Fabrice Bellard
+// Copyright (c) Stratos Contributors. Modified: MPEG-TS parameter extraction and frame timing.
 // Derived from: jellyfin-ffmpeg/libavcodec/bsf/extract_extradata.c @ 7250de8375a4
+// Derived from: jellyfin-ffmpeg/libavformat/demux.c @ 7250de8375a4
 
 //! H.264, HEVC and MPEG-2 transport-stream analysis for one progressive picture per PES.
 
@@ -23,9 +25,11 @@ pub(crate) enum Encoding {
 pub(crate) struct Video {
     encoding: Encoding,
     config: Vec<u8>,
+    parameters: Option<Parameters>,
+    first_dts: Option<i64>,
     last_dts: Option<i64>,
-    step: Option<i64>,
     presentation: Vec<i64>,
+    presentation_before_decode: bool,
 }
 
 impl Video {
@@ -33,13 +37,15 @@ impl Video {
         Self {
             encoding,
             config: Vec::new(),
+            parameters: None,
+            first_dts: None,
             last_dts: None,
-            step: None,
             presentation: Vec::new(),
+            presentation_before_decode: false,
         }
     }
 
-    pub(super) fn feed(&mut self, data: &[u8], pts: i64, dts: i64) -> Result<()> {
+    pub(super) fn feed(&mut self, data: &[u8], pts: i64, dts: i64) -> Result<i64> {
         let sets = if self.encoding == Encoding::Mpeg2 {
             mpeg2_headers(data)?.to_vec()
         } else {
@@ -50,21 +56,38 @@ impl Video {
         }
         if !sets.is_empty() {
             if self.config.is_empty() {
+                self.parameters = Some(match self.encoding {
+                    Encoding::Avc => avc_parameters(&sets)?,
+                    Encoding::Hevc => hevc_parameters(&sets)?,
+                    Encoding::Mpeg2 => mpeg2_parameters(&sets)?,
+                });
                 self.config = sets;
             } else if self.config != sets {
-                return Err(UNSUPPORTED);
+                return Err(Error::Unsupported("MPEG-TS video parameter sets changed"));
             }
         }
-        if let Some(last) = self.last_dts {
-            let step = dts.checked_sub(last).filter(|step| *step > 0).ok_or(UNSUPPORTED)?;
-            if self.step.is_some_and(|previous| previous != step) {
-                return Err(UNSUPPORTED);
-            }
-            self.step = Some(step);
+        let period = self.period()?;
+        let first = *self.first_dts.get_or_insert(dts);
+        if frame_index(period, first, dts) != Some(self.presentation.len() as i128) {
+            return Err(Error::Unsupported("MPEG-TS video DTS does not follow its frame period"));
         }
         self.last_dts = Some(dts);
         self.presentation.push(pts);
-        Ok(())
+        self.presentation_before_decode |= pts < dts;
+        // compute_pkt_fields rounds a synthesized packet duration down, even when DTS steps alternate.
+        Ok((period.num / period.den) as i64)
+    }
+
+    fn period(&self) -> Result<Rational> {
+        let (units, scale) = self.parameters.as_ref().ok_or(UNSUPPORTED)?.timing;
+        if units == 0 || scale == 0 {
+            return Err(UNSUPPORTED);
+        }
+        let divisor = if self.encoding == Encoding::Avc { 2 } else { 1 };
+        Ok(Rational {
+            num: CLOCK as u64 * divisor * u64::from(units),
+            den: u64::from(scale),
+        })
     }
 
     pub(crate) fn annex_b_headers(&self, data: &[u8]) -> Result<Vec<u8>> {
@@ -106,21 +129,15 @@ impl Video {
                     sets.extend_from_slice(nal);
                 }
                 (false, 6) | (true, 39 | 40) if unregistered_user_data(nal, header) => {}
-                _ => return Err(UNSUPPORTED),
+                _ => return Err(Error::Unsupported("MPEG-TS unsupported video NAL unit")),
             }
         }
         if pictures != 1 || aud != 1 {
-            return Err(UNSUPPORTED);
+            return Err(Error::Unsupported(
+                "MPEG-TS video PES does not carry one AUD and one picture",
+            ));
         }
         Ok(sets)
-    }
-
-    pub(super) fn duration(&self) -> Result<i64> {
-        let step = self.step.ok_or(UNSUPPORTED)?;
-        if self.presentation.len() < 5 {
-            return Err(UNSUPPORTED);
-        }
-        Ok(step)
     }
 
     pub(super) fn end_packet_duration(&self, data: &[u8]) -> Result<i64> {
@@ -132,36 +149,40 @@ impl Video {
         if !later.is_empty() && self.config != later {
             return Err(UNSUPPORTED);
         }
-        self.duration()
+        let period = self.period()?;
+        Ok((period.num / period.den) as i64)
     }
 
-    pub(super) fn apply(mut self, stream: &mut StreamInfo) -> Result<()> {
-        let step = self.duration()?;
+    pub(super) fn apply(mut self, stream: &mut StreamInfo, complete: bool) -> Result<()> {
+        if self.presentation.len() < 5 {
+            return Err(UNSUPPORTED);
+        }
+        let period = self.period()?;
         self.presentation.sort_unstable();
-        if !self
-            .presentation
-            .windows(2)
-            .all(|pair| matches!(pair, [a, b] if b.checked_sub(*a) == Some(step)))
-        {
-            return Err(UNSUPPORTED);
+        let first = *self.presentation.first().ok_or(UNSUPPORTED)?;
+        let last_dts = i128::from(self.last_dts.ok_or(UNSUPPORTED)?);
+        let mut previous = 0;
+        for &pts in self.presentation.iter().skip(1) {
+            let frame = frame_index(period, first, pts).ok_or(UNSUPPORTED)?;
+            let next = previous + 1;
+            // A probe that stops mid-GOP can omit presentation times not yet due in decode order.
+            let expected = i128::from(first) * i128::from(period.den) + next * i128::from(period.num);
+            let pending = !complete
+                && !self.presentation_before_decode
+                && frame > next
+                && expected > (last_dts + 1) * i128::from(period.den);
+            if frame != next && !pending {
+                return Err(Error::Unsupported("MPEG-TS video presentation times have a gap"));
+            }
+            previous = frame;
         }
-        let params = match self.encoding {
-            Encoding::Avc => avc_parameters(&self.config)?,
-            Encoding::Hevc => hevc_parameters(&self.config)?,
-            Encoding::Mpeg2 => mpeg2_parameters(&self.config)?,
-        };
-        let (units, scale) = params.timing;
-        let divisor = if self.encoding == Encoding::Avc { 2 } else { 1 };
-        if i128::from(step) * i128::from(scale) != i128::from(CLOCK) * divisor * i128::from(units) {
-            return Err(UNSUPPORTED);
-        }
+        let params = self.parameters.ok_or(UNSUPPORTED)?;
         let (width, height) = params.size;
         let color = params.color;
         if !color.known {
             return Err(UNSUPPORTED);
         }
-        let (num, den) =
-            crate::video::y4m::reduce(90_000, u64::try_from(step).map_err(|_| UNSUPPORTED)?).ok_or(UNSUPPORTED)?;
+        let (num, den) = crate::video::y4m::reduce(CLOCK as u64 * period.den, period.num).ok_or(UNSUPPORTED)?;
         let rate = Rational {
             num: u64::from(num),
             den: u64::from(den),
@@ -210,6 +231,16 @@ impl Video {
         stream.codec_private = self.config;
         Ok(())
     }
+}
+
+/// Resolves timestamps on an integral or fractional CFR grid, allowing one tick for timestamp rounding.
+fn frame_index(period: Rational, origin: i64, timestamp: i64) -> Option<i128> {
+    let ticks = i128::from(timestamp.checked_sub(origin)?);
+    let num = i128::from(period.num);
+    let den = i128::from(period.den);
+    let scaled = ticks * den;
+    let index = (scaled + num / 2) / num;
+    (scaled >= 0 && (index * num - scaled).abs() <= den).then_some(index)
 }
 
 struct Parameters {

@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Copyright (c) 2002-2003 Fabrice Bellard
 // Copyright (c) 2014 Tim Walker
+// Copyright (c) 2005-2012 Michael Niedermayer <michaelni@gmx.at>
 // Copyright (c) Stratos Contributors. Modified: TS input for fragmented MP4.
 // Derived from: jellyfin-ffmpeg/libavformat/mpegts.c @ 7250de8375a4
 // Derived from: jellyfin-ffmpeg/libavformat/hevc.c @ 7250de8375a4
 // Derived from: jellyfin-ffmpeg/fftools/ffmpeg_demux.c @ 7250de8375a4
+// Derived from: jellyfin-ffmpeg/libavformat/demux.c @ 7250de8375a4
+// Derived from: jellyfin-ffmpeg/libavutil/mathematics.c @ 7250de8375a4
 
 //! A stable single-program TS source for the MP4-based remux writers. A streaming
 //! validation pass checks continuity before the writers begin. The second pass
@@ -93,6 +96,7 @@ struct Track {
     video: Option<Video>,
     config: Vec<u8>,
     audio_format: Option<(AudioFormat, u32)>,
+    sample_rate: Option<u32>,
     init: TrackInit,
     duration: u32,
     next_dts: Option<i64>,
@@ -142,7 +146,7 @@ impl Track {
             }
             self.next_dts = dts.checked_add(i64::from(self.duration));
         } else {
-            let rate = i64::from(self.init.timescale);
+            let rate = i64::from(self.sample_rate.ok_or(STREAM)?);
             let mut bytes = pes.data.as_slice();
             let mut samples = 0i64;
             while !bytes.is_empty() {
@@ -207,6 +211,15 @@ impl Store {
         }
         Ok(ByteRange { offset, size })
     }
+}
+
+/// Advances the parsed AAC timestamp on the sample grid (`mathematics.c:191–213`, `demux.c:1142–1144`).
+fn next_aac_timestamp(timestamp: i64, samples: i64, rate: i64) -> i64 {
+    let frame_time = (samples, rate);
+    let frame = rescale_q(timestamp, TS_TIME, frame_time);
+    let current = rescale_q(frame, frame_time, TS_TIME);
+    let next = rescale_q(frame + 1, frame_time, TS_TIME);
+    timestamp + (next - current)
 }
 
 /// The transformed packet bytes consumed by the remux writers.
@@ -330,6 +343,10 @@ impl TsPacketSource {
                         .ok_or(STREAM)?;
                     (Some(Video::new(encoding)), duration)
                 }
+                CodecId::Aac | CodecId::Ac3 if info.sample_rate == Some(44_100) => {
+                    init.timescale = if transport_packets { CLOCK as u32 } else { 44_100 };
+                    (None, if codec == CodecId::Aac { 1024 } else { 1536 })
+                }
                 CodecId::Aac | CodecId::Ac3 | CodecId::Eac3 if info.sample_rate == Some(48_000) => {
                     (None, if codec == CodecId::Aac { 1024 } else { 1536 })
                 }
@@ -342,6 +359,7 @@ impl TsPacketSource {
                 video,
                 config: info.codec_private.clone(),
                 audio_format: None,
+                sample_rate: info.sample_rate,
                 init,
                 duration,
                 next_dts: None,
@@ -460,12 +478,13 @@ impl TsPacketSource {
         let (dts, pts) = track.timestamps(&pes)?;
         let key = track.audio() || track.video_key(&pes.data);
         let mut store = self.store.borrow_mut();
-        let mut add = |dts, pts, keyframe, data| -> Result<()> {
+        let timescale = i64::from(track.init.timescale);
+        let mut add = |dts, pts, duration, keyframe, data| -> Result<()> {
             track.pending.push_back(Packet {
                 stream: track.stream,
                 dts,
                 pts: Some(pts),
-                duration: track.duration,
+                duration,
                 keyframe,
                 data: store.insert(data)?,
             });
@@ -478,9 +497,16 @@ impl TsPacketSource {
             } else {
                 to_length_prefixed(&pes.data)?
             };
-            add(dts + self.offset_ticks, pts + self.offset_ticks, key, data)?;
+            add(
+                dts + self.offset_ticks,
+                pts + self.offset_ticks,
+                track.duration,
+                key,
+                data,
+            )?;
         } else {
-            let mut dts = rescale_q(dts + self.offset_ticks, TS_TIME, (1, i64::from(track.init.timescale)));
+            let rate = i64::from(track.sample_rate.ok_or(STREAM)?);
+            let mut timestamp = dts;
             let mut bytes = pes.data.as_slice();
             while !bytes.is_empty() {
                 let (audio, length, _) = audio_frame(&track.codec, bytes)?;
@@ -490,9 +516,18 @@ impl TsPacketSource {
                 } else {
                     0
                 };
+                let dts = rescale_q(timestamp + self.offset_ticks, TS_TIME, (1, timescale));
+                let samples = i64::from(audio.samples);
+                let ticks = samples * CLOCK / rate;
+                let duration = if timescale == CLOCK {
+                    u32::try_from(ticks).map_err(|_| STREAM)?
+                } else {
+                    audio.samples
+                };
                 add(
                     dts,
                     dts,
+                    duration,
                     true,
                     frame
                         .get(prefix..)
@@ -500,7 +535,13 @@ impl TsPacketSource {
                         .ok_or(STREAM)?
                         .to_vec(),
                 )?;
-                dts += i64::from(audio.samples);
+                // parse_packet supplies an already-truncated duration for AC-3. AAC lets
+                // compute_pkt_fields advance using the exact sample period.
+                timestamp = if track.codec == CodecId::Aac && rate == 44_100 {
+                    next_aac_timestamp(timestamp, samples, rate)
+                } else {
+                    timestamp + ticks
+                };
                 bytes = rest;
             }
         }
@@ -526,10 +567,11 @@ impl PacketSource for TsPacketSource {
             .tracks
             .iter_mut()
             .filter(|track| !track.pending.is_empty())
-            .min_by_key(|track| {
-                let dts = track.pending.front().map_or(0, |packet| packet.dts);
-                // Compare the two supported time bases exactly.
-                i128::from(dts) * i128::from(720_000 / track.init.timescale)
+            .min_by(|a, b| {
+                let a_dts = a.pending.front().map_or(0, |packet| packet.dts);
+                let b_dts = b.pending.front().map_or(0, |packet| packet.dts);
+                (i128::from(a_dts) * i128::from(b.init.timescale))
+                    .cmp(&(i128::from(b_dts) * i128::from(a.init.timescale)))
             });
         Ok(next.and_then(|track| track.pending.pop_front()))
     }
