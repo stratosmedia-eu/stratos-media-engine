@@ -7,11 +7,12 @@
 // Derived from: jellyfin-ffmpeg/libavformat/mux.c @ 7250de8375a4
 // Derived from: jellyfin-ffmpeg/libavcodec/decode.c @ 7250de8375a4
 // Derived from: jellyfin-ffmpeg/libavformat/movenc.c @ 7250de8375a4
+// Derived from: jellyfin-ffmpeg/fftools/ffmpeg_demux.c @ 7250de8375a4
 // Modified: Order encoded audio and video, handle AAC decoder priming, and check if the AC-3 init can be written.
 
-//! Audio re-encoded to AC-3 inside an HLS remux: Jellyfin's `-codec:a:0 ac3 -ac <n> -ab <b>` with the video
+//! Audio re-encoded inside an HLS remux: Jellyfin's `-codec:a:0 ac3|eac3 -ac <n> -ab <b>` with the video
 //! copied. The packets of the mapped AC-3 or E-AC-3 audio stream are decoded (float decoder, like FFmpeg's `ac3`/`eac3`
-//! decoders), cut into 1536-sample frames and encoded by the float AC-3 encoder; every other packet passes through.
+//! decoders), cut into 1536-sample frames and encoded by the float AC-3 family encoder; every other packet passes through.
 //! **DTS** is a third source: the core decoder of [`sme_audio::dca`] gives the same float planes; FFmpeg's DTS
 //! decoder attaches no downmix metadata, so a 5.1 to stereo mix uses libswresample's default levels (centre and
 //! surround at 1/sqrt 2).
@@ -40,7 +41,7 @@
 
 use crate::malformed::{Error, Malformed, Result};
 use crate::probe::{Container, Rational, StreamInfo};
-use crate::remux::mkv_audio::{aac_entry, ac3_entry};
+use crate::remux::mkv_audio::{aac_entry, ac3_entry, eac3_entry};
 use crate::remux::mkv_remux::rescale_delta;
 use crate::remux::segmenter::{Decision, PacketInfo, Segmenter};
 use crate::remux::session::{ByteRange, Packet, PacketSource};
@@ -48,7 +49,7 @@ use crate::source::ByteSource;
 use sme_audio::aac_dec::{AacDecoder, MAX_FRAME_BYTES as MAX_AAC_PACKET_BYTES};
 use sme_audio::aac_enc::{AacEncoder, AacPacket};
 use sme_audio::ac3::decoder::{Ac3Decoder, DecoderOptions, DownmixInfo, Pcm};
-use sme_audio::ac3::encoder::{Ac3Encoder, EncoderOptions, Precision, Samples};
+use sme_audio::ac3::encoder::{Ac3Encoder, Codec, EncoderOptions, Precision, Samples};
 use sme_audio::dca::DcaDecoder;
 use sme_audio::flac::{self, StreamFormat as FlacFormat};
 pub use sme_audio::rematrix::{LAYOUT_5POINT1, LAYOUT_5POINT1_BACK, LAYOUT_STEREO, Mix6to2, default_layout};
@@ -90,8 +91,27 @@ const MAX_QUEUED_PACKETS: usize = 1 << 22;
 pub enum OutputCodec {
     /// `-codec:a:0 ac3`.
     Ac3,
+    /// `-codec:a:0 eac3`.
+    Eac3,
     /// `-codec:a:0 aac`.
     Aac,
+}
+
+/// The accurate-seek trim in the mapped audio clock (`ffmpeg_demux.c`). Retained input times include their origin.
+///
+/// # Errors
+///
+/// A seek plus its input origin that does not fit the microsecond clock.
+pub fn trim_start_us(seek: Option<i64>, copy_timestamps: bool, origin_us: i64) -> Result<Option<i64>> {
+    seek.map(|us| {
+        if copy_timestamps {
+            us.checked_add(origin_us)
+                .ok_or(Error::Unsupported("an audio seek beyond the input timeline"))
+        } else {
+            Ok(0)
+        }
+    })
+    .transpose()
 }
 
 /// The codec of the audio that is decoded.
@@ -300,7 +320,7 @@ impl Encoder {
     /// Samples per frame.
     fn frame_samples(&self) -> usize {
         match self {
-            Self::Ac3(_) => FRAME_SAMPLES,
+            Self::Ac3(encoder) => encoder.frame_samples(),
             Self::Aac(_) => AAC_FRAME_SAMPLES,
         }
     }
@@ -569,37 +589,87 @@ impl Ac3TranscodeSource {
     /// MOV needs an AC-3 packet to write `dac3` (`movenc.c:415–427`). A seek can leave only video before the
     /// first HLS cut, where FFmpeg tries to flush the init (`hlsenc.c:2504–2519`). Such a run must fall back.
     pub fn check_ac3_init(&mut self, hls_time_us: u64, video_time_base: Rational) -> Result<()> {
-        let mut segmenter = Segmenter::new(hls_time_us, 0, true);
-        let mut prefix = Vec::new();
-        while let Some(packet) = self.next_packet()? {
-            if packet.stream == self.audio {
-                self.queue.push_front(packet);
-                for video in prefix.into_iter().rev() {
-                    self.queue.push_front(video);
-                }
-                return Ok(());
-            }
-            let video = PacketInfo {
-                is_video: true,
-                keyframe: packet.keyframe,
-                pts: packet.pts,
-                time_base: video_time_base,
-            };
-            if matches!(segmenter.push(&video), Decision::Cut { .. }) {
-                break;
-            }
-            if prefix.len() == MAX_QUEUED_PACKETS {
-                return Err(Error::Unsupported("too many packets before the first AC-3 frame"));
-            }
-            prefix.push(packet);
-        }
-        Err(Error::Unsupported(
-            "an initial HLS fragment without AC-3 packets (REMUX-03)",
-        ))
+        self.first_fragment_audio(hls_time_us, Some(video_time_base), 1)
+            .map(|_| ())
     }
 
-    /// The sample entry of the encoded stream, without `btrt`: `ac-3` with `dac3`, or `mp4a` with an `esds` whose bit
-    /// rates are 0.
+    /// Prepares the E-AC-3 `dec3` from the frames available at the first HLS cut.
+    ///
+    /// # Errors
+    ///
+    /// A cut without encoded audio, an unreadable encoded packet, or a packet outside the supported E-AC-3 shape.
+    pub fn prepare_eac3_init(&mut self, hls_time_us: u64, video_time_base: Option<Rational>) -> Result<()> {
+        // `ac3_adjust_frame_size` starts with the short frame. If the bit rate needs alternating sizes, the
+        // second frame already has the maximum size. MOV's `handle_eac3` uses the largest rate seen before moov.
+        let ranges = self.first_fragment_audio(hls_time_us, video_time_base, 2)?;
+        let store = self.store.borrow();
+        let packets = ranges
+            .iter()
+            .map(|range| {
+                store
+                    .frames
+                    .iter()
+                    .find_map(|(offset, bytes)| (*offset == range.offset).then_some(bytes.as_slice()))
+                    .ok_or(Error::Unsupported("an E-AC-3 init packet is no longer available"))
+            })
+            .collect::<Result<Vec<_>>>()?;
+        self.first_entry = Some(eac3_entry(&packets, None)?.0);
+        Ok(())
+    }
+
+    /// Looks ahead only as far as the audio needed for the sample entry or the first cut, and replays the prefix.
+    fn first_fragment_audio(
+        &mut self,
+        hls_time_us: u64,
+        video_time_base: Option<Rational>,
+        count: usize,
+    ) -> Result<Vec<ByteRange>> {
+        let mut segmenter = Segmenter::new(hls_time_us, 0, video_time_base.is_some());
+        let audio_time_base = Rational {
+            num: 1,
+            den: u64::from(self.sample_rate),
+        };
+        let mut prefix = Vec::new();
+        let mut audio = Vec::with_capacity(count);
+        while let Some(packet) = self.next_packet()? {
+            if prefix.len() == MAX_QUEUED_PACKETS {
+                return Err(Error::Unsupported("too many packets before the first audio fragment"));
+            }
+            prefix.push(packet);
+            let is_video = packet.stream != self.audio;
+            let info = PacketInfo {
+                is_video,
+                keyframe: packet.keyframe,
+                pts: packet.pts,
+                time_base: if is_video {
+                    video_time_base.ok_or(Error::Unsupported("a video packet without its time base"))?
+                } else {
+                    audio_time_base
+                },
+            };
+            if matches!(segmenter.push(&info), Decision::Cut { .. }) {
+                break;
+            }
+            if !is_video {
+                audio.push(packet.data);
+                if audio.len() == count {
+                    break;
+                }
+            }
+        }
+        if audio.is_empty() {
+            return Err(Error::Unsupported(match self.params.codec {
+                OutputCodec::Eac3 => "an initial HLS fragment without E-AC-3 packets",
+                _ => "an initial HLS fragment without AC-3 packets (REMUX-03)",
+            }));
+        }
+        for packet in prefix.into_iter().rev() {
+            self.queue.push_front(packet);
+        }
+        Ok(audio)
+    }
+
+    /// The encoded stream's sample entry. The mux sets the `btrt` rates from [`Self::bit_rate`].
     pub fn sample_entry(&self) -> Option<&[u8]> {
         self.first_entry.as_deref()
     }
@@ -717,13 +787,18 @@ impl Ac3TranscodeSource {
                 return Err(Error::Unsupported("an audio time scale other than the sample rate"));
             }
             self.encoder = Some(match self.params.codec {
-                OutputCodec::Ac3 => {
+                OutputCodec::Ac3 | OutputCodec::Eac3 => {
                     let mut options = EncoderOptions::new(Precision::Float, frame.sample_rate, layout);
                     options.bit_rate = self.params.bit_rate;
-                    Encoder::Ac3(Box::new(
-                        Ac3Encoder::new(options)
-                            .map_err(|_| Error::Unsupported("the AC-3 encoder refuses the stream"))?,
-                    ))
+                    if self.params.codec == OutputCodec::Eac3 {
+                        options.codec = Codec::Eac3;
+                    }
+                    let encoder = Ac3Encoder::new(options)
+                        .map_err(|_| Error::Unsupported("the AC-3 family encoder refuses the stream"))?;
+                    if encoder.frame_samples() != FRAME_SAMPLES {
+                        return Err(Error::Unsupported("an E-AC-3 output frame with fewer than six blocks"));
+                    }
+                    Encoder::Ac3(Box::new(encoder))
                 }
                 OutputCodec::Aac => {
                     let layout = if layout == LAYOUT_5POINT1 {
@@ -945,7 +1020,10 @@ impl Ac3TranscodeSource {
     /// Stores an encoded frame and queues its packet in decode-time order.
     fn queue_packet(&mut self, bytes: Vec<u8>, time: i64, duration: i64) -> Result<()> {
         if self.first_entry.is_none() {
-            let (entry, _) = ac3_entry(&[&bytes])?;
+            let (entry, _) = match self.params.codec {
+                OutputCodec::Eac3 => eac3_entry(&[&bytes], None)?,
+                _ => ac3_entry(&[&bytes])?,
+            };
             self.first_entry = Some(entry);
         }
         let range = self.store.borrow_mut().push(bytes)?;
@@ -1028,15 +1106,16 @@ mod tests {
         }
     }
 
+    struct Packets(VecDeque<Packet>);
+
+    impl PacketSource for Packets {
+        fn next_packet(&mut self) -> Result<Option<Packet>> {
+            Ok(self.0.pop_front())
+        }
+    }
+
     #[test]
     fn ac3_init_requires_an_audio_packet_before_the_first_cut() {
-        struct Packets(VecDeque<Packet>);
-        impl PacketSource for Packets {
-            fn next_packet(&mut self) -> Result<Option<Packet>> {
-                Ok(self.0.pop_front())
-            }
-        }
-
         let fixture = include_bytes!("../../tests/fixtures/ac3/ac3_st_192k.ac3");
         let packet = |stream, dts, pts, size| Packet {
             stream,
@@ -1087,6 +1166,53 @@ mod tests {
         assert_eq!(ready.next_packet().expect("first video"), Some(start));
         assert_eq!(ready.next_packet().expect("first audio").expect("packet").stream, 1);
         assert_eq!(ready.next_packet().expect("video keyframe"), Some(cut));
+    }
+
+    #[test]
+    fn eac3_init_uses_only_the_frame_sizes_available_before_the_first_cut() {
+        let fixture = include_bytes!("../../tests/fixtures/ac3/ac3_noise_st_44k.ac3");
+        let first = crate::ac3_header::parse(fixture).expect("first frame");
+        assert_eq!(first.sample_rate, 44_100);
+        let packet = |dts| Packet {
+            stream: 0,
+            dts,
+            pts: Some(dts),
+            duration: 1536,
+            keyframe: true,
+            data: ByteRange {
+                offset: 0,
+                size: first.frame_size,
+            },
+        };
+        for (hls_time_us, bit_rate) in [(20_000, 191_000), (6_000_000, 192_000)] {
+            let (mut source, _) = Ac3TranscodeSource::open(
+                Box::new(Packets([packet(0), packet(1536)].into())),
+                0,
+                store(fixture).real,
+                vec![(0, 44_100)],
+                Ac3Params {
+                    source: SourceCodec::Ac3,
+                    codec: OutputCodec::Eac3,
+                    channels: 2,
+                    bit_rate: 192_000,
+                    volume: None,
+                },
+                None,
+                SourceClock {
+                    timing: SourceTiming::Samples,
+                    raw: None,
+                    pts_shift: 0,
+                },
+            )
+            .expect("open transcode");
+            source.prepare_eac3_init(hls_time_us, None).expect("first fragment");
+            let entry = source.sample_entry().expect("sample entry");
+            assert_eq!(&entry[4..8], b"ec-3");
+            assert_eq!(crate::fmp4::init::ac3_box_bit_rate(entry), Some(bit_rate));
+            assert_eq!(source.next_packet().expect("first packet").expect("first").dts, -256);
+            assert_eq!(source.next_packet().expect("second packet").expect("second").dts, 1280);
+            assert!(source.next_packet().expect("end").is_none());
+        }
     }
 
     #[test]

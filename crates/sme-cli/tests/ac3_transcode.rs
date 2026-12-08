@@ -516,7 +516,7 @@ fn sme_hands_every_other_shape_to_the_fallback_before_writing_a_file() {
         ("three channels", "stereo", "-codec:a:0 ac3 -ac 3 -ab 96000"),
         ("no bit rate", "stereo", "-codec:a:0 ac3 -ac 2"),
         ("no channels", "stereo", "-codec:a:0 ac3 -ab 96000"),
-        ("eac3 target", "stereo", "-codec:a:0 eac3 -ac 2 -ab 96000"),
+        ("eac3 above the HLS cap", "stereo", "-codec:a:0 eac3 -ac 2 -ab 640001"),
         ("copy with -ab", "stereo", "-codec:a:0 copy -ab 96000"),
     ];
     for (what, name, audio) in cases {

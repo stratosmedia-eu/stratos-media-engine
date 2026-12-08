@@ -194,10 +194,12 @@ fn decode_float(stream: &[u8]) -> Vec<f32> {
 /// 139.3 dB.
 #[test]
 fn e_ac3_encoder_matches_the_reference_within_the_stated_tolerance() {
+    let scalar = std::env::var_os("SME_EAC3_SCALAR_GOLDENS").map(std::path::PathBuf::from);
+    let directory = scalar.as_deref().unwrap_or_else(|| std::path::Path::new(DIR));
     let mut differing = Vec::new();
     let mut compared = 0;
     for case in cases() {
-        let path = format!("{DIR}/eenc_{}.eac3", case.name);
+        let path = directory.join(format!("eenc_{}.eac3", case.name));
         let Ok(want) = std::fs::read(&path) else {
             // the reference refused this case: so must we
             assert!(encode(&case).is_err(), "{}: the reference refuses it", case.name);
@@ -226,7 +228,19 @@ fn e_ac3_encoder_matches_the_reference_within_the_stated_tolerance() {
         );
         differing.push(case.name);
     }
+    eprintln!(
+        "E-AC-3: {} byte-identical, {} different of {compared}",
+        compared - differing.len(),
+        differing.len()
+    );
     assert!(compared >= 80, "only {compared} cases compared");
+    if scalar.is_some() {
+        assert!(
+            differing.is_empty(),
+            "the scalar reference must match exactly: {differing:?}"
+        );
+        return;
+    }
     // measured: 8 of 101 cases differ (float rounding, every one at 111 dB or more); a share, so that new cases can be
     // added without moving the line
     assert!(

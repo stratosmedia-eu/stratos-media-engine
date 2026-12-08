@@ -37,7 +37,9 @@ use sme_media::fmp4::init::{
 };
 use sme_media::matroska::packet_payloads::MatroskaPayloads;
 use sme_media::probe::{Container, StreamKind};
-use sme_media::remux::ac3_transcode::{Ac3TranscodeSource, Gain, OutputCodec, SourceClock, SourceCodec, SourceTiming};
+use sme_media::remux::ac3_transcode::{
+    Ac3TranscodeSource, Gain, OutputCodec, SourceClock, SourceCodec, SourceTiming, trim_start_us,
+};
 use sme_media::remux::builder::FragmentMode;
 use sme_media::remux::mkv_remux::{
     copy_encoder_name, open_remux_owned as open_matroska, open_remux_with_content_encodings,
@@ -54,7 +56,7 @@ use std::io::Write;
 use std::ops::ControlFlow;
 use std::time::Duration;
 
-/// The audio re-encoding of Jellyfin's HLS line, `-codec:a:0 ac3|aac -ac <channels> -ab <bit_rate>`.
+/// The audio re-encoding of Jellyfin's HLS line, `-codec:a:0 ac3|eac3|aac -ac <channels> -ab <bit_rate>`.
 pub use sme_media::remux::ac3_transcode::Ac3Params as Ac3Encode;
 
 /// The segment pattern as the run names segments. A `file:` URL without a folder (Stratos's
@@ -354,10 +356,10 @@ pub fn plan(command: &CommandLine) -> Result<RemuxPlan, &'static str> {
                 }
                 Some(StreamSpec::TypeIndex(StreamType::Audio, 0) | StreamSpec::Type(StreamType::Audio)) => {
                     match text(opt) {
-                        // The transcodes served: the audio re-encoded to AC-3 or AAC, video copied.
                         Some("ac3") if encode.is_none() => encode = Some(OutputCodec::Ac3),
+                        Some("eac3") if encode.is_none() => encode = Some(OutputCodec::Eac3),
                         Some("aac") if encode.is_none() => encode = Some(OutputCodec::Aac),
-                        Some("ac3" | "aac") => return Err("two audio encoders"),
+                        Some("ac3" | "eac3" | "aac") => return Err("two audio encoders"),
                         _ => copy_audio = true,
                     }
                 }
@@ -398,6 +400,7 @@ pub fn plan(command: &CommandLine) -> Result<RemuxPlan, &'static str> {
                 Some("copy") => copy_any_audio = true,
                 Some("aac") if encode.is_none() => encode = Some(OutputCodec::Aac),
                 Some("ac3") if encode.is_none() => encode = Some(OutputCodec::Ac3),
+                Some("eac3") if encode.is_none() => encode = Some(OutputCodec::Eac3),
                 _ => return Err("an audio codec the engine does not encode"),
             },
             // Jellyfin's `-strict -2` for Opus (and DTS, TrueHD) in MP4: lets the muxer take an experimental codec; it
@@ -1470,27 +1473,41 @@ fn transcode_audio(
             "an audio-only transcode source other than FLAC".to_owned(),
         ));
     }
+    if params.codec == OutputCodec::Eac3 && (plan.video_x264.is_some() || plan.config.make_non_negative) {
+        return Err(RemuxOutcome::NotRun(
+            "E-AC-3 output needs the HLS copy-video clock".to_owned(),
+        ));
+    }
     let params = Ac3Encode { source, ..params };
     let (packets, real) = input;
     let ticks: Vec<(usize, u64)> = tracks.iter().map(|t| (t.stream, u64::from(t.init.timescale))).collect();
     let clock = source_timing(plan, probe, audio, payloads)?;
-    // `atrim` after an input `-ss`: at the seek point on the file's time with `-copyts`, at 0 without (the times are
-    // already moved back by the seek).
-    let trim_us = if plan.copyts {
-        plan.start_us
-    } else {
-        plan.start_us.map(|_| 0)
-    };
+    // The TS packet source keeps the transport's clock on this fMP4 line. Add its origin to the requested seek.
+    let origin_us =
+        if plan.copyts && plan.start_us.is_some() && matches!(probe.format.container, Container::MpegTs { .. }) {
+            -input_offset_us(InputOffset::Start, None, probe)?
+        } else {
+            0
+        };
+    let trim_us = trim_start_us(plan.start_us, plan.copyts, origin_us).map_err(|e| not_run("audio transcode", &e))?;
     let (mut source, overlay) = Ac3TranscodeSource::open(packets, audio, real, ticks, params, trim_us, clock)
         .map_err(|e| not_run("AC-3 transcode", &e))?;
-    if params.codec == OutputCodec::Ac3
+    let video_time_base = tracks
+        .first()
+        .filter(|track| track.stream != audio)
+        .map(|track| track.time_base);
+    if params.codec == OutputCodec::Eac3 {
+        source
+            .prepare_eac3_init(plan.config.hls_time_us, video_time_base)
+            .map_err(|e| not_run("E-AC-3 transcode", &e))?;
+    } else if params.codec == OutputCodec::Ac3
         && plan.start_us.is_some()
         && plan.video_x264.is_none()
         && plan.config.fragment_mode == FragmentMode::Discontinuous
-        && let Some(video) = tracks.first().filter(|track| track.stream != audio)
+        && let Some(video_time_base) = video_time_base
     {
         source
-            .check_ac3_init(plan.config.hls_time_us, video.time_base)
+            .check_ac3_init(plan.config.hls_time_us, video_time_base)
             .map_err(|e| not_run("AC-3 transcode", &e))?;
     }
     let (Some(entry), Some(rate)) = (source.sample_entry(), source.bit_rate()) else {

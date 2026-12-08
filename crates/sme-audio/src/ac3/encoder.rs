@@ -1188,7 +1188,7 @@ impl Ac3Encoder {
         Ok(enc)
     }
 
-    /// Samples per channel in a frame (1536).
+    /// Samples per channel in a frame. AC-3 uses 1536, and E-AC-3 uses the configured block count.
     pub fn frame_samples(&self) -> usize {
         self.frame_len
     }
@@ -1198,7 +1198,7 @@ impl Ac3Encoder {
         AC3_BLOCK_SIZE
     }
 
-    /// The bit rate, rounded to the nearest AC-3 rate, in bits per second.
+    /// The bit rate in bits per second. AC-3 rounds to the nearest coded rate.
     pub fn bit_rate(&self) -> u32 {
         self.bit_rate
     }

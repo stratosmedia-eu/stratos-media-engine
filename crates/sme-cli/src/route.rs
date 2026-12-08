@@ -425,7 +425,7 @@ struct Copies {
     audio: bool,
     no_video: bool,
     audio_copy_unspecified: bool,
-    /// `-codec:a:0 ac3` or `aac`: the audio is re-encoded (HLS only).
+    /// `-codec:a:0 ac3`, `eac3`, or `aac`: audio re-encoding on HLS.
     audio_ac3: bool,
     /// The re-encoding is to AAC.
     audio_aac: bool,
@@ -453,9 +453,9 @@ fn remux_output_option(opt: &Opt, copies: &mut Copies) -> Check {
                     expect(opt, t == "copy")?;
                     copies.video = true;
                 }
-                // The transcodes: Jellyfin's `-codec:a:0 ac3|aac -ac <n> -ab <b>`; the plan checks
+                // The transcodes: Jellyfin's `-codec:a:0 ac3|eac3|aac -ac <n> -ab <b>`; the plan checks
                 // the rest.
-                Some(StreamType::Audio) if t == "ac3" || t == "aac" => {
+                Some(StreamType::Audio) if matches!(t, "ac3" | "eac3" | "aac") => {
                     expect(opt, !copies.audio_ac3)?;
                     copies.audio_ac3 = true;
                     copies.audio_aac = t == "aac";
@@ -507,7 +507,7 @@ fn remux_output_option(opt: &Opt, copies: &mut Copies) -> Check {
         ("acodec", _) if opt.spec.is_none() => {
             match t {
                 "copy" => copies.audio_copy_unspecified = true,
-                "aac" | "ac3" => {
+                "aac" | "ac3" | "eac3" => {
                     copies.audio_ac3 = true;
                     copies.audio_aac = t == "aac";
                 }
@@ -1489,10 +1489,15 @@ mod tests {
     }
 
     #[test]
-    fn route_the_ac3_transcode_line_is_handled_with_both_ac_and_ab() {
-        for (channels, rate) in [("1", "96000"), ("2", "192000"), ("6", "640000")] {
-            let line = REMUX.replace("-codec:a:0 copy", &format!("-codec:a:0 ac3 -ac {channels} -ab {rate}"));
-            assert_eq!(route(&line), Route::Handled(Family::DirectStreamHls), "{line}");
+    fn route_the_ac3_and_eac3_transcode_lines_with_both_ac_and_ab() {
+        for codec in ["ac3", "eac3"] {
+            for (channels, rate) in [("1", "96000"), ("2", "192000"), ("6", "640000")] {
+                let line = REMUX.replace(
+                    "-codec:a:0 copy",
+                    &format!("-codec:a:0 {codec} -ac {channels} -ab {rate}"),
+                );
+                assert_eq!(route(&line), Route::Handled(Family::DirectStreamHls), "{line}");
+            }
         }
     }
 
@@ -1514,7 +1519,8 @@ mod tests {
             "-codec:a:0 ac3 -ac 6 -ab 640000 -af volume=2:precision=fixed", // another precision
             "-codec:a:0 ac3 -ac 6 -ab 640000 -af volume=2 -af volume=2",    // twice
             "-codec:a:0 copy -af volume=2",                                 // a copy is not filtered
-            "-codec:a:0 eac3 -ac 6 -ab 640000",                             // the other encoder
+            "-codec:a:0 eac3 -ac 6 -ab 640001",                             // above the HLS cap
+            "-codec:a:0 eac3 -ac 8 -ab 640000",                             // 7.1 is outside the HLS line
             "-codec:a:0 copy -ac 6 -ab 640000",                             // the options mean nothing to a copy
             "-codec:a:0 copy -codec:a:0 ac3 -ac 6 -ab 64000",               // both
         ] {

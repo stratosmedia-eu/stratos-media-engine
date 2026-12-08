@@ -162,6 +162,15 @@ name 8.1.3-1 were measured with it.
   AAC Main, unknown SBR signalling, other layouts, 960-sample blocks and unsupported HLS command shapes delegate.
   On 31.42 seconds of 48 kHz 5.1 AAC-LC to 384 kb/s AAC with copied H.264, the release medians over three runs were
   12.731 s wall and 11.433 s CPU for `sme`, and 7.206 s wall and 7.757 s CPU for scalar FFmpeg.
+- **E-AC-3 as an HLS transcode target (AUD-06).** Jellyfin's copied-video fMP4 line accepts `-codec:a:0 eac3`
+  with `-ac 1|2|6` and `-ab` from 32,000 to 640,000. It uses the existing AC-3, E-AC-3, DTS core, AAC-LC and
+  FLAC source decoders, with input `-ss`, the 5.1-to-stereo mix, and `-af volume=<n>`. The audio-only FLAC line
+  also accepts `-acodec eac3`. The six-block encoder keeps the source sample rate. In the `ec-3` entry, `dec3`
+  records the largest packet bitrate seen before the first cut and `btrt` carries the encoder's requested bitrate. The first cut delegates when it has no encoded audio. Resampling, other channel layouts, larger bitrates,
+  video encoding and TS segment output delegate. All 101 encoder cases match pinned jellyfin-ffmpeg 8.1.3-2 with
+  `-cpuflags 0`. Its default SIMD output matches on 93 cases. The other eight decode to 111.3–139.3 dB SNR against
+  the scalar output. On 14 generated inputs, 20 HLS commands matched natively and two matched through fallback.
+  Playlists, media segments and init sample entries matched the scalar reference, with zero differences.
 - **Audio re-encoded to AAC on that line.** `-codec:a:0 aac -ac 1|2|6 -ab <b>` (32000 to 640000; Jellyfin's
   line for the native `aac` encoder, which it picks when the build has no `libfdk_aac`), optionally with
   `-profile:a aac_low` and Jellyfin's `-af volume=<n>`, from every source the AC-3 transcode serves (AC-3 or E-AC-3 in

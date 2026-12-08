@@ -11,7 +11,7 @@ are not counted.
 |------|------| ------ | ----- | ------ | ------- | ----- | -- |-------|
 | Containers (demux / mux) | 99 | 49 | 50 | 0 | 0 | 0 | 0 | 49.5 % |
 | Video codecs | 7 | 0 | 0 | 1 | 6 | 0 | 0 | 0.0 % |
-| Audio codecs | 13 | 9 | 1 | 0 | 3 | 0 | 0 | 69.2 % |
+| Audio codecs | 13 | 10 | 0 | 0 | 3 | 0 | 0 | 76.9 % |
 | Hardware paths (decode → filter → encode, zero-copy) | 9 | 0 | 0 | 0 | 1 | 8 | 0 | 0.0 % |
 | Filters | 17 | 2 | 0 | 0 | 11 | 4 | 0 | 11.8 % |
 | Subtitles | 16 | 12 | 3 | 0 | 0 | 0 | 1 | 80.0 % |
@@ -19,6 +19,6 @@ are not counted.
 | Player needs (when SME runs inside a player) | 14 | 0 | 0 | 0 | 0 | 14 | 0 | 0.0 % |
 | Libraries jellyfin-ffmpeg builds with (E-12) | 16 | 0 | 0 | 2 | 3 | 10 | 1 | 0.0 % |
 | Network protocols and live (E-12, `LIVE.md`) | 5 | 0 | 0 | 0 | 5 | 0 | 0 | 0.0 % |
-| **Total** | **224** | **86** | **54** | **3** | **37** | **42** | **2** | **38.7 %** |
+| **Total** | **224** | **87** | **53** | **3** | **37** | **42** | **2** | **39.2 %** |
 
 Files ported from upstream with provenance (`UPSTREAM.md`): **312**.
