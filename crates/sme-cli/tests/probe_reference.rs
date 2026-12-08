@@ -323,3 +323,20 @@ fn a_command_that_is_not_an_ffprobe_command_line_reaches_the_fallback_unchanged(
         assert_eq!(got.stderr, expected.stderr, "{args:?}: stderr");
     }
 }
+
+#[test]
+fn flv_probe_uses_the_last_tag_when_metadata_has_no_duration() {
+    let path = fixture("flv/flv_meta_no_duration.flv");
+    let args = options(&[
+        &["probe", "-v", "error", "-show_streams", "-show_format", "-of", "json"],
+        &[path.to_str().expect("fixture path")],
+    ]);
+    let output = run(Path::new(SME), &args, None);
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    assert!(output.stderr.is_empty());
+    let json = String::from_utf8(output.stdout).expect("UTF-8 probe output");
+    assert!(json.contains(r#""format_name": "flv""#));
+    assert!(json.contains(r#""codec_name": "h264""#));
+    assert!(json.contains(r#""codec_name": "aac""#));
+    assert!(json.contains(r#""duration": "0.228000""#));
+}

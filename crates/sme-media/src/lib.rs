@@ -96,6 +96,7 @@ pub mod flac_picture;
 pub mod flac_probe;
 pub mod flac_streaminfo;
 pub mod flv_amf;
+pub mod flv_probe;
 pub mod flv_tag;
 pub mod fmp4;
 pub mod frame_rate;

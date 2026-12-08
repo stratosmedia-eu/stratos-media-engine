@@ -41,7 +41,7 @@ Columns: our file · upstream folder (`upstream/<folder>`) · source paths (back
 | `crates/sme-media/src/remux/mkv_remux.rs` | upstream/ffmpeg | `libavutil/mathematics.c`, `libavformat/movenc.c` (`find_compressor`, Pascal string) | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-media/src/hevc_sps.rs` | upstream/ffmpeg | `libavcodec/hevc/{ps,parse}.c`, `libavcodec/h2645_parse.c`, `libavutil/imgutils.c` | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-media/src/frame_rate.rs` | upstream/ffmpeg | `libavutil/rational.c` | `1041abdc962f` | LGPL-2.1-or-later |
-| `crates/sme-media/src/rfps.rs` | upstream/ffmpeg | `libavformat/demux.c` (`get_std_framerate`, `ff_rfps_add_frame`, `ff_rfps_calculate`), `libavformat/mov.c` (`mov_build_index`'s first 99 decode times, `mov_read_header`'s call) | `1041abdc962f` | LGPL-2.1-or-later |
+| `crates/sme-media/src/rfps.rs` | upstream/ffmpeg | `libavformat/demux.c` (`get_std_framerate`, `ff_rfps_add_frame`, `ff_rfps_calculate`, `avformat_find_stream_info` average-rate search), `libavformat/mov.c` (`mov_build_index`'s first 99 decode times, `mov_read_header`'s call) | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-media/src/mp4/probe.rs` | upstream/jellyfin-ffmpeg | `libavformat/mov.c` (`mov_read_hdlr` subtitle handlers), `libavformat/isom.c` (`ff_mp4_obj_type` DVD subtitle mapping) | `7250de8375a4` | LGPL-2.1-or-later |
 | `crates/sme-media/src/mp4/tags.rs` | upstream/ffmpeg | `libavformat/mov.c` | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-media/src/tag_list.rs` | upstream/ffmpeg | `libavutil/dict.c`, `libavformat/utils.c` | `1041abdc962f` | LGPL-2.1-or-later |
@@ -154,6 +154,7 @@ Columns: our file · upstream folder (`upstream/<folder>`) · source paths (back
 | `crates/sme-media/src/mp4toannexb.rs` | upstream/ffmpeg | `libavcodec/bsf/{h264_mp4toannexb,hevc_mp4toannexb}.c` | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-media/src/avc_annexb.rs` | upstream/ffmpeg | `libavformat/{avc,nal}.c` | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-media/src/flv_tag.rs` | upstream/ffmpeg | `libavformat/{flvdec.c,flv.h}` | `1041abdc962f` | LGPL-2.1-or-later |
+| `crates/sme-media/src/flv_probe.rs` | upstream/ffmpeg | `libavformat/flvdec.c` (header, metadata, codecs, timestamp and end duration), `libavformat/demux.c` (stream analysis and timing fields) | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-media/src/flv_amf.rs` | upstream/ffmpeg | `libavformat/{flvdec.c,flv.h}` | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-media/src/id3v2.rs` | upstream/ffmpeg | `libavformat/id3v2.c`, `libavformat/id3v2.h` | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-media/src/id3v1.rs` | upstream/ffmpeg | `libavformat/id3v1.c`, `libavformat/id3v1.h` | `1041abdc962f` | LGPL-2.1-or-later |

@@ -214,6 +214,46 @@ pub fn header_estimate(dts: &[i64], tb_num: u32, tb_den: u32) -> Option<Rational
     info.calculate(tb_num, tb_den, 0)
 }
 
+/// The FLV rate guesses after packet analysis. Its 1 ms video time base is unreliable, so the real rate uses the DTS
+/// grid, with the codec rate used by the caller when too few DTS values contribute. The average uses packet durations.
+pub(crate) fn flv_rates(
+    dts: impl Iterator<Item = i64>,
+    duration: i64,
+    fields: i64,
+) -> (Option<Rational>, Option<Rational>) {
+    const TIME_SCALE: u32 = 1000;
+    let mut info = Info::new();
+    for ts in dts {
+        info.add_frame(ts, 1.0 / f64::from(TIME_SCALE));
+    }
+    let real = info.calculate(1, TIME_SCALE, duration);
+    if duration <= 0 || fields <= 0 {
+        let average = real.filter(|rate| {
+            info.duration_sum != 0
+                && info.count > 2
+                && (f64::from(TIME_SCALE) * rate.den as f64 / rate.num as f64
+                    - info.duration_sum as f64 / info.count as f64)
+                    .abs()
+                    <= 1.0
+        });
+        return (real, average);
+    }
+    let numerator = (fields as u64).saturating_mul(u64::from(TIME_SCALE));
+    let estimated = crate::frame_rate::reduce(numerator, (duration as u64).saturating_mul(2), 60_000);
+    let estimate = estimated.num as f64 / estimated.den as f64;
+    let mut best_error = 0.01;
+    let mut average = estimated;
+    for index in 0..MAX_STD_TIMEBASES {
+        let standard = std_framerate(index);
+        let error = (estimate / (standard as f64 / (12 * 1001) as f64) - 1.0).abs();
+        if error < best_error {
+            best_error = error;
+            average = crate::frame_rate::reduce(standard as u64, 12 * 1001, INT_MAX);
+        }
+    }
+    (real, Some(average))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

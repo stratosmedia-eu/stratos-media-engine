@@ -107,6 +107,8 @@ pub enum Container {
     Mp3,
     /// Native FLAC with Vorbis comments.
     Flac,
+    /// Flash Video (FLV) with regular audio and video tags.
+    Flv,
     /// Ogg with one Vorbis or Opus stream.
     Ogg,
     /// WavPack with an optional APEv2 tag.
@@ -205,6 +207,7 @@ impl Container {
             Self::MpegTs { .. } => "MPEG-TS (MPEG-2 Transport Stream)",
             Self::Mp3 => "MP2/3 (MPEG audio layer 2/3)",
             Self::Flac => "raw FLAC",
+            Self::Flv => "FLV (Flash Video)",
             Self::Ogg => "Ogg",
             Self::WavPack => "WavPack",
             Self::Wav => "WAV / WAVE (Waveform Audio)",
@@ -288,6 +291,7 @@ impl Container {
             Self::MpegTs { .. } => "mpegts",
             Self::Mp3 => "mp3",
             Self::Flac => "flac",
+            Self::Flv => "flv",
             Self::Ogg => "ogg",
             Self::WavPack => "wv",
             Self::Wav => "wav",
@@ -877,6 +881,7 @@ pub fn probe_with_budget(source: &mut dyn ByteSource, budget: crate::analysis::l
         Container::MpegPs => crate::ps_probe::probe(source, budget),
         Container::Mp3 => crate::mp3::probe(source),
         Container::Flac => crate::flac_probe::probe(source),
+        Container::Flv => crate::flv_probe::probe(source, budget),
         Container::Ogg => crate::ogg_probe::probe(source),
         Container::WavPack => crate::wavpack_probe::probe(source),
         Container::Wav => crate::wav_probe::probe(source),
@@ -963,6 +968,9 @@ pub fn detect(source: &mut dyn ByteSource) -> Result<Container> {
     // MPEG audio: ID3v2 tags, or a frame sync (11 set bits).
     if head.starts_with(b"ID3") || matches!(head, [0xFF, second, ..] if *second & 0xE0 == 0xE0) {
         return Ok(Container::Mp3);
+    }
+    if head.starts_with(b"FLV\x01") && source.len() >= crate::flv_probe::MIN_FILE_BYTES {
+        return Ok(Container::Flv);
     }
     if head.starts_with(b"fLaC") {
         return Ok(Container::Flac);

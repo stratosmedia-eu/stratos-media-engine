@@ -826,6 +826,12 @@ errors).
   committed Ogg fixtures in `crates/sme-media/tests/fixtures/ogg/`, 26 served + 1 chained fallback): **56 served and identical,
   17 left to ffprobe with a reason, 0 different** (alongside the original 105-file measurement, 88 served
   and identical, 17 fallbacks, 0 different); test `crates/sme-cli/tests/probe_ogg.rs`, fuzz target `ogg_probe`.
+- **FLV files in the JSON probe.** Legacy `.flv` inputs with progressive H.264, AAC-LC, or constant-rate MP3. The probe
+  takes codec parameters from the media tags, reads duration and rates from `onMetaData`, and uses the last timestamped tag
+  when the script has no duration. The shared analysis applies FLV's 90-second limit for incomplete streams and the caller's
+  `-analyzeduration` and `-probesize` when supplied. The file walk is bounded to 64 MiB and the AMF reader bounds script size,
+  item count, and nesting. Truncated tags, invalid keyframe indexes, enhanced variants, codec changes, and analysis that
+  stops before recording the needed fields delegate. Fuzz targets `flv_tag` and `flv_amf`.
 - **IVF files in the probe.** `.ivf` input (and loopback HTTP input starting `DKIF`): VP8, VP9 and AV1 whose header frame count is the
   number of frames in the file (nothing after the last frame), whose timestamps run 0, 1, 2, ... and whose frame rate (the reduced time base's
   reciprocal, `r_frame_rate`) is 5 or more (slower ones make ffprobe set an average frame rate too). Fields as `ivf_read_header` and the first frame give them:

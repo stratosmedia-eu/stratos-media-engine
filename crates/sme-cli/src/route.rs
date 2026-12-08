@@ -360,7 +360,7 @@ fn decide_probe(command: &CommandLine) -> Route {
         once(&command.global, "protocol_whitelist")?;
         let protocols = whitelist(&command.global);
         input_supported(&input.url, PROBE_EXTENSIONS, protocols)
-            .or_else(|reason| input_supported(&input.url, &["avi"], protocols).map_err(|_| reason))?;
+            .or_else(|reason| input_supported(&input.url, &["avi", "flv"], protocols).map_err(|_| reason))?;
         let writer = command
             .global
             .iter()
