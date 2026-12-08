@@ -1283,3 +1283,10 @@ path = "fuzz_targets/flac_decode.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "avi_probe"
+path = "fuzz_targets/avi_probe.rs"
+test = false
+doc = false
+bench = false

@@ -113,6 +113,8 @@ pub enum Container {
     WavPack,
     /// RIFF/WAVE with uncompressed PCM.
     Wav,
+    /// RIFF AVI with indexed media chunks.
+    Avi,
     /// AIFF and AIFC with PCM.
     Aiff,
     /// Core Audio Format with PCM or ALAC.
@@ -206,6 +208,7 @@ impl Container {
             Self::Ogg => "Ogg",
             Self::WavPack => "WavPack",
             Self::Wav => "WAV / WAVE (Waveform Audio)",
+            Self::Avi => "AVI (Audio Video Interleaved)",
             Self::Aiff => "Audio IFF",
             Self::Caf => "Apple CAF (Core Audio Format)",
             Self::Tta => "TTA (True Audio)",
@@ -288,6 +291,7 @@ impl Container {
             Self::Ogg => "ogg",
             Self::WavPack => "wv",
             Self::Wav => "wav",
+            Self::Avi => "avi",
             Self::Aiff => "aiff",
             Self::Caf => "caf",
             Self::Tta => "tta",
@@ -876,6 +880,7 @@ pub fn probe_with_budget(source: &mut dyn ByteSource, budget: crate::analysis::l
         Container::Ogg => crate::ogg_probe::probe(source),
         Container::WavPack => crate::wavpack_probe::probe(source),
         Container::Wav => crate::wav_probe::probe(source),
+        Container::Avi => crate::avi_probe::probe(source),
         Container::Aiff => crate::aiff_probe::probe(source),
         Container::Caf => crate::caf_probe::probe(source),
         Container::Tta => crate::tta_probe::probe(source),
@@ -1008,6 +1013,11 @@ pub fn detect(source: &mut dyn ByteSource) -> Result<Container> {
     }
     if head.starts_with(b"wvpk") {
         return Ok(Container::WavPack);
+    }
+    if let [b'R', b'I', b'F', b'F', a, b, c, d, b'A', b'V', b'I', b' '] = head
+        && u32::from_le_bytes([*a, *b, *c, *d]) >= 4
+    {
+        return Ok(Container::Avi);
     }
     if head.starts_with(b"RIFF") && head.get(8..12) == Some(b"WAVE".as_slice()) {
         return Ok(Container::Wav);

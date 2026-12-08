@@ -1190,8 +1190,16 @@ errors).
   PCM ones, a second `fmt `, `bext`, `cue `, `ID3 `, `XMA2` and `SMV0` chunks, an INFO list with an empty value, a value that is not UTF-8
   or a sub-chunk that runs past the list, a `data` chunk without a size or running past the end of the file, a block alignment other than
   the sample size, extra bytes in `fmt `, a mask FFmpeg only lists (`N channels (...)`), 16-bit data with IEC 61937 sync words in its first 8 KiB.
-  **AVI is not served:** there is still no AVI container probe (`riff/avi_header.rs` is not wired; its INFO list would use `riff/info.rs` with
-  AVI's own `software` key for `ISFT`). Measured byte for byte on 98 files (41 generated, 32 patched or cut, the committed fixtures): 75 served and identical, 23 left to ffprobe, none different; fixtures `crates/sme-media/tests/fixtures/riff/wav_*.wav`, test `crates/sme-cli/tests/probe_wav.rs`.
+  Measured byte for byte on 98 files (41 generated, 32 patched or cut, the committed fixtures): 75 served and identical,
+  23 left to ffprobe, none different. Fixtures `crates/sme-media/tests/fixtures/riff/wav_*.wav`, test `crates/sme-cli/tests/probe_wav.rs`.
+- **Indexed AVI files in the JSON probe.** One MPEG-4 Part 2, progressive Annex B H.264 with macroblock-aligned dimensions, or baseline MJPEG video stream and
+  one PCM signed 16-bit little-endian, MP3, or AC-3 audio stream, together or separately. The `hdrl` list gives stream timing,
+  `idx1` or the OpenDML `indx` and `ix##` chunks give packet positions and the index-derived bitrate, and `LIST INFO` maps
+  `ISFT` to `software`. The stream analysis shares the reference's container duration and bitrate estimates. The header is read
+  within 1 MiB, the first packet of each stream within 1 MiB, and the index within 262,144 entries and 64 RIFF segments.
+  **Falls back (reason in `SME_REPORT`):** incomplete indexes, unsupported stream types or codec parameters, RIFF lists outside
+  the indexed layout, and probes with insufficient analysis limits. Audio-only PCM delegates when the log level includes the
+  reference's duration-estimation warning. Fuzz target `avi_probe`.
 - **CAF files in the probe.** `.caf` input (and loopback HTTP input starting `caff`): the `desc` chunk (`caf_header::probe` detects
   the file), linear PCM (8-bit signed, 16, 24, 32-bit integer, 32 and 64-bit float, either byte order; the codec by `ff_mov_get_lpcm_codec_id`),
   A-law, mu-law or ALAC. The `chan` chunk gives the layout (the MOV reader `mp4/chan.rs`, so custom layouts print as `8 channels (...)`); an ALAC
@@ -1252,7 +1260,7 @@ errors).
   sequence, studio, static sprites, N-bit, not rectangular, a VOL size different from the entry's, a VOL that states no `low_delay`
   unless the object type implies it, a "low delay" stream with composition offsets (B-frames the decoder finds only in the pictures),
   a `DivX` marker in the extradata or the first sample (later frames' user data are not read), any other codec behind `mp4v`
-  (MPEG-1/2), AVI (no container probe yet; `riff/avi_header.rs` is not wired) and fragmented files (`r_frame_rate`, as for every codec).
+  (MPEG-1/2) and fragmented files (`r_frame_rate`, as for every codec).
   Measured byte for byte on 47 generated files and the two MJPEG fixtures (45 served and
   identical, 4 left to ffprobe (`mpeg2_mp4`, `mj_yuv420p_unofficial`, two fragmented), none different); fixtures `crates/sme-media/tests/fixtures/mp4v/`, test
   `crates/sme-cli/tests/probe_mp4v.rs`.

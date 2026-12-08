@@ -5,3 +5,5 @@ pub mod avi_header;
 pub mod ds64;
 pub mod info;
 pub mod wave_format;
+
+pub(crate) mod avi_index;

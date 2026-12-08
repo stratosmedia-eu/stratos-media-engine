@@ -22,7 +22,7 @@ default-members = ["crates/sme-core", "crates/sme-audio", "crates/sme-media", "c
 exclude = ["fuzz", "crates/gpl"]
 
 [workspace.package]
-version = "0.1.68"
+version = "0.1.69"
 edition = "2024"
 rust-version = "1.85"
 license = "LGPL-2.1-or-later"

@@ -180,6 +180,9 @@ pub fn answer(command: &CommandLine) -> ProbeAnswer {
             Some("MPEG-TS teletext has no observed start timestamp")
         }
         Container::MpegPs if has_codec(CodecId::DvdNav) => Some("MPEG-PS DVD navigation emits ffprobe warnings"),
+        Container::Avi if result.streams.iter().all(|stream| stream.codec == CodecId::PcmS16le) => {
+            Some("AVI PCM duration estimated from bitrate emits an ffprobe warning")
+        }
         Container::Aac | Container::Ac3 | Container::Eac3 | Container::Dts => {
             Some("raw audio duration estimated from bitrate emits an ffprobe warning")
         }

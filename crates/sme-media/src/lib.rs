@@ -55,6 +55,7 @@ pub mod au_header;
 pub mod au_probe;
 pub mod av1_config;
 pub mod avc_annexb;
+pub mod avi_probe;
 pub mod avr_header;
 pub mod bit_header;
 pub mod boa_header;

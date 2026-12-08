@@ -2,6 +2,7 @@
 // Copyright (c) 2009 Michael Niedermayer
 // Copyright (c) 2000 Fabrice Bellard
 // Copyright (c) Stratos Contributors. Modified: ported to Rust over a byte slice, 2026-10-30.
+// Derived from: ffmpeg/libavformat/avidec.c @ 1041abdc962f
 // Derived from: ffmpeg/libavformat/riffdec.c @ 1041abdc962f
 // Derived from: ffmpeg/libavformat/riff.c @ 1041abdc962f
 // Derived from: ffmpeg/libavformat/metadata.c @ 1041abdc962f
@@ -77,12 +78,31 @@ pub fn read_info(list: &[u8], tags: &mut TagList) -> Result<(), InfoError> {
 /// `ff_metadata_conv(&dict, NULL, ff_riff_info_conv)`: the native codes become generic keys (compared without case); the
 /// new dictionary is built with `AV_DICT_MULTIKEY | AV_DICT_DEDUP`, so an identical key and value pair is added once.
 pub fn convert_keys(tags: &TagList) -> TagList {
+    convert(tags, INFO_CONV)
+}
+
+pub(crate) fn convert_avi_keys(tags: &TagList) -> TagList {
+    const AVI_CONV: &[(&str, &str)] = &[
+        ("strn", "title"),
+        ("isbj", "subject"),
+        ("inam", "title"),
+        ("iart", "artist"),
+        ("icop", "copyright"),
+        ("icmt", "comment"),
+        ("ignr", "genre"),
+        ("iprd", "product"),
+        ("isft", "software"),
+    ];
+    convert(&convert(tags, AVI_CONV), INFO_CONV)
+}
+
+fn convert(tags: &TagList, conversion: &[(&str, &str)]) -> TagList {
     let mut converted = TagList {
         entries: Vec::with_capacity(tags.entries.len()),
         complete: tags.complete,
     };
     for (key, value) in &tags.entries {
-        let key = INFO_CONV
+        let key = conversion
             .iter()
             .find(|(native, _)| native.eq_ignore_ascii_case(key))
             .map_or(key.as_str(), |(_, generic)| generic);

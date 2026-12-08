@@ -358,7 +358,9 @@ fn decide_probe(command: &CommandLine) -> Route {
             return Err(FallbackReason::WrongFileCount);
         };
         once(&command.global, "protocol_whitelist")?;
-        input_supported(&input.url, PROBE_EXTENSIONS, whitelist(&command.global))?;
+        let protocols = whitelist(&command.global);
+        input_supported(&input.url, PROBE_EXTENSIONS, protocols)
+            .or_else(|reason| input_supported(&input.url, &["avi"], protocols).map_err(|_| reason))?;
         let writer = command
             .global
             .iter()
@@ -1323,9 +1325,11 @@ mod tests {
     }
 
     #[test]
-    fn route_probe_json_of_mkv_is_handled() {
+    fn route_probe_json_of_mkv_and_avi_is_handled() {
         let r = route("ffprobe -v warning -threads 0 -print_format json -show_streams -show_format -i /m/a.MKV");
         assert_eq!(r, Route::Handled(Family::Probe));
+        let avi = route("ffprobe -print_format json -show_format -i a.avi");
+        assert_eq!(avi, Route::Handled(Family::Probe));
     }
 
     #[test]
@@ -1339,7 +1343,7 @@ mod tests {
             Route::Fallback(FallbackReason::Missing(_))
         ));
         assert!(matches!(
-            route("ffprobe -print_format json -show_format -i a.avi"),
+            route("ffprobe -print_format json -show_format -i a.bin"),
             Route::Fallback(FallbackReason::UnsupportedInput(_))
         ));
         assert!(matches!(

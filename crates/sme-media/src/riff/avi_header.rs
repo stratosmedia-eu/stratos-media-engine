@@ -5,11 +5,12 @@
 // Derived from: ffmpeg/libavformat/avidec.c @ 1041abdc962f
 // Derived from: ffmpeg/libavformat/riffdec.c @ 1041abdc962f
 
-//! Parses the AVI `avih`, `strh`, and `strf` chunks before the `movi` list.
+//! Parses the AVI `avih`, `strh`, and `strf` chunks and locates the media list and index headers.
 
 use crate::malformed::Malformed;
 use crate::probe::fourcc_string;
-use crate::riff::wave_format;
+use crate::riff::{info, wave_format};
+use crate::tag_list::TagList;
 
 const MAX_AVI_HEADER_BYTES: usize = 64 * 1024 * 1024;
 const MAX_AVI_STREAMS: usize = 256;
@@ -62,6 +63,11 @@ pub struct AviStream {
     pub video: Option<AviVideoFormat>,
     /// Audio format fields from the existing WAVEFORMAT parser.
     pub audio: Option<AviAudioFormat>,
+    pub(crate) start: u32,
+    pub(crate) sample_size: u32,
+    pub(crate) private: Vec<u8>,
+    pub(crate) aspect: Option<(u64, u64)>,
+    pub(crate) super_index: Option<(u64, u64)>,
 }
 
 /// Audio fields needed from the embedded WAVEFORMATEX.
@@ -79,6 +85,7 @@ pub struct AviAudioFormat {
     pub bit_rate: u64,
     /// Bits per sample.
     pub bits_per_sample: u16,
+    pub(crate) block_align: u16,
     /// ffprobe codec name when recognized by `wave_format`.
     pub codec_name: Option<&'static str>,
 }
@@ -90,9 +97,12 @@ pub struct AviHeader {
     pub main: AviMainHeader,
     /// Streams in `LIST strl` order.
     pub streams: Vec<AviStream>,
+    pub(crate) riff_end: u64,
+    pub(crate) movi: Option<(u64, u64)>,
+    pub(crate) tags: TagList,
 }
 
-/// Parse a RIFF AVI header through the start of `LIST movi`; `idx1` and OpenDML are not read.
+/// Parse a RIFF AVI header through the start of `LIST movi`.
 pub fn parse(data: &[u8]) -> Result<AviHeader, Malformed> {
     if data.len() > MAX_AVI_HEADER_BYTES {
         return Err(Malformed::new(0, "AVI header input exceeds limit"));
@@ -109,10 +119,12 @@ pub fn parse(data: &[u8]) -> Result<AviHeader, Malformed> {
     }
     // The header is read from the start of a file that is usually longer than the bytes given (and `avidec.c` reads
     // on past a RIFF size larger than the file): walk what is there.
-    let riff_end = riff_end.min(data.len());
+    let header_end = riff_end.min(data.len());
+    let mut movi = None;
+    let mut tags = TagList::default();
     let mut main = None;
     let mut streams = Vec::new();
-    walk_chunks(data, 12, riff_end, |tag, payload, chunk_start| {
+    walk_chunks(data, 12, header_end, |tag, payload, chunk_start| {
         if tag == b"LIST" {
             let list_type = payload
                 .get(..4)
@@ -126,14 +138,38 @@ pub fn parse(data: &[u8]) -> Result<AviHeader, Malformed> {
                 .ok_or(Malformed::new(chunk_start as u64, "AVI list end overflow"))?;
             match list_type {
                 b"hdrl" => walk_hdrl(data, contents_start, list_end, &mut main, &mut streams)?,
-                b"movi" => return Ok(false),
-                _ => {}
+                b"movi" => {
+                    let size = usize::try_from(le_u32(data, chunk_start + 4)?)
+                        .map_err(|_| Malformed::new(chunk_start as u64, "AVI movi size is out of range"))?;
+                    if size < 4 || (chunk_start + 8) as u64 + size as u64 + (size & 1) as u64 > riff_end as u64 {
+                        return Err(Malformed::new(chunk_start as u64, "AVI movi exceeds RIFF"));
+                    }
+                    movi = Some((contents_start as u64, (chunk_start + 8) as u64 + size as u64));
+                    return Ok(false);
+                }
+                b"INFO" => info::read_info(
+                    payload
+                        .get(4..)
+                        .ok_or(Malformed::new(chunk_start as u64, "truncated AVI INFO list"))?,
+                    &mut tags,
+                )
+                .map_err(|_| Malformed::new(chunk_start as u64, "unsupported AVI INFO list"))?,
+                b"JUNK" => {}
+                _ => return Err(Malformed::new(chunk_start as u64, "unsupported AVI header list")),
             }
+        } else if tag != b"JUNK" && tag != b"PAD " {
+            return Err(Malformed::new(chunk_start as u64, "unsupported AVI header chunk"));
         }
         Ok(true)
     })?;
     let main = main.ok_or(Malformed::new(12, "AVI main header not found"))?;
-    Ok(AviHeader { main, streams })
+    Ok(AviHeader {
+        main,
+        streams,
+        riff_end: riff_end as u64,
+        movi,
+        tags,
+    })
 }
 
 fn walk_hdrl(
@@ -160,7 +196,9 @@ fn walk_hdrl(
                 let stream = parse_strl(data, contents, list_end)?;
                 streams.push(stream);
             }
-            _ => {}
+            b"JUNK" | b"PAD " => {}
+            b"LIST" if payload.starts_with(b"odml") => {}
+            _ => return Err(Malformed::new(chunk_start as u64, "unsupported AVI hdrl chunk")),
         }
         Ok(true)
     })?;
@@ -183,11 +221,24 @@ fn parse_avih(bytes: &[u8], offset: usize) -> Result<AviMainHeader, Malformed> {
 fn parse_strl(data: &[u8], start: usize, end: usize) -> Result<AviStream, Malformed> {
     let mut header = None;
     let mut format = None;
+    let mut aspect = None;
+    let mut super_index = None;
     walk_chunks(data, start, end, |tag, payload, chunk_start| {
         match tag {
             b"strh" => header = Some(parse_strh(payload, chunk_start + 8)?),
             b"strf" => format = Some((chunk_start + 8, payload.len())),
-            _ => {}
+            b"indx" if super_index.is_none() => super_index = Some(((chunk_start + 8) as u64, payload.len() as u64)),
+            b"vprp" if payload.len() > 36 => {
+                let active_den = u64::from(le_u32(payload, 28)?);
+                let active_num = u64::from(le_u32(payload, 24)?);
+                let aspect_den = u64::from(le_u16(payload, 20)?);
+                let aspect_num = u64::from(le_u16(payload, 22)?);
+                if active_den != 0 && active_num != 0 && aspect_den != 0 && aspect_num != 0 {
+                    aspect = Some((aspect_num * active_den, aspect_den * active_num));
+                }
+            }
+            b"JUNK" | b"PAD " => {}
+            _ => return Err(Malformed::new(chunk_start as u64, "unsupported AVI strl chunk")),
         }
         Ok(true)
     })?;
@@ -211,6 +262,14 @@ fn parse_strl(data: &[u8], start: usize, end: usize) -> Result<AviStream, Malfor
                 codec_tag_string: fourcc_string(video.compression),
                 video: Some(video),
                 audio: None,
+                start: header.start,
+                sample_size: 0,
+                private: format_data
+                    .get(BITMAPINFOHEADER_BYTES..)
+                    .ok_or(Malformed::new(format_offset as u64, "truncated AVI bitmap format"))?
+                    .to_vec(),
+                aspect,
+                super_index,
             })
         }
         value if value == u32::from_le_bytes(*b"auds") => {
@@ -223,6 +282,7 @@ fn parse_strl(data: &[u8], start: usize, end: usize) -> Result<AviStream, Malfor
                 byte_rate: wave.byte_rate,
                 bit_rate: u64::from(wave.byte_rate) * 8,
                 bits_per_sample: wave.bits_per_sample,
+                block_align: wave.block_align,
                 codec_name: wave.codec_name,
             };
             Ok(AviStream {
@@ -233,6 +293,11 @@ fn parse_strl(data: &[u8], start: usize, end: usize) -> Result<AviStream, Malfor
                 codec_tag_string,
                 video: None,
                 audio: Some(audio),
+                start: header.start,
+                sample_size: header.sample_size,
+                private: wave.extra_data.to_vec(),
+                aspect: None,
+                super_index,
             })
         }
         _ => Err(Malformed::new(start as u64, "unsupported AVI stream type")),
@@ -244,6 +309,8 @@ struct ParsedStrh {
     scale: u32,
     rate: u32,
     length: u32,
+    start: u32,
+    sample_size: u32,
 }
 
 fn parse_strh(bytes: &[u8], offset: usize) -> Result<ParsedStrh, Malformed> {
@@ -255,6 +322,8 @@ fn parse_strh(bytes: &[u8], offset: usize) -> Result<ParsedStrh, Malformed> {
         scale: le_u32(bytes, 20)?,
         rate: le_u32(bytes, 24)?,
         length: le_u32(bytes, 32)?,
+        start: le_u32(bytes, 28)?,
+        sample_size: le_u32(bytes, 44)?,
     })
 }
 
@@ -339,10 +408,10 @@ fn field<const N: usize>(bytes: &[u8], offset: usize) -> Result<[u8; N], Malform
         .and_then(|value| value.try_into().ok())
         .ok_or(Malformed::new(offset as u64, "truncated AVI field"))
 }
-fn le_u16(bytes: &[u8], offset: usize) -> Result<u16, Malformed> {
+pub(super) fn le_u16(bytes: &[u8], offset: usize) -> Result<u16, Malformed> {
     Ok(u16::from_le_bytes(field(bytes, offset)?))
 }
-fn le_u32(bytes: &[u8], offset: usize) -> Result<u32, Malformed> {
+pub(super) fn le_u32(bytes: &[u8], offset: usize) -> Result<u32, Malformed> {
     Ok(u32::from_le_bytes(field(bytes, offset)?))
 }
 

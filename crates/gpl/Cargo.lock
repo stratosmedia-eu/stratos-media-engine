@@ -4,11 +4,11 @@ version = 4
 
 [[package]]
 name = "sme-x264"
-version = "0.1.68"
+version = "0.1.69"
 dependencies = [
  "sme-x264-sys",
 ]
 
 [[package]]
 name = "sme-x264-sys"
-version = "0.1.68"
+version = "0.1.69"

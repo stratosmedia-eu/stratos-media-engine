@@ -259,6 +259,33 @@ fn sme_probe_prints_what_the_reference_ffprobe_prints_for_v01_to_v08() {
 }
 
 #[test]
+fn indexed_avi_matches_the_golden_without_fallback() {
+    let output = Command::new(SME)
+        .current_dir(fixture("riff"))
+        .env_remove("SME_FFPROBE_PATH")
+        .args([
+            "probe",
+            "-v",
+            "error",
+            "-show_streams",
+            "-show_chapters",
+            "-show_format",
+            "-of",
+            "json",
+            "avi_mpeg4_mp3.avi",
+        ])
+        .output()
+        .expect("run the native probe");
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    assert!(output.stderr.is_empty());
+    let expected = include_str!("../../../corpus/golden/fixtures-ffprobe/avi_mpeg4_mp3.avi.json");
+    assert_eq!(
+        parse_json(&String::from_utf8_lossy(&output.stdout)).expect("native probe JSON"),
+        parse_json(expected).expect("reference probe JSON"),
+    );
+}
+
+#[test]
 fn v07_and_v08_are_never_answered_by_sme_itself() {
     // Ogg and MPEG-TS are outside the first slice's containers (E-06): without a fallback the command fails closed.
     for vector in vectors().into_iter().filter(|v| v.id == "V07" || v.id == "V08") {

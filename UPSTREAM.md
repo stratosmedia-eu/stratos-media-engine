@@ -188,6 +188,8 @@ Columns: our file · upstream folder (`upstream/<folder>`) · source paths (back
 | `crates/sme-media/src/mp3_vbr_tag.rs` | upstream/ffmpeg | `libavformat/mp3dec.c` (`mp3_parse_info_tag`, `mp3_parse_vbri_tag`) | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-media/src/vorbis_comment.rs` | upstream/ffmpeg | `libavformat/oggparsevorbis.c` (`ff_vorbis_comment`, MIT), `libavformat/vorbiscomment.c` (`ff_vorbiscomment_metadata_conv`) | `1041abdc962f` | LGPL-2.1-or-later (combined; MIT notice kept) |
 | `crates/sme-media/src/riff/avi_header.rs` | upstream/ffmpeg | `libavformat/avidec.c` (`avi_read_header`), `libavformat/riffdec.c` (BITMAPINFOHEADER fields) | `1041abdc962f` | LGPL-2.1-or-later |
+| `crates/sme-media/src/riff/avi_index.rs` | upstream/ffmpeg | `libavformat/avidec.c` (`avi_read_idx1`, `read_odml_index`, `calculate_bitrate`) | `1041abdc962f` | LGPL-2.1-or-later |
+| `crates/sme-media/src/avi_probe.rs` | upstream/ffmpeg | `libavformat/avidec.c` (`avi_read_header`, `get_duration`), `libavcodec/bsf/extract_extradata.c` (MPEG-4 Part 2 and H.264 configuration), `libavcodec/h2645_parse.c` (raw NAL bounds) | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-media/src/mp4/fragment_samples.rs` | upstream/ffmpeg | `libavformat/mov.c` | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-media/src/ps_pes.rs` | upstream/ffmpeg | `libavformat/mpeg.c` | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-media/src/ps_probe.rs` | upstream/jellyfin-ffmpeg | `libavformat/mpeg.c`, `libavformat/demux.c`, `libavcodec/pcm-dvd.c`, `libavcodec/dvdsub_parser.c`, `libavcodec/utils.c` | `7250de8375a4` | LGPL-2.1-or-later |
@@ -206,7 +208,7 @@ Columns: our file · upstream folder (`upstream/<folder>`) · source paths (back
 | `crates/sme-media/src/ogg_vorbis.rs` | upstream/ffmpeg | `libavformat/oggparsevorbis.c` (`vorbis_header`, `vorbis_packet` granule timestamps and EOS trim) | `1041abdc962f` | LGPL-2.1-or-later (MIT notice kept; reuses LGPL parser modules) |
 | `crates/sme-media/src/ogg_theora.rs` | upstream/ffmpeg | `libavformat/oggparsetheora.c` (`theora_header`, `theora_gptopts`, `theora_packet`) | `1041abdc962f` | LGPL-2.1-or-later (MIT notice kept; reuses Theora header and Vorbis comment parsers) |
 | `crates/sme-media/src/wav_probe.rs` | upstream/ffmpeg | `libavformat/wavdec.c` (`wav_probe`, `wav_read_header`), `libavformat/riffdec.c` (`ff_get_wav_header`) | `1041abdc962f` | LGPL-2.1-or-later |
-| `crates/sme-media/src/riff/info.rs` | upstream/ffmpeg | `libavformat/riffdec.c` (`ff_read_riff_info`), `libavformat/riff.c` (`ff_riff_info_conv`), `libavformat/metadata.c` (`ff_metadata_conv`) | `1041abdc962f` | LGPL-2.1-or-later |
+| `crates/sme-media/src/riff/info.rs` | upstream/ffmpeg | `libavformat/avidec.c` (`avi_metadata_conv`), `libavformat/riffdec.c` (`ff_read_riff_info`), `libavformat/riff.c` (`ff_riff_info_conv`), `libavformat/metadata.c` (`ff_metadata_conv`) | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-audio/src/ac3/defs.rs` | upstream/ffmpeg | `libavcodec/ac3defs.h` | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-audio/src/ac3/tab.rs` | upstream/ffmpeg | `libavcodec/{ac3tab.c,ac3tab.h,ac3_channel_layout_tab.h}`, `libavutil/channel_layout.h` | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-audio/src/ac3/eac3_data.rs` | upstream/ffmpeg | `libavcodec/eac3_data.c` | `1041abdc962f` | LGPL-2.1-or-later |
