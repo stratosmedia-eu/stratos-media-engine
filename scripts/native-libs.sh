@@ -34,18 +34,30 @@ TOOLS=$NATIVE/tools
 PREFIX=$NATIVE/prefix/$RID
 mkdir -p "$SRC" "$TOOLS" "$PREFIX"
 
-# name|url|sha256|licence[|tar]: "tar" means the SHA-256 is of the uncompressed tar, for archives a forge generates on
-# request (GitLab's gzip bytes differ between servers, the tar inside does not).
+# name|url|sha256|licence[|tar|repo]: "tar" means the SHA-256 is of the uncompressed tar, for archives a forge generates
+# on request (GitLab's gzip bytes differ between servers, the tar inside does not). With a repo, the pinned commit is
+# fetched with git and packed by `git archive` (the same tar GitLab serves), because the forge answers some automated
+# downloads with a challenge page instead of the tarball.
 FFMPEG="ffmpeg-8.1.3.tar.xz|https://ffmpeg.org/releases/ffmpeg-8.1.3.tar.xz|7138d28c96d9d3e3af4ee3d8cad72741f8ffb40da90c1112235dea3ecd3178a3|LGPL-2.1-or-later (built without --enable-gpl)"
 X264_COMMIT=0480cb05fa188d37ae87e8f4fd8f1aea3711f7ee
-X264="x264-$X264_COMMIT.tar.gz|https://code.videolan.org/videolan/x264/-/archive/$X264_COMMIT/x264-$X264_COMMIT.tar.gz|5686546d663e7520bd05cd47a31d615d0dc707c089cfcb5924a1bcfd3aea7be5|GPL-2.0-or-later|tar"
+X264="x264-$X264_COMMIT.tar.gz|https://code.videolan.org/videolan/x264/-/archive/$X264_COMMIT/x264-$X264_COMMIT.tar.gz|5686546d663e7520bd05cd47a31d615d0dc707c089cfcb5924a1bcfd3aea7be5|GPL-2.0-or-later|tar|https://code.videolan.org/videolan/x264.git"
 NASM="nasm-2.16.03.tar.xz|https://www.nasm.us/pub/nasm/releasebuilds/2.16.03/nasm-2.16.03.tar.xz|1412a1c760bbd05db026b6c0d1657affd6631cd0a63cddb6f73cc6d4aa616148|BSD-2-Clause (build tool only)"
 
 # fetch <entry>: downloads into $SRC once and checks the SHA-256 every time.
 fetch() {
-    local name url sha kind
-    IFS='|' read -r name url sha _ kind <<<"$1"
-    if [ ! -f "$SRC/$name" ]; then
+    local name url sha kind repo
+    IFS='|' read -r name url sha _ kind repo <<<"$1"
+    if [ ! -f "$SRC/$name" ] && [ -n "$repo" ]; then
+        # The commit is the one in the tarball's name (x264-<commit>.tar.gz).
+        local commit=${name%.tar.gz} git_dir="$SRC/$name.git"
+        commit=${commit##*-}
+        rm -rf "$git_dir"
+        git init -q "$git_dir"
+        git -C "$git_dir" fetch -q --depth 1 "$repo" "$commit"
+        git -C "$git_dir" archive --format=tar --prefix="${name%.tar.gz}/" FETCH_HEAD | gzip -n > "$SRC/$name.part"
+        rm -rf "$git_dir"
+        mv "$SRC/$name.part" "$SRC/$name"
+    elif [ ! -f "$SRC/$name" ]; then
         curl -fL --proto '=https' --max-time 600 -o "$SRC/$name.part" "$url"
         mv "$SRC/$name.part" "$SRC/$name"
     fi
