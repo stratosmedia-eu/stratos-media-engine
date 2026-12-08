@@ -16,6 +16,7 @@ mod score;
 mod video;
 
 use self::video::Video;
+use crate::analysis::limits::{Budget, PROBESIZE, STREAM_ANALYZE_US_MPEG};
 use crate::analysis::timings::pts::{self, EndPacket, EndScan};
 use crate::analysis::timings::{self, FormatTimes, StreamTimes};
 use crate::analysis::{self, Packet, PacketSource, Stop, StreamSetup};
@@ -502,7 +503,15 @@ impl EndScan for Tail<'_> {
     }
 }
 
-pub(crate) fn probe(source: &mut dyn ByteSource) -> Result<ProbeResult> {
+pub(crate) fn probe(source: &mut dyn ByteSource, budget: Budget) -> Result<ProbeResult> {
+    if budget.probesize < PROBESIZE {
+        return Err(Error::Unsupported("MPEG-PS analysis with -probesize below the default"));
+    }
+    if budget.analyzeduration != 0 && budget.analyzeduration < STREAM_ANALYZE_US_MPEG {
+        return Err(Error::Unsupported(
+            "MPEG-PS analysis with -analyzeduration below the stream default",
+        ));
+    }
     let size = source.len();
     let head = read_loadable(source, 0, size.min(HEAD_LIMIT))?;
     let score = score::probe_score(&head).ok_or(Error::Unsupported("low MPEG-PS probe score"))?;
@@ -529,10 +538,18 @@ pub(crate) fn probe(source: &mut dyn ByteSource) -> Result<ProbeResult> {
             avg_frame_rate: None,
         })
         .collect();
-    let result = analysis::run(&mut HeadPackets {
-        setups,
-        packets: packets.into_iter(),
-    })?;
+    let result = analysis::run_with_budget(
+        &mut HeadPackets {
+            setups,
+            packets: packets.into_iter(),
+        },
+        budget,
+    )?;
+    if budget != Budget::default() && (result.stop != Stop::Eof || !eof) {
+        return Err(Error::Unsupported(
+            "MPEG-PS bounded analysis with custom -probesize or -analyzeduration",
+        ));
+    }
     if (result.stop == Stop::Eof && !eof) || result.streams.iter().any(|facts| facts.frames == 0) {
         return Err(UNSUPPORTED);
     }

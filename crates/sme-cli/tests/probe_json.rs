@@ -311,7 +311,7 @@ mod program {
             .stdin(Stdio::null())
             .output_locked()
             .expect("run sme");
-        assert_eq!(out.status.code(), Some(0));
+        assert_eq!(out.status.code(), Some(0), "{}", String::from_utf8_lossy(&out.stderr));
         assert_eq!(
             String::from_utf8_lossy(&out.stdout),
             format!("-print_format\njson\n-show_streams\n-i\n{}\n", mp4())
@@ -355,7 +355,7 @@ mod program {
             .current_dir(fixtures())
             .env_remove("SME_FFPROBE_PATH")
             .stdin(Stdio::null())
-            .output()
+            .output_locked()
             .expect("run sme");
         assert_eq!(out.status.code(), Some(0), "{}", String::from_utf8_lossy(&out.stderr));
         let json = String::from_utf8(out.stdout).expect("UTF-8");

@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
-// Copyright (c) Stratos Contributors. See LICENSE in the project root.
+// Copyright (c) 2002-2006 Michael Niedermayer <michaelni@gmx.at>
+// Copyright (c) 2006 Oded Shimon <ods15@ods15.dyndns.org>
+// Copyright (c) Stratos Contributors. Modified: recognise decimal SI prefixes for probe budgets.
+// Derived from: jellyfin-ffmpeg/libavutil/eval.c @ 7250de8375a4
 
 //! The probe mode of `sme` (E-03 "The probe program", CLI-03): how a command is recognised as an ffprobe command, and
 //! the answer to one that routed to [`crate::route::Family::Probe`].
@@ -13,7 +16,9 @@
 use crate::args::{CommandLine, Opt, OptValue};
 use crate::input::{Input, locate, whitelist};
 use crate::probe_json::{InputFile, Sections, missing_fields, write_default, write_json};
-use sme_media::probe::AnalysisNeeded;
+use sme_media::analysis::limits::{ANALYZE_US, Budget, MIN_PROBESIZE, PROBESIZE};
+use sme_media::codec::CodecId;
+use sme_media::probe::{AnalysisNeeded, Container, StreamKind};
 use std::ffi::{OsStr, OsString};
 use std::io::{Seek, SeekFrom};
 use std::path::Path;
@@ -45,37 +50,73 @@ pub fn probe_args<'a>(argv0: Option<&OsStr>, args: &'a [OsString]) -> Option<&'a
     }
 }
 
-/// ffprobe's default `-probesize` in bytes (libavformat/options_table.h:39); smaller than 32 is refused there.
-const DEFAULT_PROBESIZE: u64 = 5_000_000;
-/// The smallest `-probesize` ffprobe accepts (libavformat/options_table.h:39).
-const MIN_PROBESIZE: u64 = 32;
-/// The analysis duration in microseconds when `-analyzeduration` is 0 or absent (libavformat/demux.c:2640).
-const DEFAULT_ANALYZE_MICROS: u64 = 5_000_000;
-
-/// The value of a numeric option among `options` (the last one, as FFmpeg applies them in order), `default` when
-/// absent, `None` when it is not a plain number.
-fn number(options: &[Opt], name: &str, default: u64) -> Option<u64> {
-    match options.iter().rev().find(|o| o.name == name).map(|o| &o.value) {
-        None => Some(default),
-        Some(OptValue::Text(text)) => text.parse().ok(),
-        Some(_) => None,
+/// Plain integer quantities and the decimal SI suffixes Jellyfin uses (`eval.c:77–133`).
+/// Stay in the range where FFmpeg's double-precision option parser preserves the integer exactly.
+pub(crate) fn budget_count(text: &str) -> Option<u64> {
+    let (digits, scale) = if let Some(digits) = text.strip_suffix(['k', 'K']) {
+        (digits, 1_000)
+    } else if let Some(digits) = text.strip_suffix('M') {
+        (digits, 1_000_000)
+    } else if let Some(digits) = text.strip_suffix('G') {
+        (digits, 1_000_000_000)
+    } else {
+        (text, 1)
+    };
+    if digits.len() > 16 || !digits.bytes().all(|byte| byte.is_ascii_digit()) {
+        return None;
     }
+    digits
+        .parse::<u64>()
+        .ok()?
+        .checked_mul(scale)
+        .filter(|&value| value <= 1 << 53)
 }
 
-/// True when ffprobe's stream analysis, with the command's `-probesize` and `-analyzeduration`, reads at least twice
-/// what the answer depends on. The probe bounds what the analysis reads rather than replaying it, so a
-/// served answer keeps that margin; one that needs more goes to ffprobe.
-fn analysis_reaches(needed: AnalysisNeeded, options: &[Opt]) -> bool {
-    let probesize = number(options, "probesize", DEFAULT_PROBESIZE);
-    let analyze = number(options, "analyzeduration", 0).map(|us| if us == 0 { DEFAULT_ANALYZE_MICROS } else { us });
-    match (probesize, analyze) {
-        (Some(bytes), Some(micros)) => {
-            bytes >= MIN_PROBESIZE
-                && needed.bytes.checked_mul(2).is_some_and(|b| b < bytes)
-                && needed.micros.checked_mul(2).is_some_and(|m| m < micros)
-        }
-        _ => false,
+/// The last occurrence of an option is the effective value.
+fn budget(options: &[Opt]) -> Result<Budget, &'static str> {
+    let count = |name, default| match options.iter().rev().find(|opt| opt.name == name) {
+        Some(Opt {
+            value: OptValue::Text(value),
+            ..
+        }) => budget_count(value),
+        Some(_) => None,
+        None => Some(default),
+    };
+    let default = Budget::default();
+    let probesize = count("probesize", default.probesize)
+        .filter(|&value| value >= MIN_PROBESIZE)
+        .ok_or("unsupported -probesize")?;
+    let analyzeduration = count("analyzeduration", 0)
+        .and_then(|value| i64::try_from(value).ok())
+        .ok_or("unsupported -analyzeduration")?;
+    Ok(Budget {
+        probesize,
+        analyzeduration,
+    })
+}
+
+/// Header probes that approximate packet analysis use the existing twofold margin for the fields that depend on it.
+fn analysis_limit(needed: AnalysisNeeded, budget: Budget) -> Option<&'static str> {
+    if needed
+        .bytes
+        .checked_mul(2)
+        .is_none_or(|bytes| bytes >= budget.probesize)
+    {
+        return Some("the answer needs more packet bytes than -probesize allows");
     }
+    let duration = if budget.analyzeduration == 0 {
+        ANALYZE_US
+    } else {
+        budget.analyzeduration
+    };
+    if needed
+        .micros
+        .checked_mul(2)
+        .is_none_or(|micros| micros >= duration as u64)
+    {
+        return Some("the answer needs more analysis time than -analyzeduration allows");
+    }
+    None
 }
 
 /// What `sme` does with a handled probe command.
@@ -92,6 +133,10 @@ pub fn answer(command: &CommandLine) -> ProbeAnswer {
     let Some(input) = command.inputs.first() else {
         return ProbeAnswer::Fallback("no input".to_owned());
     };
+    let budget = match budget(&command.global) {
+        Ok(budget) => budget,
+        Err(reason) => return ProbeAnswer::Fallback(reason.to_owned()),
+    };
     let Some(location) = locate(&input.url, whitelist(&command.global)) else {
         return ProbeAnswer::Fallback("an input the probe does not read itself".to_owned());
     };
@@ -106,39 +151,45 @@ pub fn answer(command: &CommandLine) -> ProbeAnswer {
     if let Err(err) = file.seek(SeekFrom::Start(0)) {
         return ProbeAnswer::Fallback(format!("cannot rewind the input: {}", err.kind()));
     }
-    let result = match sme_media::probe_reader(file) {
+    let result = match sme_media::probe::probe_reader_with_budget(file, budget) {
         Ok(result) => result,
         Err(err) => return ProbeAnswer::Fallback(err.to_string()),
     };
-    let mpeg_ts = matches!(result.format.container, sme_media::probe::Container::MpegTs { .. });
-    let mpeg_ps = matches!(result.format.container, sme_media::probe::Container::MpegPs);
-    if (mpeg_ts || mpeg_ps)
-        && (number(&command.global, "probesize", DEFAULT_PROBESIZE) != Some(DEFAULT_PROBESIZE)
-            || number(&command.global, "analyzeduration", 0) != Some(0))
+    let mpeg_ts = matches!(result.format.container, Container::MpegTs { .. });
+    let mpeg_ps = result.format.container == Container::MpegPs;
+    // A small byte budget can stop FFmpeg before video packets supply fields such as the H.264 pixel format.
+    if budget.probesize < PROBESIZE
+        && result.format.container == Container::Mp4
+        && result
+            .streams
+            .iter()
+            .any(|stream| stream.kind == StreamKind::Video && !stream.disposition.attached_pic)
     {
-        return ProbeAnswer::Fallback(
-            if mpeg_ts {
-                "MPEG-TS analysis limits differ from the defaults"
-            } else {
-                "MPEG-PS analysis limits differ from the defaults"
-            }
-            .to_owned(),
-        );
+        return ProbeAnswer::Fallback("MP4 video packet analysis with -probesize below the default".to_owned());
     }
     if let Some(needed) = result.analysis_needed
         && !mpeg_ts
         && !mpeg_ps
-        && !analysis_reaches(needed, &command.global)
+        && let Some(reason) = analysis_limit(needed, budget)
     {
-        return ProbeAnswer::Fallback("the answer depends on how far ffprobe's analysis reads".to_owned());
+        return ProbeAnswer::Fallback(reason.to_owned());
     }
-    // ffprobe warns when the bounded TS end scan finds a PMT-only teletext stream.
-    if mpeg_ts
-        && result.streams.iter().any(|stream| stream.codec == sme_media::codec::CodecId::DvbTeletext)
+    let has_codec = |codec| result.streams.iter().any(|stream| stream.codec == codec);
+    let warning = match result.format.container {
+        Container::MpegTs { .. } if has_codec(CodecId::DvbTeletext) => {
+            Some("MPEG-TS teletext has no observed start timestamp")
+        }
+        Container::MpegPs if has_codec(CodecId::DvdNav) => Some("MPEG-PS DVD navigation emits ffprobe warnings"),
+        Container::Aac | Container::Ac3 | Container::Eac3 | Container::Dts => {
+            Some("raw audio duration estimated from bitrate emits an ffprobe warning")
+        }
+        _ => None,
+    };
+    if let Some(reason) = warning
         && !command.global.iter().rev().find(|o| matches!(o.name.as_str(), "v" | "loglevel"))
             .is_some_and(|o| matches!(&o.value, OptValue::Text(level) if matches!(level.as_str(), "quiet" | "panic" | "fatal" | "error")))
     {
-        return ProbeAnswer::Fallback("MPEG-TS teletext has no observed start timestamp".to_owned());
+        return ProbeAnswer::Fallback(reason.to_owned());
     }
     let json = command
         .global
@@ -184,7 +235,23 @@ mod tests {
             .collect()
     }
 
-    /// the defaults are 5,000,000 bytes and 5 s; an answer is served only within half of each.
+    fn analysis_reaches(needed: AnalysisNeeded, options: &[Opt]) -> bool {
+        budget(options).is_ok_and(|budget| analysis_limit(needed, budget).is_none())
+    }
+
+    #[test]
+    fn jellyfin_probe_budgets_are_decimal_counts() {
+        let parsed = budget(&opts(&[("analyzeduration", "200M"), ("probesize", "1G")])).expect("Jellyfin budgets");
+        assert_eq!(parsed.probesize, 1_000_000_000);
+        assert_eq!(parsed.analyzeduration, 200_000_000);
+        assert_eq!(budget_count("2k"), Some(2000));
+        assert_eq!(budget_count("2m"), None);
+        assert_eq!(budget_count("1Gi"), None);
+        assert_eq!(budget_count("9999999999999999G"), None);
+        assert_eq!(budget_count("-1"), None);
+    }
+
+    /// The defaults are 5,000,000 bytes and 5 s; an answer is served only within half of each.
     #[test]
     fn analysis_reaches_twice_what_the_answer_needs_with_the_command_limits() {
         let needed = AnalysisNeeded {
@@ -209,8 +276,8 @@ mod tests {
             "ffprobe refuses it"
         );
         assert!(
-            !analysis_reaches(needed, &opts(&[("probesize", "5M")])),
-            "not a plain number"
+            analysis_reaches(needed, &opts(&[("probesize", "5M")])),
+            "the decimal suffix keeps the default byte count"
         );
         let big = AnalysisNeeded {
             bytes: 2_500_000,

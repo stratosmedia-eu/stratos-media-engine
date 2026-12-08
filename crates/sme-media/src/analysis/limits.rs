@@ -14,6 +14,27 @@ pub const TIME_BASE_US: i64 = 1_000_000;
 /// `demux.c:2790`).
 pub const PROBESIZE: u64 = 5_000_000;
 
+/// Packet-analysis options, in the same units as FFmpeg's `AVFormatContext` fields.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Budget {
+    /// Packet bytes that the analysis loop counts, excluding attached pictures.
+    pub probesize: u64,
+    /// Microseconds to analyse. Zero selects the format's default limits.
+    pub analyzeduration: i64,
+}
+
+impl Default for Budget {
+    fn default() -> Self {
+        Self {
+            probesize: PROBESIZE,
+            analyzeduration: 0,
+        }
+    }
+}
+
+/// The minimum value `libavformat` accepts for `-probesize`.
+pub const MIN_PROBESIZE: u64 = 32;
+
 /// The analyze duration once every stream is done, and the per-stream limit of most formats: 5 s
 /// (`demux.c:2639-2641`, `analyzeduration` 0 meaning the default, `options_table.h:56`).
 pub const ANALYZE_US: i64 = 5 * TIME_BASE_US;

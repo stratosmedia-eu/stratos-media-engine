@@ -282,7 +282,8 @@ fn probe_option(opt: &Opt) -> Check {
     let t = text(opt);
     match opt.name.as_str() {
         "v" | "loglevel" => expect(opt, LOG_LEVELS.contains(&t)),
-        "threads" | "analyzeduration" | "probesize" => expect(opt, is_digits(t)),
+        "threads" => expect(opt, is_digits(t)),
+        "analyzeduration" | "probesize" => expect(opt, crate::probe_mode::budget_count(t).is_some()),
         "print_format" | "of" => expect(opt, matches!(t, "json" | "default")),
         "protocol_whitelist" => expect(opt, is_whitelist(t)),
         "show_streams" | "show_chapters" | "show_format" => Ok(()),

@@ -8,18 +8,25 @@ is. Measured with `scripts/ci/compare-sme.sh` against the reference jellyfin-ffm
 2026-11-11; the two give byte-identical output on everything we compare, `tools/reference/README.md`). Entries below that
 name 8.1.3-1 were measured with it.
 
+- **Jellyfin probe limits (PROBE-10).** Served probes accept `-analyzeduration 200M -probesize 1G` using decimal
+  microseconds and packet bytes. MP4 and Matroska check those limits for fields dependent on packet analysis.
+  MPEG-TS uses them in the analysis loop within its 5,000,000-byte head read cap. MPEG-PS with custom limits uses
+  JSON when packet analysis can reach EOF within its 8 MiB head read cap. Values outside the native analysis model
+  use the configured ffprobe with a reason naming the relevant option. DVD navigation and raw AAC, AC-3,
+  E-AC-3 and DTS use ffprobe at warning verbosity or higher to preserve its diagnostics. The pinned comparison
+  across 21 generated inputs and 72 commands gave 47 native matches, 25 matching fallbacks, and zero differences.
 - **MPEG-TS probe (TS-03).** JSON, default text sections and quiet no-section probes for stable single-program
   `.ts` and `.m2ts` with supported progressive H.264, HEVC or MPEG-2 video and AC-3, E-AC-3, MP2 or AAC-LC audio.
   The bounded head and PTS end scan also serve DVB subtitle listings and PMT-only teletext listings at error verbosity
   or lower, plus PGS on supported Blu-ray `.m2ts` streams (SUB-04). Jellyfin-ffmpeg 8.1.3-2 comparison gave 141 native byte-identical
   answers, 31 fallbacks and zero differences. The TS-03a long-variant comparison served a 251 MB AC-3 recording.
-  Changes to program tables, unsupported frame or stream shapes, custom analysis budgets, long video plus AAC
-  at the analysis cutoff, teletext page payloads and extra ffprobe modes use the configured ffprobe.
+  Changes to program tables, unsupported frame or stream shapes, long video plus AAC at the analysis cutoff,
+  teletext page payloads and extra ffprobe modes use the configured ffprobe.
 - **MPEG-PS probe (TS-06).** `.mpg`, `.mpeg`, `.vob`, and `.ps` program streams with supported progressive MPEG-1 or
   MPEG-2 I/P pictures, MP2, AC-3, mono/stereo DVD LPCM, complete DVD subtitle packets, and recognized DVD navigation
-  use JSON with default analysis limits. The probe splits elementary packets for the shared analysis loop, then
+  use JSON. The probe splits elementary packets for the shared analysis loop, then
   estimates duration from a bounded PES timestamp scan near the end. Unsupported system or private headers, program
-  stream maps, reordered or interlaced video, malformed streams, and custom analysis limits fall back. The pinned
+  stream maps, reordered or interlaced video, and malformed streams fall back. The pinned
   jellyfin-ffmpeg 8.1.3-2 matrix gave 14 native byte-identical probes and 24 matching
   fallbacks across 19 inputs and two command forms, with zero differences and long inputs above 32 and 35 seconds.
 - **MPEG-TS as a remux input (TS-04).** Stable, aligned single-program `.ts` and `.m2ts` with supported H.264 or HEVC

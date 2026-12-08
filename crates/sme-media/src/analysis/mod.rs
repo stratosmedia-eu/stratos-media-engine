@@ -21,7 +21,7 @@
 //! counts they read.
 //!
 //! **Hostile input.** The loop advances one packet per iteration and stops at the latest when `read_size` reaches
-//! [`limits::PROBESIZE`] (every packet counts at least one byte) or after [`MAX_PACKETS`]; all arithmetic on packet
+//! the requested `probesize` or after [`MAX_PACKETS`]; all arithmetic on packet
 //! values is checked or saturating, and a stream index out of range is a malformed result, never a panic.
 
 pub mod limits;
@@ -152,6 +152,18 @@ pub struct Analysis {
 /// The source's errors; a packet naming a stream the source did not declare, a time base that is not positive, or a
 /// source that hands over more than [`MAX_PACKETS`] packets is malformed.
 pub fn run(source: &mut dyn PacketSource) -> Result<Analysis> {
+    run_with_budget(source, limits::Budget::default())
+}
+
+/// Runs the analysis loop with the given byte and time limits.
+///
+/// # Errors
+///
+/// As [`run`]. An invalid budget is unsupported.
+pub fn run_with_budget(source: &mut dyn PacketSource, budget: limits::Budget) -> Result<Analysis> {
+    if budget.probesize < limits::MIN_PROBESIZE || budget.analyzeduration < 0 {
+        return Err(Error::Unsupported("invalid -probesize or -analyzeduration"));
+    }
     let setups: Vec<StreamSetup> = source.streams().to_vec();
     if setups.iter().any(|s| s.time_base.0 <= 0 || s.time_base.1 <= 0) {
         return Err(Error::Malformed(Malformed::new(
@@ -159,8 +171,15 @@ pub fn run(source: &mut dyn PacketSource) -> Result<Analysis> {
             "a stream time base that is not positive",
         )));
     }
-    let analyze_limit = limits::ANALYZE_US;
-    let stream_limit = limits::stream_analyze_us(source.format_name());
+    // `demux.c:2636–2646`: an explicit duration overrides all three defaults.
+    let (analyze_limit, stream_limit, subtitle_limit) = match budget.analyzeduration {
+        0 => (
+            limits::ANALYZE_US,
+            limits::stream_analyze_us(source.format_name()),
+            limits::SUBTITLE_ANALYZE_US,
+        ),
+        duration => (duration, duration, duration),
+    };
     let no_timestamps = source.no_timestamps();
     let no_header = source.no_header();
     let mut streams = vec![StreamState::default(); setups.len()];
@@ -176,7 +195,7 @@ pub fn run(source: &mut dyn PacketSource) -> Result<Analysis> {
             break Stop::AllInfo;
         }
         // (2) Too many bytes (demux.c:2790).
-        if read_size >= limits::PROBESIZE {
+        if read_size >= budget.probesize {
             break Stop::Probesize;
         }
         // (3) End of input (demux.c:2814).
@@ -205,7 +224,7 @@ pub fn run(source: &mut dyn PacketSource) -> Result<Analysis> {
             let limit = if all_done {
                 analyze_limit
             } else if setup.kind == StreamKind::Subtitle {
-                limits::SUBTITLE_ANALYZE_US
+                subtitle_limit
             } else {
                 stream_limit
             };
@@ -415,6 +434,31 @@ mod tests {
         let analysis = run(&mut source).expect("runs");
         assert_eq!(analysis.stop, Stop::Probesize);
         assert_eq!(analysis.read_size, 5_000_000);
+    }
+
+    #[test]
+    fn the_explicit_probe_budget_stops_packet_analysis() {
+        let packets = vec![audio_packet(10, 90_000, None); 40];
+        let mut bytes = script(packets.clone());
+        let byte_budget = limits::Budget {
+            probesize: 32,
+            analyzeduration: 0,
+        };
+        let stopped = run_with_budget(&mut bytes, byte_budget).expect("byte budget");
+        assert_eq!((stopped.stop, stopped.read_size), (Stop::Probesize, 40));
+
+        let mut subtitles = script(packets);
+        subtitles.no_header = true;
+        subtitles.setups.first_mut().expect("track").kind = StreamKind::Subtitle;
+        let time_budget = limits::Budget {
+            analyzeduration: 2_000_000,
+            ..limits::Budget::default()
+        };
+        let stopped = run_with_budget(&mut subtitles, time_budget).expect("duration budget");
+        assert_eq!(
+            (stopped.stop, stopped.packets),
+            (Stop::AnalyzeDuration { stream: 0 }, 5)
+        );
     }
 
     #[test]

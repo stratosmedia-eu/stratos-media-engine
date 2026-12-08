@@ -857,11 +857,15 @@ const DETECT_BYTES: usize = 12;
 /// [`Error::Malformed`] for a file that breaks its format or a limit, [`Error::Unsupported`] for a container SME does
 /// not probe (yet), [`Error::Io`] when the source fails.
 pub fn probe(source: &mut dyn ByteSource) -> Result<ProbeResult> {
+    probe_with_budget(source, crate::analysis::limits::Budget::default())
+}
+
+fn probe_with_budget(source: &mut dyn ByteSource, budget: crate::analysis::limits::Budget) -> Result<ProbeResult> {
     match detect(source)? {
         Container::Mp4 => crate::mp4::probe::probe(source),
         Container::Matroska => crate::matroska::probe::probe(source),
-        Container::MpegTs { .. } => crate::ts_probe::probe(source),
-        Container::MpegPs => crate::ps_probe::probe(source),
+        Container::MpegTs { .. } => crate::ts_probe::probe(source, budget),
+        Container::MpegPs => crate::ps_probe::probe(source, budget),
         Container::Mp3 => crate::mp3::probe(source),
         Container::Flac => crate::flac_probe::probe(source),
         Container::Ogg => crate::ogg_probe::probe(source),
@@ -915,6 +919,18 @@ pub fn probe(source: &mut dyn ByteSource) -> Result<ProbeResult> {
 /// As [`probe`]; learning the length is an [`Error::Io`].
 pub fn probe_reader<R: Read + Seek>(reader: R) -> Result<ProbeResult> {
     probe(&mut ReaderSource::new(reader)?)
+}
+
+/// Probes a reader with the given limits for packet-driven stream analysis.
+///
+/// # Errors
+///
+/// As [`probe_reader`]. A packet analysis that exceeds the reader's bounded work is unsupported.
+pub fn probe_reader_with_budget<R: Read + Seek>(
+    reader: R,
+    budget: crate::analysis::limits::Budget,
+) -> Result<ProbeResult> {
+    probe_with_budget(&mut ReaderSource::new(reader)?, budget)
 }
 
 /// Names the container from the first bytes of the file.

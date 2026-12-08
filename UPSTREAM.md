@@ -175,6 +175,7 @@ Columns: our file · upstream folder (`upstream/<folder>`) · source paths (back
 | `crates/sme-media/src/ivf_probe.rs` | upstream/ffmpeg | `libavformat/ivfdec.c` (`ivf_probe`, `ivf_read_header`, `ivf_read_packet`) | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-media/src/au_probe.rs` | upstream/ffmpeg | `libavformat/au.c` (`au_probe`, `au_read_header`) | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-media/src/adx_probe.rs` | upstream/ffmpeg | `libavformat/adxdec.c` (`adx_probe`, `adx_read_header`) | `1041abdc962f` | LGPL-2.1-or-later |
+| `crates/sme-cli/src/probe_mode.rs` | upstream/jellyfin-ffmpeg | `libavutil/eval.c` | `7250de8375a4` | LGPL-2.1-or-later |
 | `crates/sme-media/src/analysis/mod.rs` | upstream/ffmpeg | `libavformat/demux.c` (`avformat_find_stream_info`'s loop: the stop rules, `read_size`, the DTS checks, the analysed time) | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-media/src/analysis/limits.rs` | upstream/ffmpeg | `libavformat/demux.c` (the analyze durations, `fps_analyze_framecount`), `libavformat/options_table.h` (`probesize`, `analyzeduration`, `max_ts_probe`) | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-media/src/analysis/timings.rs` | upstream/ffmpeg | `libavformat/demux.c` (`estimate_timings`, `estimate_timings_from_bit_rate`, `fill_all_stream_timings`, `update_stream_timings`), `libavutil/mathematics.c` (`av_rescale_rnd`, `av_rescale_q`) | `1041abdc962f` | LGPL-2.1-or-later |

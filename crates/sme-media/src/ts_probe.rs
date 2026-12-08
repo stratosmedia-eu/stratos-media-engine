@@ -9,6 +9,7 @@
 
 pub(crate) mod video;
 
+use crate::analysis::limits::{Budget, PROBESIZE, STREAM_ANALYZE_US_MPEG};
 use crate::analysis::timings::pts::{self, EndPacket, EndScan};
 use crate::analysis::timings::{self, StreamTimes};
 use crate::analysis::{self, Packet, PacketSource, StreamSetup};
@@ -26,7 +27,7 @@ use crate::{ts_descriptors, ts_stream_types};
 use std::collections::VecDeque;
 
 /// Physical head read limit. At most the reference's default probesize is held for analysis.
-const HEAD_BYTES: u64 = analysis::limits::PROBESIZE;
+const HEAD_BYTES: u64 = PROBESIZE;
 /// Start with a small read so normal audio files need only a fraction of probesize.
 const FIRST_HEAD_BYTES: u64 = 64 * 1024;
 const CLOCK: i64 = 90_000;
@@ -641,7 +642,7 @@ struct Head {
     analysis: analysis::Analysis,
 }
 
-fn analyse_head(bytes: &[u8], eof: bool) -> Result<Option<Head>> {
+fn analyse_head(bytes: &[u8], eof: bool, budget: Budget) -> Result<Option<Head>> {
     let stride = ts_demux::detect_packet_size(bytes)
         .ok_or(Error::Malformed(Malformed::new(0, "MPEG-TS packet size not found")))?;
     let program = inspect_head(bytes, stride, eof)?;
@@ -676,7 +677,7 @@ fn analyse_head(bytes: &[u8], eof: bool) -> Result<Option<Head>> {
         pes,
         ready: VecDeque::new(),
     };
-    let analysis = analysis::run(&mut packets)?;
+    let analysis = analysis::run_with_budget(&mut packets, budget)?;
     if !eof && analysis.stop == analysis::Stop::Eof {
         return Ok(None);
     }
@@ -708,7 +709,15 @@ fn analyse_head(bytes: &[u8], eof: bool) -> Result<Option<Head>> {
     }))
 }
 
-pub(crate) fn probe(source: &mut dyn ByteSource) -> Result<ProbeResult> {
+pub(crate) fn probe(source: &mut dyn ByteSource, budget: Budget) -> Result<ProbeResult> {
+    if budget.probesize < PROBESIZE {
+        return Err(Error::Unsupported("MPEG-TS analysis with -probesize below the default"));
+    }
+    if budget.analyzeduration != 0 && budget.analyzeduration < STREAM_ANALYZE_US_MPEG {
+        return Err(Error::Unsupported(
+            "MPEG-TS analysis with -analyzeduration below the stream default",
+        ));
+    }
     let size = source.len();
     let mut bytes = Vec::new();
     let mut limit = size.min(FIRST_HEAD_BYTES);
@@ -721,14 +730,17 @@ pub(crate) fn probe(source: &mut dyn ByteSource) -> Result<ProbeResult> {
         let previous = bytes.len();
         bytes.resize(limit as usize, 0);
         source.read_exact_at(previous as u64, bytes.get_mut(previous..).ok_or(UNSTABLE_TIME)?)?;
-        if let Some(head) = analyse_head(&bytes, limit == size)? {
+        if let Some(head) = analyse_head(&bytes, limit == size, budget)? {
             break head;
         }
         let next = limit.saturating_mul(2).min(HEAD_BYTES).min(size);
         if next == limit {
-            return Err(Error::Unsupported(
-                "MPEG-TS head probe did not reach the analysis boundary",
-            ));
+            let why = if budget == Budget::default() {
+                "MPEG-TS head probe did not reach the analysis boundary"
+            } else {
+                "MPEG-TS bounded head did not reach -probesize or -analyzeduration"
+            };
+            return Err(Error::Unsupported(why));
         }
         limit = next;
     };
