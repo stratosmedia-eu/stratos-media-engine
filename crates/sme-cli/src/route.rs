@@ -28,6 +28,8 @@ pub enum Family {
     ProgressiveMp4,
     /// A text subtitle file converted to SubRip, `-y [-sub_charenc <charset>] -i <file> -c:s srt <out>.srt`.
     SubtitleToSrt,
+    /// A loopback HTTP fingerprint cut to a single mono PCM WAV file.
+    WavCut,
     /// Text subtitle tracks of a Matroska file copied to their own files, `-y -i <file> (-map 0:N -an -vn -c:s copy
     /// -flush_packets 1 <out>)+`.
     SubtitleExtract,
@@ -93,6 +95,7 @@ impl Family {
             Self::DirectStreamHls => "hls-direct",
             Self::ProgressiveMp4 => "progressive-mp4",
             Self::SubtitleToSrt => "subtitle-srt",
+            Self::WavCut => "wav-cut",
             Self::SubtitleExtract => "subtitle-extract",
             Self::SubtitleEncode => "subtitle-encode",
             Self::AttachmentDump => "attachment-dump",
@@ -168,18 +171,18 @@ const SEGMENT_OPTIONS: &str = "movflags=+frag_discont+skip_sidx";
 /// The `-movflags` of Jellyfin's progressive MP4 (`EncodingHelper.cs`, read only).
 const PROGRESSIVE_MOVFLAGS: &str = "frag_keyframe+empty_moov+delay_moov";
 
-fn text(opt: &Opt) -> &str {
+pub(crate) fn text(opt: &Opt) -> &str {
     match &opt.value {
         OptValue::Text(t) | OptValue::Filter(t) => t,
         _ => "",
     }
 }
 
-fn unsupported(opt: &Opt) -> FallbackReason {
+pub(crate) fn unsupported(opt: &Opt) -> FallbackReason {
     FallbackReason::UnsupportedOption(opt.name.clone())
 }
 
-fn bad_value(opt: &Opt) -> FallbackReason {
+pub(crate) fn bad_value(opt: &Opt) -> FallbackReason {
     FallbackReason::UnsupportedValue {
         option: opt.name.clone(),
         value: text(opt).to_owned(),
@@ -238,7 +241,7 @@ fn output_kind(url: &str) -> String {
     }
 }
 
-fn extension(url: &str) -> Option<String> {
+pub(crate) fn extension(url: &str) -> Option<String> {
     let name = url.rsplit(['/', '\\']).next()?.trim_end_matches('>');
     let (_, ext) = name.rsplit_once('.')?;
     Some(ext.to_ascii_lowercase())
@@ -1244,6 +1247,17 @@ pub fn decide(command: &CommandLine) -> Route {
             }
         }
         Program::Ffmpeg if is_subtitle_command(command) => decide_subtitle(command),
+        Program::Ffmpeg
+            if command
+                .outputs
+                .iter()
+                .any(|out| out.options.iter().any(|opt| opt.name == "f" && text(opt) == "wav")) =>
+        {
+            match crate::wav_mode::plan(command) {
+                Ok(_) => Route::Handled(Family::WavCut),
+                Err(reason) => Route::Fallback(reason),
+            }
+        }
         Program::Ffmpeg => decide_remux(command),
     }
 }
@@ -1708,10 +1722,29 @@ mod tests {
     }
 
     #[test]
-    fn stratos_background_families_parse_and_fall_back_with_a_family_reason() {
-        for line in [TRICKPLAY, FINGERPRINT] {
-            let text = reason(line);
-            assert!(!text.starts_with("parse"), "{text}");
+    fn stratos_background_lines_route_by_family() {
+        let text = reason(TRICKPLAY);
+        assert!(!text.starts_with("parse"), "{text}");
+        assert_eq!(route(FINGERPRINT), Route::Handled(Family::WavCut));
+        assert_eq!(
+            route(&FINGERPRINT.replace("-t 600 ", "")),
+            Route::Handled(Family::WavCut)
+        );
+    }
+
+    #[test]
+    fn wav_cut_requires_the_exact_map_format_and_loopback_http() {
+        for (from, to) in [
+            ("-map 0:a:0", "-map 0:a:1"),
+            ("-ar 11025", "-ar 48000"),
+            ("-c:a", "-c:v"),
+            ("127.0.0.1", "192.0.2.1"),
+            ("-nostdin", ""),
+        ] {
+            assert!(
+                matches!(route(&FINGERPRINT.replace(from, to)), Route::Fallback(_)),
+                "{to}"
+            );
         }
     }
 

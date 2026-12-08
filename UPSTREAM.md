@@ -11,6 +11,8 @@ Columns: our file · upstream folder (`upstream/<folder>`) · source paths (back
 
 | Our file | Upstream | Source path(s) | Commit | Licence |
 |----------|----------|----------------|--------|---------|
+| `crates/sme-media/src/remux/wav.rs` | upstream/ffmpeg | `libavformat/{wavenc,riffenc,mux}.c` (PCM RIFF/WAVE header, encoder identification and trailer sizes) | `1041abdc962f` | LGPL-2.1-or-later |
+| `crates/sme-media/src/remux/wav_cut.rs` | upstream/ffmpeg | `libavfilter/trim.c`, `fftools/ffmpeg_enc.c` (audio trim and recording time) | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-audio/src/resample.rs` | upstream/ffmpeg | `libswresample/{resample.c,resample_template.c,swresample.c,options.c,audioconvert.c}`, `libavfilter/af_aresample.c` (Kaiser filter, exact rational float resampling and delay-adjusted timestamps) | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-media/src/concat.rs` | upstream/ffmpeg | `libavformat/concatdec.c` (list grammar and safe filenames), `libavformat/demux.c` (format bit-rate estimate), `libavutil/avstring.c` (`av_get_token`), `libavutil/parseutils.c` (`av_parse_time`) | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-cli/src/remux_mode.rs` | upstream/ffmpeg | `libavformat/concatdec.c` (`concat_read_packet` timestamp offset) | `1041abdc962f` | LGPL-2.1-or-later |
@@ -43,7 +45,7 @@ Columns: our file · upstream folder (`upstream/<folder>`) · source paths (back
 | `crates/sme-media/src/subtitles/stl.rs` | upstream/ffmpeg | `libavformat/stldec.c` | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-media/src/subtitles/mpsub.rs` | upstream/ffmpeg | `libavformat/mpsubdec.c` | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-media/src/subtitles/jacosub.rs` | upstream/ffmpeg | `libavformat/jacosubdec.c`, `libavcodec/jacosubdec.c` | `1041abdc962f` | LGPL-2.1-or-later |
-| `crates/sme-media/src/remux/mkv_remux.rs` | upstream/ffmpeg | `libavutil/mathematics.c`, `libavformat/movenc.c` (`find_compressor`, Pascal string) | `1041abdc962f` | LGPL-2.1-or-later |
+| `crates/sme-media/src/remux/mkv_remux.rs` | upstream/ffmpeg | `libavutil/mathematics.c`, `libavformat/movenc.c` (`find_compressor`, Pascal string), `libavformat/matroskadec.c` (seek skipping for discarded tracks) | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-media/src/hevc_sps.rs` | upstream/ffmpeg | `libavcodec/hevc/{ps,parse}.c`, `libavcodec/h2645_parse.c`, `libavutil/imgutils.c` | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-media/src/frame_rate.rs` | upstream/ffmpeg | `libavutil/rational.c` | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-media/src/rfps.rs` | upstream/ffmpeg | `libavformat/demux.c` (`get_std_framerate`, `ff_rfps_add_frame`, `ff_rfps_calculate`, `avformat_find_stream_info` average-rate search), `libavformat/mov.c` (`mov_build_index`'s first 99 decode times, `mov_read_header`'s call) | `1041abdc962f` | LGPL-2.1-or-later |
@@ -230,7 +232,7 @@ Columns: our file · upstream folder (`upstream/<folder>`) · source paths (back
 | `crates/sme-audio/src/ac3/encoder.rs` | upstream/ffmpeg | `libavcodec/{ac3enc.c,ac3enc.h,ac3enc_template.c,ac3enc_fixed.c,ac3enc_float.c,eac3enc.c,eac3enc.h}`, `libavutil/{float_dsp.c,fixed_dsp.c}` | `1041abdc962f` | LGPL-2.1-or-later; fixed_dsp.c also BSD-3-Clause (MIPS Technologies) |
 | `crates/sme-audio/src/ac3/decoder/eac3.rs` | upstream/ffmpeg | `libavcodec/eac3dec.c`, `libavcodec/ac3dec.c`, `libavcodec/ac3dec_data.c` | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-audio/src/ac3/kbd.rs` | upstream/ffmpeg | `libavcodec/kbdwin.c`, `libavutil/mathematics.c` | `1041abdc962f` | LGPL-2.1-or-later |
-| `crates/sme-audio/src/rematrix.rs` | upstream/ffmpeg | `libswresample/rematrix_template.c` (`mix6to2`), `libswresample/rematrix.c` (`build_matrix`, `auto_matrix`) | `1041abdc962f` | LGPL-2.1-or-later |
+| `crates/sme-audio/src/rematrix.rs` | upstream/ffmpeg | `libswresample/rematrix_template.c` (`mix6to2`, `sum2`), `libswresample/rematrix.c` (`build_matrix`, `auto_matrix`, `swri_rematrix`) | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-audio/src/lfg.rs` | upstream/ffmpeg | `libavutil/{lfg.c,lfg.h}` | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-media/src/dtshd_header.rs` | upstream/ffmpeg | `libavformat/dtshddec.c` (`dtshd_probe`, `dtshd_read_header`), `libavcodec/dca.h` (`ff_dca_count_chs_for_mask`) | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-media/src/w64_probe.rs` | upstream/ffmpeg | `libavformat/wavdec.c` (`w64_probe`, `w64_read_header`), `libavformat/w64.c` (the GUIDs) | `1041abdc962f` | LGPL-2.1-or-later |

@@ -21,6 +21,7 @@ use sme_cli::remux_mode::{self, RemuxOutcome};
 use sme_cli::report::{self, Mode, Record};
 use sme_cli::route::{Family, Route, route_args};
 use sme_cli::subtitle_mode::{self, SubtitleOutcome};
+use sme_cli::wav_mode;
 use sme_media::remux::run::Resume;
 use std::ffi::OsString;
 use std::io::Write;
@@ -98,6 +99,24 @@ fn main() -> ExitCode {
                 }
                 RemuxOutcome::NotRun(why) => reason = format!("not run: {why}"),
             }
+        }
+    }
+    if let Route::Handled(Family::WavCut) = route
+        && let Some(plan) = utf8_command("ffmpeg", &args)
+            .and_then(|full| sme_cli::args::parse_with_program(&full).ok())
+            .and_then(|command| wav_mode::plan(&command).ok())
+    {
+        match wav_mode::run(&plan) {
+            RemuxOutcome::Done => {
+                report::report(served(Some(Family::WavCut)), &args);
+                return ExitCode::SUCCESS;
+            }
+            RemuxOutcome::Failed(why) => {
+                report::report(failed(Some(Family::WavCut), "write_failed"), &args);
+                eprintln!("sme: {why}");
+                return ExitCode::from(1);
+            }
+            RemuxOutcome::NotRun(why) => reason = format!("not run: {why}"),
         }
     }
     if let Route::Handled(Family::SubtitleToSrt) = route {

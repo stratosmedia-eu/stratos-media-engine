@@ -209,7 +209,7 @@ const DEFAULT_DOWNMIX: DownmixInfo = DownmixInfo {
 };
 
 /// The decoder of the source audio.
-enum Decoder {
+pub(super) enum Decoder {
     Ac3(Box<Ac3Decoder>),
     Dts(Box<DcaDecoder>),
     Flac(FlacFormat),
@@ -217,18 +217,18 @@ enum Decoder {
 }
 
 /// One decoded source frame, whichever the codec.
-struct SourceFrame {
-    planes: Vec<Vec<f32>>,
-    channel_layout: u64,
-    sample_rate: u32,
-    samples_per_channel: usize,
+pub(super) struct SourceFrame {
+    pub(super) planes: Vec<Vec<f32>>,
+    pub(super) channel_layout: u64,
+    pub(super) sample_rate: u32,
+    pub(super) samples_per_channel: usize,
     /// The mixing metadata of the frame (what FFmpeg's decoder attaches as `AV_FRAME_DATA_DOWNMIX_INFO`, or the
     /// libswresample defaults for a decoder that attaches none).
-    downmix: Option<DownmixInfo>,
+    pub(super) downmix: Option<DownmixInfo>,
 }
 
 impl Decoder {
-    fn new(codec: SourceCodec) -> Result<Self> {
+    pub(super) fn new(codec: SourceCodec) -> Result<Self> {
         match codec {
             SourceCodec::Ac3 => Ac3Decoder::new(DecoderOptions::default())
                 .map(|d| Self::Ac3(Box::new(d)))
@@ -250,7 +250,7 @@ impl Decoder {
     }
 
     /// Decodes one packet that holds exactly one frame.
-    fn decode(&mut self, bytes: &[u8]) -> Result<SourceFrame> {
+    pub(super) fn decode(&mut self, bytes: &[u8]) -> Result<SourceFrame> {
         match self {
             Self::Ac3(decoder) => {
                 let decoded = decoder
@@ -491,6 +491,61 @@ impl ByteSource for OverlaySource {
     }
 }
 
+/// Decoder priming, the Matroska audio clock and the input seek trim shared by the audio outputs.
+pub(super) struct AudioTiming {
+    audio: usize,
+    /// The input `-ss` in microseconds: the decoded samples before it are dropped (`atrim`).
+    trim_start_us: Option<i64>,
+    /// Where the next source packet must start (`None` before the first one).
+    next_source_pts: Option<i64>,
+    timing: SourceTiming,
+    /// Matroska: the muxer-side `av_rescale_delta` state, to prove the ticks recovered from the packets' times.
+    mux_last: Option<i64>,
+    /// Matroska: the audio track read a second time, for the blocks' own ticks.
+    raw: Option<Box<dyn PacketSource>>,
+    /// Matroska: the command's input offset in ticks, known from the first packet.
+    offset_ticks: Option<i64>,
+    /// Matroska: `dp->last_filter_in_rescale_delta` of `ffmpeg_dec.c`.
+    dec_last: Option<i64>,
+    /// See [`SourceClock::pts_shift`].
+    pts_shift: i64,
+}
+
+impl AudioTiming {
+    pub(super) fn new(audio: usize, clock: SourceClock, trim_start_us: Option<i64>) -> Self {
+        let SourceClock { timing, raw, pts_shift } = clock;
+        Self {
+            audio,
+            timing,
+            raw,
+            pts_shift,
+            trim_start_us,
+            next_source_pts: None,
+            mux_last: None,
+            offset_ticks: None,
+            dec_last: None,
+        }
+    }
+
+    /// The tick of the audio block whose frame starts at `offset` in the file (Matroska), read from the second reader.
+    fn raw_tick(&mut self, offset: u64) -> Result<i64> {
+        let raw = self
+            .raw
+            .as_mut()
+            .ok_or(Error::Unsupported("no second reader for the audio times"))?;
+        while let Some(candidate) = raw.next_packet()? {
+            if candidate.stream != self.audio || candidate.data.offset < offset {
+                continue;
+            }
+            if candidate.data.offset > offset {
+                break;
+            }
+            return Ok(candidate.pts.unwrap_or(candidate.dts));
+        }
+        Err(Error::Unsupported("an audio block the second reader does not find"))
+    }
+}
+
 /// A packet source that re-encodes one stream's AC-3 or E-AC-3 packets to AC-3 and passes the others through.
 pub struct Ac3TranscodeSource {
     inner: Box<dyn PacketSource>,
@@ -519,21 +574,7 @@ pub struct Ac3TranscodeSource {
     tail_pts: i64,
     /// Some sample has been kept (none is before the input `-ss`).
     started: bool,
-    /// The input `-ss` in microseconds: the decoded samples before it are dropped (`atrim`).
-    trim_start_us: Option<i64>,
-    /// Where the next source packet must start (`None` before the first one).
-    next_source_pts: Option<i64>,
-    timing: SourceTiming,
-    /// Matroska: the muxer-side `av_rescale_delta` state, to prove the ticks recovered from the packets' times.
-    mux_last: Option<i64>,
-    /// Matroska: the audio track read a second time, for the blocks' own ticks.
-    raw: Option<Box<dyn PacketSource>>,
-    /// Matroska: the command's input offset in ticks, known from the first packet.
-    offset_ticks: Option<i64>,
-    /// Matroska: `dp->last_filter_in_rescale_delta` of `ffmpeg_dec.c`.
-    dec_last: Option<i64>,
-    /// See [`SourceClock::pts_shift`].
-    pts_shift: i64,
+    audio_timing: AudioTiming,
     sample_rate: u32,
     /// Output waiting for its turn, sorted by decode time.
     queue: VecDeque<Packet>,
@@ -565,7 +606,6 @@ impl Ac3TranscodeSource {
         trim_start_us: Option<i64>,
         clock: SourceClock,
     ) -> Result<(Self, OverlaySource)> {
-        let SourceClock { timing, raw, pts_shift } = clock;
         let len = real.len();
         let store = Rc::new(RefCell::new(Store {
             real,
@@ -596,14 +636,7 @@ impl Ac3TranscodeSource {
             chunks: VecDeque::new(),
             tail_pts: 0,
             started: false,
-            trim_start_us,
-            next_source_pts: None,
-            timing,
-            mux_last: None,
-            raw,
-            offset_ticks: None,
-            dec_last: None,
-            pts_shift,
+            audio_timing: AudioTiming::new(audio, clock, trim_start_us),
             sample_rate: 0,
             queue: VecDeque::new(),
             video_floor_us,
@@ -723,24 +756,6 @@ impl Ac3TranscodeSource {
         self.sample_rate
     }
 
-    /// The tick of the audio block whose frame starts at `offset` in the file (Matroska), read from the second reader.
-    fn raw_tick(&mut self, offset: u64) -> Result<i64> {
-        let raw = self
-            .raw
-            .as_mut()
-            .ok_or(Error::Unsupported("no second reader for the audio times"))?;
-        while let Some(candidate) = raw.next_packet()? {
-            if candidate.stream != self.audio || candidate.data.offset < offset {
-                continue;
-            }
-            if candidate.data.offset > offset {
-                break;
-            }
-            return Ok(candidate.pts.unwrap_or(candidate.dts));
-        }
-        Err(Error::Unsupported("an audio block the second reader does not find"))
-    }
-
     fn ticks_of(&self, stream: usize) -> u64 {
         self.ticks
             .iter()
@@ -778,7 +793,7 @@ impl Ac3TranscodeSource {
         }
         let padding = self.encoder.as_ref().map_or(0, Encoder::floor_lag);
         let mut next = self.fifo_pts.saturating_sub(padding);
-        if self.timing != SourceTiming::Samples {
+        if self.audio_timing.timing != SourceTiming::Samples {
             // Times may jump by less than a decoded frame's worth between two frames.
             next = next.saturating_sub(MAX_JUMP);
         }
@@ -870,6 +885,37 @@ impl Ac3TranscodeSource {
             return Err(Error::Unsupported("a sample rate that changes"));
         }
         let samples = frame.samples_per_channel;
+        let Some((start, from)) = self.audio_timing.place(packet, frame.sample_rate, samples, aac)? else {
+            return Ok(());
+        };
+        let overflow = || Error::Unsupported("a timestamp that does not fit");
+        if let Some(resampler) = &mut self.resampler {
+            let input: Vec<_> = planes
+                .iter()
+                .map(|plane| plane.get(from..samples))
+                .collect::<Option<_>>()
+                .ok_or(Error::Unsupported("a short decoded frame"))?;
+            let start = resampler.output_pts(start).ok_or_else(overflow)?;
+            let output = resampler
+                .push(&input)
+                .map_err(|_| Error::Unsupported("a decoded frame outside the scalar filter"))?;
+            let count = output.first().map_or(0, Vec::len);
+            self.resample_end_pts = start.checked_add(count as i64).ok_or_else(overflow)?;
+            self.append_mixed(output, start, 0, count)
+        } else {
+            self.append_mixed(planes, start, from, samples)
+        }
+    }
+}
+
+impl AudioTiming {
+    pub(super) fn place(
+        &mut self,
+        packet: Packet,
+        rate: u32,
+        samples: usize,
+        aac: bool,
+    ) -> Result<Option<(i64, usize)>> {
         let count = i64::try_from(samples).map_err(|_| Error::Unsupported("a frame that is too long"))?;
         let overflow = || Error::Unsupported("a timestamp that does not fit");
         let pts = packet.pts.unwrap_or(packet.dts);
@@ -880,7 +926,7 @@ impl Ac3TranscodeSource {
             mux_duration,
         } = self.timing
         {
-            let rate = u64::from(self.input_rate);
+            let rate = u64::from(rate);
             // The block's tick: the file's own (`raw` reads the audio track a second time), moved by the command's input
             // offset, which the first packet shows (its sample count is the tick rescaled to nearest). The muxer-side
             // conversion of the packets' times must then reproduce them, or the stream is not served.
@@ -909,7 +955,7 @@ impl Ac3TranscodeSource {
             // `decode.c:358–391`: decode the complete priming frame for overlap, then discard its samples.
             if aac && skip == count {
                 self.next_source_pts = Some(pts.checked_add(count).ok_or_else(overflow)?);
-                return Ok(());
+                return Ok(None);
             }
             if skip >= count {
                 return Err(Error::Unsupported("a first frame that is skipped whole"));
@@ -952,7 +998,7 @@ impl Ac3TranscodeSource {
                     // `decode.c:358–391`: decode the complete priming frame for overlap, then discard its samples.
                     if aac && skip == count {
                         self.next_source_pts = Some(pts.checked_add(count).ok_or_else(overflow)?);
-                        return Ok(());
+                        return Ok(None);
                     }
                     if skip >= count {
                         return Err(Error::Unsupported("a first frame that is skipped whole"));
@@ -975,36 +1021,23 @@ impl Ac3TranscodeSource {
         }
         if let Some(trim_us) = self.trim_start_us {
             // `atrim=start=`: the first sample at or after the cut stays (the cut in ticks of `1/rate`, rounded).
-            let cut = i128::from(trim_us) * i128::from(self.input_rate);
+            let cut = i128::from(trim_us) * i128::from(rate);
             let cut =
                 i64::try_from((cut + if cut >= 0 { 500_000 } else { -500_000 }) / 1_000_000).map_err(|_| overflow())?;
             let kept = count - i64::try_from(from).map_err(|_| overflow())?;
             if start.checked_add(kept).ok_or_else(overflow)? <= cut {
-                return Ok(());
+                return Ok(None);
             }
             if start < cut {
                 from += usize::try_from(cut - start).map_err(|_| overflow())?;
                 start = cut;
             }
         }
-        if let Some(resampler) = &mut self.resampler {
-            let input: Vec<_> = planes
-                .iter()
-                .map(|plane| plane.get(from..samples))
-                .collect::<Option<_>>()
-                .ok_or(Error::Unsupported("a short decoded frame"))?;
-            let start = resampler.output_pts(start).ok_or_else(overflow)?;
-            let output = resampler
-                .push(&input)
-                .map_err(|_| Error::Unsupported("a decoded frame outside the scalar filter"))?;
-            let count = output.first().map_or(0, Vec::len);
-            self.resample_end_pts = start.checked_add(count as i64).ok_or_else(overflow)?;
-            self.append_mixed(output, start, 0, count)
-        } else {
-            self.append_mixed(planes, start, from, samples)
-        }
+        Ok(Some((start, from)))
     }
+}
 
+impl Ac3TranscodeSource {
     fn append_mixed(&mut self, planes: Vec<Vec<f32>>, start: i64, from: usize, to: usize) -> Result<()> {
         if from == to {
             return Ok(());

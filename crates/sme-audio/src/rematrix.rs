@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Copyright (C) 2011-2012 Michael Niedermayer (michaelni@gmx.at)
-// Copyright (c) Stratos Contributors. Modified: the 5.1 to stereo rematrix ported to Rust, 2026-11-05.
+// Copyright (c) Stratos Contributors. Modified: 5.1 to stereo and mono PCM rematrix ports.
 // Derived from: ffmpeg/libswresample/rematrix_template.c @ 1041abdc962f
 // Derived from: ffmpeg/libswresample/rematrix.c @ 1041abdc962f
 
@@ -82,6 +82,80 @@ impl Mix6to2 {
             right.push(t + r * 1.0f32 + b * self.surround);
         }
         Ok(vec![left, right])
+    }
+}
+
+/// The float-to-PCM mono matrix for stereo and six-channel audio.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct MixToMono {
+    coefficients: [f32; 6],
+    channels: usize,
+}
+
+impl MixToMono {
+    /// Builds the normalized matrix for a PCM integer destination. Missing metadata uses the
+    /// default centre and surround levels. Layouts or mix metadata outside the port return None.
+    pub fn new(layout: u64, downmix: Option<&DownmixInfo>) -> Option<Self> {
+        let front = std::f64::consts::FRAC_1_SQRT_2;
+        let (channels, mut coefficients) = match layout {
+            LAYOUT_STEREO => (2, [front, front, 0.0, 0.0, 0.0, 0.0]),
+            LAYOUT_5POINT1 | LAYOUT_5POINT1_BACK => {
+                let default = std::f32::consts::FRAC_1_SQRT_2;
+                let (center, surround) = match downmix {
+                    None => (default, default),
+                    Some(info) if matches!(info.preferred_downmix, 0 | 2) && !info.lfe_mix_level_exists => {
+                        (info.center_mix_level, info.surround_mix_level)
+                    }
+                    Some(_) => return None,
+                };
+                let center = f64::from(center) * std::f64::consts::SQRT_2;
+                let surround = f64::from(surround) * front;
+                (6, [front, front, center, 0.0, surround, surround])
+            }
+            _ => return None,
+        };
+        // auto_matrix limits the sum to one when its destination is S16.
+        let sum = coefficients.iter().map(|value| value.abs()).sum::<f64>();
+        if sum > 1.0 {
+            for coefficient in &mut coefficients {
+                *coefficient /= sum;
+            }
+        }
+        Some(Self {
+            coefficients: coefficients.map(|value| value as f32),
+            channels,
+        })
+    }
+
+    /// Mixes output-rate planes in the native channel order.
+    ///
+    /// # Errors
+    /// The number or lengths of the planes do not match the matrix.
+    pub fn apply(&self, planes: &[Vec<f32>]) -> Result<Vec<f32>, &'static str> {
+        let count = planes.first().map_or(0, Vec::len);
+        if planes.len() != self.channels || planes.iter().any(|plane| plane.len() != count) {
+            return Err("invalid mono matrix input planes");
+        }
+        if let [left, right] = planes {
+            let [l, r, ..] = self.coefficients;
+            return Ok(left
+                .iter()
+                .zip(right)
+                .map(|(&left, &right)| l * left + r * right)
+                .collect());
+        }
+        let mut output = vec![0.0; count];
+        for (&coefficient, plane) in self
+            .coefficients
+            .iter()
+            .zip(planes)
+            .filter(|(coefficient, _)| **coefficient != 0.0)
+        {
+            for (sample, &value) in output.iter_mut().zip(plane) {
+                *sample += coefficient * value;
+            }
+        }
+        Ok(output)
     }
 }
 

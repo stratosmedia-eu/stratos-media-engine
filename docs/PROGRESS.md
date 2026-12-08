@@ -15,10 +15,10 @@ are not counted.
 | Hardware paths (decode → filter → encode, zero-copy) | 9 | 0 | 0 | 0 | 1 | 8 | 0 | 0.0 % |
 | Filters | 17 | 2 | 0 | 0 | 11 | 4 | 0 | 11.8 % |
 | Subtitles | 16 | 12 | 3 | 0 | 0 | 0 | 1 | 80.0 % |
-| Command families (compatible command line, E-03) | 28 | 14 | 0 | 0 | 8 | 6 | 0 | 50.0 % |
+| Command families (compatible command line, E-03) | 29 | 15 | 0 | 0 | 8 | 6 | 0 | 51.7 % |
 | Player needs (when SME runs inside a player) | 14 | 0 | 0 | 0 | 0 | 14 | 0 | 0.0 % |
 | Libraries jellyfin-ffmpeg builds with (E-12) | 16 | 0 | 0 | 2 | 3 | 10 | 1 | 0.0 % |
 | Network protocols and live (E-12, `LIVE.md`) | 5 | 0 | 0 | 0 | 5 | 0 | 0 | 0.0 % |
-| **Total** | **224** | **87** | **53** | **3** | **37** | **42** | **2** | **39.2 %** |
+| **Total** | **225** | **88** | **53** | **3** | **37** | **42** | **2** | **39.5 %** |
 
-Files ported from upstream with provenance (`UPSTREAM.md`): **313**.
+Files ported from upstream with provenance (`UPSTREAM.md`): **315**.

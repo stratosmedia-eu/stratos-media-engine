@@ -23,5 +23,6 @@ pub mod route;
 pub mod stream_spec;
 pub mod subtitle_mode;
 pub mod video_encode;
+pub mod wav_mode;
 #[cfg(feature = "gpl")]
 pub mod x264_line;

@@ -200,6 +200,15 @@ name 8.1.3-1 were measured with it.
   from native FLAC and video-copy HLS from Matroska FLAC can downsample 88.2 and 96 kHz input. The existing
   video-copy FLAC-to-AC-3 muxing limit keeps that output at 48 kHz. A copied audio stream, a rate outside the
   supported filter or encoder, and unsupported command shapes fall back.
+- **Audio cuts for fingerprinting (AUD-11).** The loopback HTTP line
+  `-nostdin -y -ss <start> -protocol_whitelist http,tcp -i <input> -map 0:a:0 -c:a pcm_s16le -ac 1 -ar 11025 -f wav [-t <duration>] <output>.wav`
+  writes mono PCM from 44.1 or 48 kHz AAC-LC, AC-3 or E-AC-3 in MP4/MOV and Matroska, and DTS core in Matroska.
+  It accepts stereo and supported 5.1 mixes. The input seek decodes and discards audio up to the sample boundary.
+  With a Matroska video seek anchor, only the mapped audio can end packet skipping. The output follows the reference
+  duration limit and RIFF layout, including the encoder tag and recognized INFO metadata. The 64 MiB PCM limit
+  allows 50 minutes per cut. MP3, Opus, unsupported layouts or metadata, and Matroska without a video anchor fall back.
+  All 40 native cuts matched the scalar reference byte for byte, and both fallback controls matched. In three release
+  runs on a 1080p MP4, a 300-second cut took 1.242 seconds median in SME and 0.939 seconds in scalar FFmpeg.
 - **DTS in Matroska as a transcode source.** Jellyfin's HLS `-codec:a:0 ac3|aac -ac 1|2|6 -ab <b>` (and `-af volume=<n>`,
   `-ss`, any audio track) is served from DTS core audio in Matroska (`A_DTS`): `crates/sme-audio/src/dca/` is a port of
   FFmpeg's `dca` core decoder (C only, float output, 32-band QMF and LFE interpolation). The 5.1 to stereo mix uses

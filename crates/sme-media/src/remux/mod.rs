@@ -59,3 +59,5 @@ pub mod session;
 pub mod ts_run;
 pub mod ts_source;
 pub mod video_transcode;
+pub mod wav;
+pub mod wav_cut;

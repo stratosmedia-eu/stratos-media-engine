@@ -894,7 +894,7 @@ fn scale_video_timescales(
 }
 
 /// `micros` in ticks of `1/scale`, rounded to nearest with halves away from zero (`av_rescale_q`).
-fn ticks_nearest(micros: i64, scale: u32) -> Option<i64> {
+pub(crate) fn ticks_nearest(micros: i64, scale: u32) -> Option<i64> {
     let num = i128::from(micros).checked_mul(i128::from(scale))?;
     let half = 500_000;
     let ticks = if num >= 0 {
@@ -1365,7 +1365,7 @@ type Transcoded = (Box<dyn PacketSource>, Box<dyn ByteSource>);
 
 /// The shift the command line tool adds to every input time, in microseconds: minus the start time (and the `-ss`) without
 /// `-copyts` ([`InputOffset`]), 0 otherwise.
-fn input_offset_us(
+pub(crate) fn input_offset_us(
     offset: InputOffset,
     start_us: Option<i64>,
     probe: &sme_media::probe::ProbeResult,
@@ -1393,8 +1393,9 @@ fn input_offset_us(
 }
 
 /// How the audio's times reach the decoder: in samples for MP4/MOV, in ticks for Matroska.
-fn source_timing(
-    plan: &RemuxPlan,
+pub(crate) fn source_timing(
+    input: &Location,
+    offset_us: i64,
     probe: &sme_media::probe::ProbeResult,
     audio: usize,
     payloads: &MatroskaPayloads,
@@ -1402,7 +1403,7 @@ fn source_timing(
     if probe.format.container != Container::Matroska {
         // The packets were shifted in the audio's time scale, its sample rate (`prepare` refuses other scales).
         let rate = probe.streams.get(audio).and_then(|s| s.sample_rate).unwrap_or(0);
-        let pts_shift = match input_offset_us(plan.selection().offset, plan.start_us, probe)? {
+        let pts_shift = match offset_us {
             0 => 0,
             offset => ticks_nearest(offset, rate)
                 .ok_or_else(|| RemuxOutcome::NotRun("an audio sample rate the shift cannot use".to_owned()))?,
@@ -1414,7 +1415,7 @@ fn source_timing(
         });
     }
     let not_run = |what: &str, e: &dyn std::fmt::Display| RemuxOutcome::NotRun(format!("{what}: {e}"));
-    let mut source = Input::open(&plan.input)
+    let mut source = Input::open(input)
         .and_then(ReaderSource::new)
         .map_err(|e| not_run("cannot open the input", &e.kind()))?;
     let detailed = sme_media::matroska::probe::probe_detailed(&mut source).map_err(|e| not_run("probe", &e))?;
@@ -1437,7 +1438,7 @@ fn source_timing(
         mux_duration,
     };
     // The audio track read a second time gives the blocks' own ticks (the packets carry sample counts).
-    let reader = Input::open(&plan.input)
+    let reader = Input::open(input)
         .and_then(ReaderSource::new)
         .map_err(|e| not_run("cannot open the input", &e.kind()))?;
     let raw = sme_media::remux::mkv_source::MatroskaPacketStream::open(Box::new(reader), &detailed, &[audio])
@@ -1504,7 +1505,8 @@ fn transcode_audio(
     let params = Ac3Encode { source, ..params };
     let (packets, real) = input;
     let ticks: Vec<(usize, u64)> = tracks.iter().map(|t| (t.stream, u64::from(t.init.timescale))).collect();
-    let clock = source_timing(plan, probe, audio, payloads)?;
+    let offset_us = input_offset_us(plan.selection().offset, plan.start_us, probe)?;
+    let clock = source_timing(&plan.input, offset_us, probe, audio, payloads)?;
     // The TS packet source keeps the transport's clock on this fMP4 line. Add its origin to the requested seek.
     let origin_us =
         if plan.copyts && plan.start_us.is_some() && matches!(probe.format.container, Container::MpegTs { .. }) {

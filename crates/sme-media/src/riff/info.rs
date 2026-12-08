@@ -13,7 +13,7 @@
 use crate::tag_list::{TagList, c_string};
 
 /// `ff_riff_info_conv`: the native four-character code and the generic key.
-const INFO_CONV: &[(&str, &str)] = &[
+pub(crate) const INFO_CONV: &[(&str, &str)] = &[
     ("IART", "artist"),
     ("ICMT", "comment"),
     ("ICOP", "copyright"),

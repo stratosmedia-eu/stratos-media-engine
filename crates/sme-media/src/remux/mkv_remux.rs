@@ -5,7 +5,9 @@
 // Copyright (c) 2009 Baptiste Coudurier <baptiste dot coudurier at gmail dot com>
 // Copyright (c) Stratos Contributors. Modified: rescale timestamps and write the video compressor name.
 // Derived from: ffmpeg/libavutil/mathematics.c @ 1041abdc962f
+// Copyright (c) 2003-2008 The FFmpeg Project
 // Derived from: ffmpeg/libavformat/movenc.c @ 1041abdc962f
+// Derived from: ffmpeg/libavformat/matroskadec.c @ 1041abdc962f
 
 //! Matroska/WebM input for the HLS remux: the packets of [`MatroskaPacketSource`] turned into what the fMP4
 //! writer needs, as the reference muxer does for the same file.
@@ -486,6 +488,7 @@ struct SeekPlan<'a> {
     cluster_starts: &'a [u64],
     /// Every non-subtitle track (the tracks whose blocks take part in the skipping).
     audio_streams: Vec<usize>,
+    only_audio: Option<usize>,
 }
 
 /// `av_rescale` to nearest, half away from zero: `value × num / den`.
@@ -536,7 +539,7 @@ fn seek_packets(mut all: Vec<Packet>, plan: &SeekPlan<'_>) -> Result<Vec<Packet>
         .find(|&&c| c <= key_offset)
         .copied()
         .unwrap_or(0);
-    let mut skip = SeekSkip::new(plan.video, key_time, plan.audio_streams.clone());
+    let mut skip = SeekSkip::new(plan.video, key_time, plan.audio_streams.clone(), plan.only_audio);
     Ok(all
         .into_iter()
         .filter(|p| p.data.offset >= start && skip.keep(p))
@@ -572,16 +575,18 @@ struct SeekSkip {
     key_time: i64,
     /// Every non-subtitle track (the tracks whose blocks take part in the skipping).
     takes_part: Vec<usize>,
+    only_audio: Option<usize>,
     skipping: bool,
     video_key_seen: bool,
 }
 
 impl SeekSkip {
-    fn new(video: usize, key_time: i64, takes_part: Vec<usize>) -> Self {
+    fn new(video: usize, key_time: i64, takes_part: Vec<usize>, only_audio: Option<usize>) -> Self {
         Self {
             video,
             key_time,
             takes_part,
+            only_audio,
             skipping: true,
             video_key_seen: false,
         }
@@ -589,6 +594,11 @@ impl SeekSkip {
 
     /// Whether `packet`, the next one in file order, is delivered.
     fn keep(&mut self, packet: &Packet) -> bool {
+        // matroska_parse_block ignores discarded tracks before testing skip_to_keyframe.
+        // Keep the seek anchor for the shared packet path but let only mapped audio end the skipping.
+        if self.only_audio.is_some_and(|audio| audio != packet.stream) {
+            return packet.stream == self.video && self.keep_video(packet);
+        }
         if !self.takes_part.contains(&packet.stream) {
             return false;
         }
@@ -600,6 +610,10 @@ impl SeekSkip {
                 self.skipping = false;
             }
         }
+        self.keep_video(packet)
+    }
+
+    fn keep_video(&mut self, packet: &Packet) -> bool {
         // The generic layer drops the seek stream's packets until its first key frame.
         if packet.stream == self.video && !self.video_key_seen {
             if !packet.keyframe {
@@ -670,7 +684,7 @@ pub fn open_remux_with_offset(
     offset_us: i64,
 ) -> Result<(MatroskaRemux, Vec<(usize, TrackInit)>)> {
     let probed = probe_detailed(source)?;
-    let gate = Gate::new(&probed, video, audio, None, false)?;
+    let gate = Gate::new(&probed, video, audio, None, AudioMapping::Copy)?;
     open_batch(source, &probed, &gate, seek_us, offset_us)
 }
 
@@ -697,7 +711,7 @@ pub fn open_remux_owned(
     seek_us: Option<i64>,
     offset_us: i64,
 ) -> Result<OwnedRemux> {
-    open_owned(source, video, audio, seek_us, offset_us, false, false).map(|(remux, _)| remux)
+    open_owned(source, video, audio, seek_us, offset_us, false, AudioMapping::Copy).map(|(remux, _)| remux)
 }
 
 /// Opens an fMP4 HLS remux with frame-scope Matroska header stripping in the mapped tracks.
@@ -713,7 +727,7 @@ pub fn open_remux_with_content_encodings(
     seek_us: Option<i64>,
     offset_us: i64,
 ) -> Result<(OwnedRemux, MatroskaPayloads)> {
-    open_owned(source, video, audio, seek_us, offset_us, true, false)
+    open_owned(source, video, audio, seek_us, offset_us, true, AudioMapping::Copy)
 }
 
 /// Opens an fMP4 HLS remux that will replace the input FLAC sample entry after decoding.
@@ -728,7 +742,36 @@ pub fn open_remux_for_flac_transcode(
     offset_us: i64,
     restore_headers: bool,
 ) -> Result<(OwnedRemux, MatroskaPayloads)> {
-    open_owned(source, video, audio, seek_us, offset_us, restore_headers, true)
+    open_owned(
+        source,
+        video,
+        audio,
+        seek_us,
+        offset_us,
+        restore_headers,
+        AudioMapping::Flac,
+    )
+}
+
+/// Opens an audio-only cut that uses the video as its seek anchor.
+///
+/// # Errors
+/// As for Matroska remuxing with header restoration.
+pub fn open_remux_for_audio_cut(
+    source: Box<dyn ByteSource>,
+    video: usize,
+    audio: usize,
+    seek_us: i64,
+    offset_us: i64,
+) -> Result<(OwnedRemux, MatroskaPayloads)> {
+    open_owned(source, video, audio, Some(seek_us), offset_us, true, AudioMapping::Cut)
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum AudioMapping {
+    Copy,
+    Flac,
+    Cut,
 }
 
 fn open_owned(
@@ -738,13 +781,13 @@ fn open_owned(
     seek_us: Option<i64>,
     offset_us: i64,
     restore_headers: bool,
-    flac_transcode: bool,
+    audio_mapping: AudioMapping,
 ) -> Result<(OwnedRemux, MatroskaPayloads)> {
     let probed = probe_detailed(source.as_mut())?;
     let payloads = restore_headers
         .then(|| MatroskaPayloads::read(source.as_mut(), &probed, &[video, audio]))
         .transpose()?;
-    let gate = Gate::new(&probed, video, audio, payloads.as_ref(), flac_transcode)?;
+    let gate = Gate::new(&probed, video, audio, payloads.as_ref(), audio_mapping)?;
     // REMUX-01: an input seek on HEVC/AAC can make the final fragment differ even on the unstripped source.
     if gate.hevc && seek_us.is_some() && (gate.v.content_encoded || gate.a.content_encoded) {
         return Err(Error::Unsupported(
@@ -1091,7 +1134,7 @@ fn open_seek_from_start(
         return Ok(Err(packets.into_source()));
     };
     let mapped = [video, gate.audio];
-    let mut skip = SeekSkip::new(video, key_time, seek_streams(probed));
+    let mut skip = SeekSkip::new(video, key_time, seek_streams(probed), gate.only_audio());
     let pending = read
         .into_iter()
         .filter(|p| p.data.offset >= restart && skip.keep(p) && mapped.contains(&p.stream))
@@ -1224,7 +1267,7 @@ fn open_seek_stream(
         return Ok(Err(packets.into_source()));
     };
     let mapped = [video, gate.audio];
-    let mut skip = SeekSkip::new(video, key_time, seek_streams(probed));
+    let mut skip = SeekSkip::new(video, key_time, seek_streams(probed), gate.only_audio());
     let pending = read
         .into_iter()
         .filter(|p| p.data.offset >= restart && skip.keep(p) && mapped.contains(&p.stream))
@@ -1286,6 +1329,7 @@ fn open_batch(
                 tick_ns,
                 cluster_starts: packets_source.cluster_starts(),
                 audio_streams: seek_streams(probed),
+                only_audio: gate.only_audio(),
             },
         )?;
     } else {
@@ -1343,7 +1387,7 @@ struct Gate<'a> {
     opus: bool,
     mp3: bool,
     flac: bool,
-    flac_transcode: bool,
+    audio_mapping: AudioMapping,
     /// Samples in one audio frame, as `av_get_audio_frame_duration2` knows them (0 where packets say it).
     frame_samples: u32,
     /// The frame duration `ffmpeg_mux.c` gives `av_rescale_delta` (0: every packet rescaled on its own).
@@ -1366,7 +1410,7 @@ impl<'a> Gate<'a> {
         video: usize,
         audio: usize,
         payloads: Option<&'a MatroskaPayloads>,
-        flac_transcode: bool,
+        audio_mapping: AudioMapping,
     ) -> Result<Self> {
         let (Some(v), Some(a)) = (probed.tracks.get(video), probed.tracks.get(audio)) else {
             return Err(Error::Unsupported("a mapped stream index the file does not have"));
@@ -1484,7 +1528,7 @@ impl<'a> Gate<'a> {
             opus,
             mp3,
             flac,
-            flac_transcode,
+            audio_mapping,
             frame_samples,
             delta_samples,
             stated,
@@ -1496,6 +1540,10 @@ impl<'a> Gate<'a> {
             video_scale: video_timescale(tick_ns),
             audio_scale: u64::from(sample_rate),
         })
+    }
+
+    fn only_audio(&self) -> Option<usize> {
+        (self.audio_mapping == AudioMapping::Cut).then_some(self.audio)
     }
 
     /// The reorder depth: the stated one, or the one guessed from the video packets of `raw` (packets from the start of
@@ -1536,7 +1584,7 @@ impl<'a> Gate<'a> {
             return Ok(None);
         }
         // The encoder writes the sample entry afterwards. The packet clock still uses the input rate.
-        if self.flac_transcode {
+        if self.audio_mapping == AudioMapping::Flac {
             return Ok(Some(Vec::new()));
         }
         Ok(Some(super::mkv_audio::flac_entry(
