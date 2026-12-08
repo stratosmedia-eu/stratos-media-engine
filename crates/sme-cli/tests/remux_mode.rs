@@ -6,7 +6,7 @@
 //! sent to the fallback before any output file exists.
 
 use sme_cli::args::{Program, parse};
-use sme_cli::remux_mode::plan;
+use sme_cli::remux_mode::{plan, prepare};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use support::Locked;
@@ -48,6 +48,30 @@ fn plan_maps_the_jellyfin_command_onto_the_run_settings() {
         (p.config.init_name.as_str(), p.config.segment_pattern.as_str()),
         ("init.mp4", "seg%d.mp4")
     );
+}
+
+#[test]
+fn matroska_video_compressor_name_follows_the_metadata_mapping() {
+    let input = fixtures().join("h264_aac.mkv");
+    let mut args = jellyfin(input.to_str().expect("UTF-8"));
+    let dropped = planned(&args).expect("planned with metadata discarded");
+    let mapping = args
+        .iter()
+        .position(|arg| arg == "-map_metadata")
+        .expect("metadata option");
+    args.drain(mapping..mapping + 2);
+    let retained = planned(&args).expect("planned with metadata retained");
+
+    let tag = b"Lavc62.28.103 libx264";
+    let mut expected = [0; 32];
+    expected[0] = u8::try_from(tag.len()).expect("tag length");
+    expected[1..1 + tag.len()].copy_from_slice(tag);
+    for (plan, expected) in [(dropped, [0; 32]), (retained, expected)] {
+        let prepared = prepare(plan.selection()).expect("native Matroska remux");
+        let entry = &prepared.tracks.first().expect("video track").init.sample_entry;
+        assert_eq!(entry.get(4..8), Some(b"avc1".as_slice()));
+        assert_eq!(entry.get(50..82), Some(expected.as_slice()));
+    }
 }
 
 #[test]

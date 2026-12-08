@@ -391,7 +391,7 @@ impl PacketSource for Mp4PacketSource {
 
 /// Offset of `compressorname` (32 bytes) in a video sample entry: the box header (8), the sample entry fields (8), the
 /// visual fields up to the frame count (16 + 4 + 12 + 2 = 34).
-const COMPRESSOR_NAME: usize = 50;
+pub(super) const COMPRESSOR_NAME: usize = 50;
 
 /// The box at `index` of the walked tree; a miss (which the callers' own searches cannot produce) is a malformed result.
 fn node(nodes: &[BoxNode], index: usize) -> Result<&BoxNode> {

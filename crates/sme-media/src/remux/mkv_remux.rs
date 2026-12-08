@@ -1,10 +1,14 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Copyright (c) 2005-2012 Michael Niedermayer <michaelni@gmx.at>
-// Copyright (c) Stratos Contributors. Modified: `av_rescale_delta` ported to Rust, the rest written for SME, 2026-10-24.
+// Copyright (c) 2003 Thomas Raivio
+// Copyright (c) 2004 Gildas Bazin <gbazin at videolan dot org>
+// Copyright (c) 2009 Baptiste Coudurier <baptiste dot coudurier at gmail dot com>
+// Copyright (c) Stratos Contributors. Modified: rescale timestamps and write the video compressor name.
 // Derived from: ffmpeg/libavutil/mathematics.c @ 1041abdc962f
+// Derived from: ffmpeg/libavformat/movenc.c @ 1041abdc962f
 
 //! Matroska/WebM input for the HLS remux: the packets of [`MatroskaPacketSource`] turned into what the fMP4
-//! writer needs, as the reference muxer does for the same file (behaviour measured on the reference build, no code taken).
+//! writer needs, as the reference muxer does for the same file.
 //!
 //! - **Time scale of a track:** audio keeps its sample rate; video starts from the Matroska tick (1 ms by default) and
 //!   doubles until it is at least 10000 (`1000 → 16000`), the `movenc.c` rule for a stream whose time base is below that.
@@ -24,13 +28,14 @@
 //! - Gate: H.264 or HEVC video and AAC-LC audio, square pixels; everything else is [`Error::Unsupported`] (the CLI then falls back).
 
 use super::mkv_source::{MatroskaPacketSource, MatroskaPacketStream};
+use super::mp4_source::COMPRESSOR_NAME;
 use super::session::{Packet, PacketSource};
 use crate::fmp4::init::{Handler, TrackInit};
 use crate::limits::MAX_PROBE_MEMORY_PER_FILE;
 use crate::malformed::{Error, Malformed, Result};
 use crate::matroska::packet_payloads::MatroskaPayloads;
 use crate::matroska::probe::{MatroskaProbe, MatroskaTrack, probe_detailed};
-use crate::probe::StreamKind;
+use crate::probe::{StreamInfo, StreamKind};
 use crate::source::ByteSource;
 
 /// `movenc.c` raises a video time scale below this by doubling it.
@@ -250,6 +255,38 @@ pub(super) fn video_entry(config: &[u8], hevc: bool, width: u16, height: u16) ->
     payload.extend_from_slice(&boxed(if hevc { b"hvcC" } else { b"avcC" }, config)?);
     payload.extend_from_slice(&boxed(b"pasp", &[0, 0, 0, 1, 0, 0, 0, 1])?);
     boxed(if hevc { b"hev1" } else { b"avc1" }, &payload)
+}
+
+/// The Pascal string written by `find_compressor` and `mov_write_video_tag` (`movenc.c:2707–2718,2821–2823`).
+pub(super) fn compressor_name(encoder: &str) -> [u8; 32] {
+    let bytes = encoder.split('\0').next().unwrap_or_default().as_bytes();
+    let bytes = bytes.get(..bytes.len().min(31)).unwrap_or_default();
+    let mut name = [0; 32];
+    name[0] = u8::try_from(bytes.len()).unwrap_or(31);
+    if let Some(value) = name.get_mut(1..1 + bytes.len()) {
+        value.copy_from_slice(bytes);
+    }
+    name
+}
+
+/// Copies the selected Matroska video stream's encoder tag into its MP4 sample entry.
+///
+/// # Errors
+///
+/// Unsupported when the stream metadata is incomplete or the sample entry is too short.
+pub fn copy_encoder_name(entry: &mut [u8], stream: &StreamInfo) -> Result<()> {
+    if !stream.tags_complete {
+        return Err(Error::Unsupported(
+            "incomplete Matroska video metadata for compressorname",
+        ));
+    }
+    if let Some((_, encoder)) = stream.tags.iter().find(|(key, _)| key.eq_ignore_ascii_case("encoder")) {
+        let field = entry
+            .get_mut(COMPRESSOR_NAME..COMPRESSOR_NAME + 32)
+            .ok_or(Error::Unsupported("video sample entry without a compressor name"))?;
+        field.copy_from_slice(&compressor_name(encoder));
+    }
+    Ok(())
 }
 
 /// The VP9 sample entry the reference writes for a copied stream: `vp09`, a `vpcC`, `fiel` (progressive) and `pasp`.

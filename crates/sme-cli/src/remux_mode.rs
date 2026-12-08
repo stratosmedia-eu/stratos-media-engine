@@ -35,7 +35,9 @@ use sme_media::matroska::packet_payloads::MatroskaPayloads;
 use sme_media::probe::{Container, StreamKind};
 use sme_media::remux::ac3_transcode::{Ac3TranscodeSource, Gain, OutputCodec, SourceClock, SourceCodec, SourceTiming};
 use sme_media::remux::builder::FragmentMode;
-use sme_media::remux::mkv_remux::{open_remux_owned as open_matroska, open_remux_with_content_encodings};
+use sme_media::remux::mkv_remux::{
+    copy_encoder_name, open_remux_owned as open_matroska, open_remux_with_content_encodings,
+};
 use sme_media::remux::mp4_source::Mp4PacketSource;
 use sme_media::remux::run::{FileSink, Resume, RunTrack, run_hls_resumable};
 use sme_media::remux::session::{HlsConfig, Packet, PacketSource, PlaylistType};
@@ -1039,6 +1041,21 @@ fn prepare_with_frame_prefixes(plan: Selection<'_>, restore_headers: bool) -> Re
         let Some(video) = video else {
             return Err(RemuxOutcome::NotRun("an audio-only Matroska input".to_owned()));
         };
+        // After a seek past EOF, the final HEVC fragment can differ even with a matching compressor name.
+        if !plan.drop_metadata
+            && !plan.video_encoded
+            && probe
+                .streams
+                .get(video)
+                .is_some_and(|stream| stream.codec == sme_media::codec::CodecId::Hevc)
+            && let Some(seek) = plan.start_us.and_then(|us| u64::try_from(us).ok())
+            && let Some(duration) = probe.format.duration.and_then(|duration| duration.in_units(1_000_000))
+            && seek > duration
+        {
+            return Err(RemuxOutcome::NotRun(
+                "Matroska HEVC seek past the input duration with metadata retained".to_owned(),
+            ));
+        }
         // The packet stream takes the probe's reader: it reads the clusters while the run asks for them.
         // An input `-ss` follows the demuxer's seek; the offset is added in the file's ticks.
         let opened = if restore_headers {
@@ -1154,6 +1171,14 @@ fn prepare_with_frame_prefixes(plan: Selection<'_>, restore_headers: bool) -> Re
                     ));
                 }
             }
+        }
+        if probe.format.container == Container::Matroska
+            && !plan.drop_metadata
+            && !plan.video_encoded
+            && Some(stream) == video
+            && let Some(video_stream) = probe.streams.get(stream)
+        {
+            copy_encoder_name(&mut source_entry, video_stream).map_err(|e| not_run("metadata", &e))?;
         }
         // The reference muxer writes the stream's bit rate into `btrt` and `esds`.
         // The reference writes `fiel` and `colr` from its own stream parameters, not the source's boxes.

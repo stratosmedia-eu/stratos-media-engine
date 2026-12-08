@@ -583,15 +583,7 @@ pub fn avc1_entry(info: &EncoderInfo, width: u16, height: u16, sar: (i32, i32), 
     payload.extend_from_slice(&0x0048_0000u32.to_be_bytes());
     payload.extend_from_slice(&[0; 4]); // data size
     payload.extend_from_slice(&1u16.to_be_bytes()); // frame count
-    // `find_compressor`: the encoder tag as a Pascal string of at most 31 bytes, zero-padded to 32.
-    let tag = info.encoder_tag.as_bytes();
-    let tag = tag.get(..tag.len().min(31)).unwrap_or_default();
-    let mut name = [0u8; 32];
-    name[0] = u8::try_from(tag.len()).unwrap_or(31);
-    if let Some(dst) = name.get_mut(1..=tag.len()) {
-        dst.copy_from_slice(tag);
-    }
-    payload.extend_from_slice(&name);
+    payload.extend_from_slice(&super::mkv_remux::compressor_name(&info.encoder_tag));
     payload.extend_from_slice(&0x0018u16.to_be_bytes()); // depth
     payload.extend_from_slice(&0xFFFFu16.to_be_bytes()); // pre_defined = -1
     payload.extend_from_slice(&boxed(b"avcC", &avcc)?);

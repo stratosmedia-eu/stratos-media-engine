@@ -187,7 +187,7 @@ name 8.1.3-1 were measured with it.
   build; the decoded SNR against the SIMD build equals the reference's own SIMD-versus-scalar gap. Goldens
   `corpus/golden/fixtures-hls-dtsenc/`, tests `crates/sme-cli/tests/dts_transcode.rs`, `crates/sme-media/tests/dca_decode.rs`.
 - **Matroska and WebM input on the direct-stream command** for H.264 + AAC-LC (`mkv`, `webm`; the container is
-  read from the bytes). Playlist, segments (byte for byte) and `init.mp4` (except the encoder tag) equal the reference's
+  read from the bytes). Playlist, segments and `init.mp4` (except `moov/udta`) equal the reference's
   for `h264_aac.mkv`, `mkv_multi.mkv` (first audio track) and five generated 14 s files (25 fps, B-frames, 8/44.1/48 kHz
   audio); CONT-01 rows `h264_aac.mkv`, `mkv_multi.mkv`. The reference's rules reproduced: video track time scale 1 ms
   doubled to at least 10000 (16000); decode times from the SPS' `num_reorder_frames` (Matroska has presentation times
@@ -201,6 +201,11 @@ name 8.1.3-1 were measured with it.
   falls back because the final fragment can differ. The HLS comparison against Jellyfin-ffmpeg 8.1.3-2 served seven
   cases with identical playlists and segments, with two fallbacks and zero differences. The DTS-to-AAC output matched
   with and without an input seek.
+  **Video encoder tag (REMUX-02):** when stream metadata is kept, the mapped video track's `ENCODER` tag supplies
+  the fMP4 sample entry's compressor name. The field stores at most 31 bytes with a length byte and zero padding.
+  `-map_metadata -1` leaves the field empty. Incomplete video metadata and metadata-retained HEVC seeks past
+  the known input duration use the configured FFmpeg. Compared with the pinned reference on 11 generated H.264
+  and HEVC files over 35 seconds, with 44 native matches, one matching fallback and zero differences.
   **Start time:** without `-ss`, with a reorder depth the stream states and with audio other than MP3, the
   clusters are read while the run writes, so the first segment no longer waits for a scan of the whole file (3.7 GB,
   cold cache over loopback HTTP: 28.7 s → 0.15 s; a 262 MB, 19-minute episode: 2.6 s → 46 ms; the output is the same

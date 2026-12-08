@@ -38,7 +38,7 @@ Columns: our file · upstream folder (`upstream/<folder>`) · source paths (back
 | `crates/sme-media/src/subtitles/stl.rs` | upstream/ffmpeg | `libavformat/stldec.c` | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-media/src/subtitles/mpsub.rs` | upstream/ffmpeg | `libavformat/mpsubdec.c` | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-media/src/subtitles/jacosub.rs` | upstream/ffmpeg | `libavformat/jacosubdec.c`, `libavcodec/jacosubdec.c` | `1041abdc962f` | LGPL-2.1-or-later |
-| `crates/sme-media/src/remux/mkv_remux.rs` | upstream/ffmpeg | `libavutil/mathematics.c` | `1041abdc962f` | LGPL-2.1-or-later |
+| `crates/sme-media/src/remux/mkv_remux.rs` | upstream/ffmpeg | `libavutil/mathematics.c`, `libavformat/movenc.c` (`find_compressor`, Pascal string) | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-media/src/hevc_sps.rs` | upstream/ffmpeg | `libavcodec/hevc/{ps,parse}.c`, `libavcodec/h2645_parse.c`, `libavutil/imgutils.c` | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-media/src/frame_rate.rs` | upstream/ffmpeg | `libavutil/rational.c` | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-media/src/rfps.rs` | upstream/ffmpeg | `libavformat/demux.c` (`get_std_framerate`, `ff_rfps_add_frame`, `ff_rfps_calculate`), `libavformat/mov.c` (`mov_build_index`'s first 99 decode times, `mov_read_header`'s call) | `1041abdc962f` | LGPL-2.1-or-later |
