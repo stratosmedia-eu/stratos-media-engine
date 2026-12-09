@@ -219,6 +219,14 @@ name 8.1.3-1 were measured with it.
   intensity stereo are outside the scalar decoder subset. MP3 to E-AC-3 delegates with a named reason.
   On a 32.544-second 1080p clip, median SME time was 0.849 seconds for AC-3 (38.33× real time, scalar FFmpeg
   0.482 seconds) and 4.652 seconds for AAC (7.00× real time, scalar FFmpeg 2.638 seconds).
+- **Standalone MP3 as a transcode source (AUD-08d).** The fingerprint WAV cut and Jellyfin's audio-only fMP4 HLS
+  with `-vn -acodec ac3|aac` accept indexed mono and stereo Layer III, including tagless MP3. The frame reader skips
+  supported ID3v2, ID3v1 and trailing text APE tags. The Xing or Info frame supplies LAME delay and end padding, and
+  `-ss` seeks backward on the generic frame index before trimming decoded samples. Comparisons against scalar
+  FFmpeg check complete WAV files and HLS playlists and segments, with the same HLS init writer-tag normalization
+  as the container MP3 line. A 32.5-second stereo MP3 took 0.841 seconds for AC-3 (38.66× real time) and
+  3.617 seconds for AAC (8.99× real time) on the development host. VBRI, free-format and unsupported framing,
+  metadata or decoder tools delegate before creating media.
 - **Audio cuts for fingerprinting (AUD-11).** The loopback HTTP line
   `-nostdin -y -ss <start> -protocol_whitelist http,tcp -i <input> -map 0:a:0 -c:a pcm_s16le -ac 1 -ar 11025 -f wav [-t <duration>] <output>.wav`
   writes mono PCM from 44.1 or 48 kHz AAC-LC, AC-3 or E-AC-3 in MP4/MOV and Matroska, and DTS core in Matroska.
@@ -227,7 +235,7 @@ name 8.1.3-1 were measured with it.
   including cuts through the end of the stream.
   With a Matroska video seek anchor, only the mapped audio can end packet skipping. The output follows the reference
   duration limit and RIFF layout, including the encoder tag and recognized INFO metadata. The 64 MiB PCM limit
-  allows 50 minutes per cut. Standalone MP3, Opus, unsupported layouts or metadata, and Matroska without a video
+  allows 50 minutes per cut. Opus, unsupported layouts or metadata, and Matroska without a video
   anchor fall back. MP3 audio tracks with Matroska discard padding also fall back.
   All 40 native cuts matched the scalar reference byte for byte, and both fallback controls matched. In three release
   runs on a 1080p MP4, a 300-second cut took 1.242 seconds median in SME and 0.939 seconds in scalar FFmpeg.

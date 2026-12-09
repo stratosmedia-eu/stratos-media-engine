@@ -29,7 +29,7 @@ pub mod id3;
 pub mod scan;
 
 /// The time base of every MP3 stream: the least common multiple of the sample rates (`mp3_read_header`).
-const TIME_BASE_DEN: u64 = 14_112_000;
+pub(crate) const TIME_BASE_DEN: u64 = 14_112_000;
 /// Bytes read from the first frame: the header, the tag area and the Info tag with its CRC (at most about 250).
 const FIRST_FRAME_BYTES: usize = 512;
 /// The ID3v1 tag size.
@@ -48,7 +48,7 @@ fn read_at(source: &mut dyn ByteSource, offset: u64, wanted: usize) -> Result<Ve
 }
 
 /// `ff_id3v1_read`: the tags of a trailing ID3v1 block, in FFmpeg's order, when the file has one.
-fn id3v1_entries(source: &mut dyn ByteSource) -> Result<Vec<(String, String)>> {
+pub(crate) fn id3v1_entries(source: &mut dyn ByteSource) -> Result<Vec<(String, String)>> {
     let len = source.len();
     if len <= ID3V1_BYTES {
         return Ok(Vec::new());
@@ -220,11 +220,41 @@ pub fn probe(source: &mut dyn ByteSource) -> Result<ProbeResult> {
     // `ic->bit_rate`: the file's bits over its duration, as a double truncated to an integer.
     let format_bit_rate = (len as f64 * 8.0 * 1_000_000.0 / duration_us as f64) as u64;
 
+    let stream = audio_stream(&audio, start_pts, duration_ts, bit_rate, stream_tags);
+    Ok(ProbeResult {
+        format: FormatInfo {
+            container: Container::Mp3,
+            duration: Some(TimeValue::new(duration_us, 1_000_000)),
+            bit_rate: Some(format_bit_rate),
+            probe_score: Some(detected.score),
+            start_time: Some(TimeValue::new(start_us, 1_000_000)),
+            tags,
+            tags_complete: true,
+            attachments_complete: true,
+        },
+        streams: vec![stream],
+        chapters: Vec::new(),
+        chapters_complete: true,
+        analysis_needed: Some(AnalysisNeeded {
+            bytes: detected.window as u64,
+            micros: 0,
+        }),
+    })
+}
+
+pub(crate) fn audio_stream(
+    audio: &MpegAudioHeader,
+    start_pts: u64,
+    duration_ts: u64,
+    bit_rate: u64,
+    stream_tags: Vec<(String, String)>,
+) -> StreamInfo {
+    let mono = audio.channels == 1;
     let time_base = Rational {
         num: 1,
         den: TIME_BASE_DEN,
     };
-    let stream = StreamInfo {
+    StreamInfo {
         index: 0,
         kind: StreamKind::Audio,
         codec: CodecId::Mp3,
@@ -278,26 +308,7 @@ pub fn probe(source: &mut dyn ByteSource) -> Result<ProbeResult> {
         color_primaries: None,
         video_signal_known: true,
         codec_private: Vec::new(),
-    };
-    Ok(ProbeResult {
-        format: FormatInfo {
-            container: Container::Mp3,
-            duration: Some(TimeValue::new(duration_us, 1_000_000)),
-            bit_rate: Some(format_bit_rate),
-            probe_score: Some(detected.score),
-            start_time: Some(TimeValue::new(start_us, 1_000_000)),
-            tags,
-            tags_complete: true,
-            attachments_complete: true,
-        },
-        streams: vec![stream],
-        chapters: Vec::new(),
-        chapters_complete: true,
-        analysis_needed: Some(AnalysisNeeded {
-            bytes: detected.window as u64,
-            micros: 0,
-        }),
-    })
+    }
 }
 
 #[cfg(test)]

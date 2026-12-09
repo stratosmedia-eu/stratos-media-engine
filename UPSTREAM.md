@@ -213,6 +213,7 @@ Columns: our file · upstream folder (`upstream/<folder>`) · source paths (back
 | `crates/sme-media/src/mpeg4_vol.rs` | upstream/ffmpeg | `libavcodec/mpeg4videodec.c`, `libavcodec/h263data.c`, `libavcodec/profiles.c` | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-audio/src/mp3/dct.rs` | upstream/ffmpeg | `libavcodec/dct32_template.c` | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-audio/src/mp3/dequant.rs` | upstream/ffmpeg | `libavcodec/mpegaudiodec_template.c`, `libavcodec/mpegaudio_tablegen.h`, `libavcodec/mpegaudiodec_common_tablegen.h` | `1041abdc962f` | LGPL-2.1-or-later |
+| `crates/sme-media/src/remux/mp3_source.rs` | upstream/ffmpeg | `libavformat/{mp3dec,seek}.c` | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-audio/src/mp3/huffman.rs` | upstream/ffmpeg | `libavcodec/mpegaudiodec_template.c`, `libavcodec/vlc.c` | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-audio/src/mp3/huffman_tables.rs` | upstream/ffmpeg | `libavcodec/mpegaudiodec_common.c` | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-audio/src/mp3/mod.rs` | upstream/ffmpeg | `libavcodec/mpegaudiodec_template.c`, `libavcodec/mpegaudiodecheader.c`, `libavcodec/mpegaudiodata.c` | `1041abdc962f` | LGPL-2.1-or-later |

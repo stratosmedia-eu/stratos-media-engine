@@ -163,7 +163,7 @@ const PROBE_EXTENSIONS: &[&str] = &[
     "xa", "msf", "rsd", "dsf", "xwma", "qcp", "vqf", "vql", "vqe", "mpc", "ape", "tak", "ac3", "eac3", "ec3", "ts",
     "m2ts", "aac", "dts", "mpg", "mpeg", "vob", "ps",
 ];
-const REMUX_EXTENSIONS: &[&str] = &["mkv", "webm", "mp4", "mov", "m4v", "m4a", "ts", "m2ts", "flac"];
+const REMUX_EXTENSIONS: &[&str] = &["mkv", "webm", "mp4", "mov", "m4v", "m4a", "ts", "m2ts", "flac", "mp3"];
 const LOG_LEVELS: &[&str] = &["quiet", "panic", "fatal", "error", "warning", "info"];
 /// The highest audio stream number `-map 0:a:<n>` may name (a file has a handful; the limit bounds the work).
 const MAX_AUDIO_INDEX: u32 = 256;

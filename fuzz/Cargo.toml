@@ -1311,3 +1311,10 @@ path = "fuzz_targets/mp3_decode.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "mp3_packets"
+path = "fuzz_targets/mp3_packets.rs"
+test = false
+doc = false
+bench = false

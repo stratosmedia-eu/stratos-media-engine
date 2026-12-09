@@ -5,14 +5,17 @@
 
 use crate::args::{CommandLine, MapSource, Opt, OptValue};
 use crate::input::{Input, Location, locate, output_path};
-use crate::remux_mode::{InputOffset, RemuxOutcome, input_offset_us, source_timing, ss_micros, ticks_nearest};
+use crate::remux_mode::{
+    InputOffset, RemuxOutcome, input_offset_us, probe_transcode_input, source_timing, ss_micros, ticks_nearest,
+};
 use crate::route::{FallbackReason, bad_value, extension, overwrite_mode, text, unsupported};
 use crate::stream_spec::{StreamSpec, StreamType};
 use sme_media::codec::CodecId;
 use sme_media::matroska::packet_payloads::MatroskaPayloads;
-use sme_media::probe::{Container, StreamKind, probe};
+use sme_media::probe::{Container, StreamKind};
 use sme_media::remux::ac3_transcode::SourceCodec;
 use sme_media::remux::mkv_remux::open_remux_for_audio_cut;
+use sme_media::remux::mp3_source::Mp3PacketSource;
 use sme_media::remux::mp4_source::Mp4PacketSource;
 use sme_media::remux::session::PacketSource;
 use sme_media::remux::wav::{SAMPLE_RATE, WavInfo, WavWriter};
@@ -134,7 +137,7 @@ fn read_cut(plan: &Plan) -> Result<Cut, RemuxOutcome> {
             .map_err(|error| refuse(&error.kind().to_string()))
     };
     let mut reader = open()?;
-    let probe = probe(&mut reader).map_err(|error| refuse(&format!("WAV input probe: {error}")))?;
+    let probe = probe_transcode_input(&mut reader).map_err(|error| refuse(&format!("WAV input probe: {error}")))?;
     let container = probe.format.container;
     let (audio, stream) = probe
         .streams
@@ -146,13 +149,12 @@ fn read_cut(plan: &Plan) -> Result<Cut, RemuxOutcome> {
         CodecId::Ac3 | CodecId::Eac3 => SourceCodec::Ac3,
         CodecId::Dts if container == Container::Matroska => SourceCodec::Dts,
         CodecId::Aac => SourceCodec::from_aac(stream, container).ok_or_else(|| refuse("WAV source AAC outside LC"))?,
-        CodecId::Mp3 if container == Container::Mp3 => return Err(refuse("standalone MP3 WAV input")),
         CodecId::Mp3 => SourceCodec::Mp3,
         CodecId::Opus => return Err(refuse("WAV source Opus")),
         _ => return Err(refuse("unsupported WAV source audio codec")),
     };
-    if !matches!(container, Container::Matroska | Container::Mp4) {
-        return Err(refuse("WAV input container outside Matroska and MP4"));
+    if !matches!(container, Container::Matroska | Container::Mp4 | Container::Mp3) {
+        return Err(refuse("WAV input container outside Matroska, MP4 and MP3"));
     }
     if !probe.format.tags_complete {
         return Err(refuse("WAV input metadata outside the supported container tags"));
@@ -168,6 +170,7 @@ fn read_cut(plan: &Plan) -> Result<Cut, RemuxOutcome> {
         return Err(refuse("WAV seek with more than one video anchor"));
     }
     let offset = input_offset_us(InputOffset::StartAndSeek, Some(plan.start_us), &probe)?;
+    let mut mp3_timing = None;
     let (mut packets, mut bytes, payloads): (Box<dyn PacketSource>, Box<dyn ByteSource>, _) = if container
         == Container::Matroska
     {
@@ -178,6 +181,13 @@ fn read_cut(plan: &Plan) -> Result<Cut, RemuxOutcome> {
             .wrap_bytes(Box::new(open()?))
             .map_err(|error| refuse(&error.to_string()))?;
         (packets, bytes, payloads)
+    } else if container == Container::Mp3 {
+        let mut packets = Mp3PacketSource::open(&mut reader).map_err(|error| refuse(&error.to_string()))?;
+        packets
+            .seek(plan.start_us)
+            .map_err(|error| refuse(&error.to_string()))?;
+        mp3_timing = Some(packets.timing());
+        (Box::new(packets), Box::new(reader), MatroskaPayloads::default())
     } else {
         let streams: Vec<usize> = video.into_iter().chain([audio]).collect();
         let mut packets =
@@ -196,7 +206,9 @@ fn read_cut(plan: &Plan) -> Result<Cut, RemuxOutcome> {
         (Box::new(packets), Box::new(reader), MatroskaPayloads::default())
     };
     let mut clock = source_timing(&plan.input, offset, &probe, audio, &payloads)?;
-    if codec == SourceCodec::Mp3
+    if let Some(timing) = mp3_timing {
+        clock.timing = timing;
+    } else if codec == SourceCodec::Mp3
         && let Some(raw) = clock.raw.as_mut()
     {
         // A short cut can finish before the MP3 track's padded packet. Check the whole track first.

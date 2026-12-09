@@ -51,6 +51,7 @@ pub mod flac_source;
 mod mkv_audio;
 pub mod mkv_remux;
 pub mod mkv_source;
+pub mod mp3_source;
 pub mod mp4_source;
 pub mod progressive;
 pub mod run;

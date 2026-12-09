@@ -46,6 +46,7 @@ use sme_media::remux::mkv_remux::{
     copy_encoder_name, open_remux_for_audio_transcode, open_remux_owned as open_matroska,
     open_remux_with_content_encodings,
 };
+use sme_media::remux::mp3_source::Mp3PacketSource;
 use sme_media::remux::mp4_source::Mp4PacketSource;
 use sme_media::remux::run::{FileSink, Resume, RunTrack, run_hls_controlled};
 use sme_media::remux::session::{HlsConfig, Packet, PacketSource, PlaylistType};
@@ -83,7 +84,7 @@ const MAX_SEGMENTS_PER_RUN: i64 = 1 << 32;
 const DEFAULT_INIT_NAME: &str = "init.mp4";
 
 /// Inputs the engine remuxes today (the extension, lower case).
-const ENGINE_INPUTS: &[&str] = &["mp4", "m4v", "m4a", "mov", "mkv", "webm", "ts", "m2ts", "flac"];
+const ENGINE_INPUTS: &[&str] = &["mp4", "m4v", "m4a", "mov", "mkv", "webm", "ts", "m2ts", "flac", "mp3"];
 
 /// A command the engine runs: what to read, the run's settings and where the playlist goes.
 #[derive(Debug, Clone, PartialEq)]
@@ -957,6 +958,16 @@ pub fn prepare(plan: Selection<'_>) -> Result<Prepared, RemuxOutcome> {
     prepare_with_frame_prefixes(plan, false, Ok(Budget::default()))
 }
 
+/// Routes bare MP3 by its frame index when Xing/Info is absent. JSON probe keeps its stricter contract.
+pub(crate) fn probe_transcode_input(
+    source: &mut dyn ByteSource,
+) -> sme_media::malformed::Result<sme_media::probe::ProbeResult> {
+    match sme_media::probe::probe(source) {
+        Err(_) if matches!(sme_media::probe::detect(source), Ok(Container::Mp3)) => Mp3PacketSource::probe_bare(source),
+        result => result,
+    }
+}
+
 fn prepare_with_frame_prefixes(
     plan: Selection<'_>,
     restore_headers: bool,
@@ -967,7 +978,12 @@ fn prepare_with_frame_prefixes(
         Ok(source) => source,
         Err(e) => return Err(not_run("cannot open the input", &e.kind())),
     };
-    let mut probe = match sme_media::probe::probe(&mut source) {
+    let probed = if plan.audio_only && plan.audio_decoded {
+        probe_transcode_input(&mut source)
+    } else {
+        sme_media::probe::probe(&mut source)
+    };
+    let mut probe = match probed {
         Ok(probe) => probe,
         Err(e) => return Err(not_run("probe", &e)),
     };
@@ -1125,6 +1141,24 @@ fn prepare_with_frame_prefixes(
             .get_mut(audio)
             .ok_or_else(|| RemuxOutcome::NotRun("no native FLAC track".to_owned()))?;
         stream.codec_private = private;
+        (Box::new(packets), vec![(audio, init)])
+    } else if probe.format.container == Container::Mp3 {
+        if !plan.audio_only || !plan.audio_decoded || plan.ts_output {
+            return Err(RemuxOutcome::NotRun(
+                "standalone MP3 outside the audio-only fMP4 transcode".to_owned(),
+            ));
+        }
+        let mut packets = Mp3PacketSource::open(&mut source).map_err(|e| not_run("MP3 packets", &e))?;
+        if let Some(start_us) = plan.start_us {
+            packets.seek(start_us).map_err(|e| not_run("MP3 seek", &e))?;
+        }
+        let init = packets.track_init();
+        let shift = ticks_nearest(offset_us, init.timescale)
+            .ok_or_else(|| RemuxOutcome::NotRun("an MP3 timestamp shift outside the sample clock".to_owned()))?;
+        let packets = Shifted {
+            inner: Box::new(packets),
+            shifts: vec![(audio, shift)],
+        };
         (Box::new(packets), vec![(audio, init)])
     } else if ts_input {
         let (packets, reader) = TsPacketSource::open(
@@ -1496,8 +1530,10 @@ fn transcode_audio(
             return Err(RemuxOutcome::NotRun("MP3 source with E-AC-3 output".to_owned()));
         }
         sme_media::codec::CodecId::Mp3
-            if matches!(probe.format.container, Container::Matroska | Container::Mp4)
-                && plan.video_x264.is_none()
+            if matches!(
+                probe.format.container,
+                Container::Matroska | Container::Mp4 | Container::Mp3
+            ) && plan.video_x264.is_none()
                 && matches!(params.codec, OutputCodec::Ac3 | OutputCodec::Aac) =>
         {
             SourceCodec::Mp3
@@ -1531,9 +1567,9 @@ fn transcode_audio(
             "video-copy AC-3 HLS from FLAC outside the measured 48 kHz muxing path".to_owned(),
         ));
     }
-    if plan.audio_only && !matches!(source, SourceCodec::Flac(_)) {
+    if plan.audio_only && !matches!(source, SourceCodec::Flac(_)) && probe.format.container != Container::Mp3 {
         return Err(RemuxOutcome::NotRun(
-            "an audio-only transcode source other than FLAC".to_owned(),
+            "an audio-only transcode source other than FLAC or MP3".to_owned(),
         ));
     }
     if params.codec == OutputCodec::Eac3 && (plan.video_x264.is_some() || plan.config.make_non_negative) {
@@ -1547,7 +1583,12 @@ fn transcode_audio(
     let offset_us = input_offset_us(plan.selection().offset, plan.start_us, probe)?;
     let mut clock = source_timing(&plan.input, offset_us, probe, audio, payloads)?;
     if source == SourceCodec::Mp3 {
-        if let Some(raw) = clock.raw.as_mut() {
+        if probe.format.container == Container::Mp3 {
+            let mut raw = Mp3PacketSource::open(real.as_mut()).map_err(|e| not_run("MP3 preflight packets", &e))?;
+            clock.timing = raw.timing();
+            validate_mp3_source(&mut raw, real.as_mut(), audio, SourceTiming::Samples)
+                .map_err(|e| not_run("MP3 preflight", &e))?;
+        } else if let Some(raw) = clock.raw.as_mut() {
             validate_mp3_source(raw.as_mut(), real.as_mut(), audio, clock.timing)
                 .map_err(|e| not_run("MP3 preflight", &e))?;
             clock = source_timing(&plan.input, offset_us, probe, audio, payloads)?;
@@ -1579,12 +1620,14 @@ fn transcode_audio(
         clock = source_timing(&plan.input, offset_us, probe, audio, payloads)?;
     }
     // The TS packet source keeps the transport's clock on this fMP4 line. Add its origin to the requested seek.
-    let origin_us =
-        if plan.copyts && plan.start_us.is_some() && matches!(probe.format.container, Container::MpegTs { .. }) {
-            -input_offset_us(InputOffset::Start, None, probe)?
-        } else {
-            0
-        };
+    let origin_us = if plan.copyts
+        && plan.start_us.is_some()
+        && matches!(probe.format.container, Container::Mp3 | Container::MpegTs { .. })
+    {
+        -input_offset_us(InputOffset::Start, None, probe)?
+    } else {
+        0
+    };
     let trim_us = trim_start_us(plan.start_us, plan.copyts, origin_us).map_err(|e| not_run("audio transcode", &e))?;
     let (mut source, overlay) = Ac3TranscodeSource::open(packets, audio, real, ticks, params, trim_us, clock)
         .map_err(|e| not_run("AC-3 transcode", &e))?;

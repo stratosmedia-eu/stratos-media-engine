@@ -479,6 +479,13 @@ impl Ac3Params {
 pub enum SourceTiming {
     /// The packets' times are in samples (MP4/MOV): a negative first time is the edit list's skip.
     Samples,
+    /// Standalone MP3 in samples with the decoder delay and discard-padding window from the Xing or Info frame.
+    Gapless {
+        /// First valid decoded sample on the unshifted packet clock.
+        first: i64,
+        /// End of valid decoded audio on the unshifted packet clock.
+        end: i64,
+    },
     /// Matroska: the packets' times are the muxer's sample counts (`av_rescale_delta` of the block's ticks, for a frame of
     /// `mux_duration` samples, 0 for none). The decoder side redoes the reference's own conversion from the ticks:
     /// the demuxer's `skip_samples` (the track's `CodecDelay`, none after a seek) moves the frame's time by
@@ -500,7 +507,7 @@ pub struct SourceClock {
     pub timing: SourceTiming,
     /// Matroska: the audio track read a second time, for the blocks' own ticks ([`SourceTiming::Ticks`]).
     pub raw: Option<Box<dyn PacketSource>>,
-    /// MP4/MOV ([`SourceTiming::Samples`]): the shift, in samples, the command line tool already added to every packet
+    /// On sample clocks: the shift the command line tool already added to every packet
     /// time (`ts_offset` without `-copyts`: minus the start time and the `-ss`; 0 with `-copyts`). The edit list's skip
     /// at the start is found on the time before that shift (VID-03).
     pub pts_shift: i64,
@@ -977,14 +984,14 @@ impl Ac3TranscodeSource {
             return Err(Error::Unsupported("a sample rate that changes"));
         }
         let samples = frame.samples_per_channel;
-        let Some((start, from)) = self.audio_timing.place(packet, frame.sample_rate, samples, aac)? else {
+        let Some((start, from, to)) = self.audio_timing.place(packet, frame.sample_rate, samples, aac)? else {
             return Ok(());
         };
         let overflow = || Error::Unsupported("a timestamp that does not fit");
         if let Some(resampler) = &mut self.resampler {
             let input: Vec<_> = planes
                 .iter()
-                .map(|plane| plane.get(from..samples))
+                .map(|plane| plane.get(from..to))
                 .collect::<Option<_>>()
                 .ok_or(Error::Unsupported("a short decoded frame"))?;
             let start = resampler.output_pts(start).ok_or_else(overflow)?;
@@ -995,7 +1002,7 @@ impl Ac3TranscodeSource {
             self.resample_end_pts = start.checked_add(count as i64).ok_or_else(overflow)?;
             self.append_mixed(output, start, 0, count)
         } else {
-            self.append_mixed(planes, start, from, samples)
+            self.append_mixed(planes, start, from, to)
         }
     }
 }
@@ -1007,12 +1014,24 @@ impl AudioTiming {
         rate: u32,
         samples: usize,
         aac: bool,
-    ) -> Result<Option<(i64, usize)>> {
+    ) -> Result<Option<(i64, usize, usize)>> {
         let count = i64::try_from(samples).map_err(|_| Error::Unsupported("a frame that is too long"))?;
         let overflow = || Error::Unsupported("a timestamp that does not fit");
         let pts = packet.pts.unwrap_or(packet.dts);
         // Where this frame starts once the samples the container asks to skip are gone, and which of its samples stay.
-        let (mut start, mut from) = if let SourceTiming::Ticks {
+        let mut to = samples;
+        let (mut start, mut from) = if let SourceTiming::Gapless { first, end } = self.timing {
+            let start = pts.max(first.checked_add(self.pts_shift).ok_or_else(overflow)?);
+            let stop = pts
+                .checked_add(count)
+                .ok_or_else(overflow)?
+                .min(end.checked_add(self.pts_shift).ok_or_else(overflow)?);
+            if start >= stop {
+                return Ok(None);
+            }
+            to = usize::try_from(stop - pts).map_err(|_| overflow())?;
+            (start, usize::try_from(start - pts).map_err(|_| overflow())?)
+        } else if let SourceTiming::Ticks {
             tick_ns,
             skip_samples,
             mux_duration,
@@ -1123,7 +1142,7 @@ impl AudioTiming {
             let cut = i128::from(trim_us) * i128::from(rate);
             let cut =
                 i64::try_from((cut + if cut >= 0 { 500_000 } else { -500_000 }) / 1_000_000).map_err(|_| overflow())?;
-            let kept = count - i64::try_from(from).map_err(|_| overflow())?;
+            let kept = i64::try_from(to - from).map_err(|_| overflow())?;
             if start.checked_add(kept).ok_or_else(overflow)? <= cut {
                 return Ok(None);
             }
@@ -1132,7 +1151,7 @@ impl AudioTiming {
                 start = cut;
             }
         }
-        Ok(Some((start, from)))
+        Ok(Some((start, from, to)))
     }
 }
 

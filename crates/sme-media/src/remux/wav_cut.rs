@@ -97,7 +97,7 @@ pub fn decode(
         if !mp3 && !matches!(rate, 44_100 | 48_000) {
             return Err(Error::Unsupported("WAV source rate other than 44.1 or 48 kHz"));
         }
-        let Some((pts, from)) = timing.place(packet, rate, count, aac)? else {
+        let Some((pts, from, to)) = timing.place(packet, rate, count, aac)? else {
             continue;
         };
         let (resampler, current_mix, input_rate, next_pts) = match &mut filter {
@@ -115,7 +115,7 @@ pub fn decode(
         let input: Vec<_> = frame
             .planes
             .iter()
-            .map(|plane| plane.get(from..count))
+            .map(|plane| plane.get(from..to))
             .collect::<Option<_>>()
             .ok_or(UNSUPPORTED)?;
         let pts = resampler.output_pts(pts).ok_or(UNSUPPORTED)?;
