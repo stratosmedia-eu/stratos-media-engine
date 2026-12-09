@@ -162,6 +162,17 @@ name 8.1.3-1 were measured with it.
   AAC Main, unknown SBR signalling, other layouts, 960-sample blocks and unsupported HLS command shapes delegate.
   On 31.42 seconds of 48 kHz 5.1 AAC-LC to 384 kb/s AAC with copied H.264, the release medians over three runs were
   12.731 s wall and 11.433 s CPU for `sme`, and 7.206 s wall and 7.757 s CPU for scalar FFmpeg.
+- **TrueHD as a Matroska HLS transcode source (AUD-04b).** Jellyfin's video-copy fMP4 line takes 48 kHz
+  stereo and 5.1(side) TrueHD to AC-3, AAC or E-AC-3. It supports the 5.1-to-stereo mix, input `-ss`, `-ar`
+  and `-af volume=<n>` on the existing audio transcode line. The selected track is decoded before output creation
+  to validate each access unit, its layout and its clock. This includes late packets and frames before the seek.
+  Other TrueHD sample rates, layouts, codec delay, discontinuous or unsupported Matroska timestamps, passthrough,
+  other containers and HLS modes outside the supported command shape delegate. With pinned jellyfin-ffmpeg
+  8.1.3-2 and `-cpuflags 0`, 48 native runs matched all playlist and segment bytes and the init bytes apart from
+  the muxer's `udta` writer tag. Fourteen fallback runs matched and created no files with fallback disabled.
+  On a 32.5-second 1080p 5.1 source downmixed to stereo, median wall times for AC-3, AAC and E-AC-3 were
+  1.911, 3.570 and 1.960 seconds in the release build and 0.589, 1.115 and 3.563 seconds in scalar FFmpeg
+  on the development host. The reference's SIMD-versus-scalar decoded PCM SNR was 85.40, 36.46 and 86.99 dB.
 - **E-AC-3 as an HLS transcode target (AUD-06).** Jellyfin's copied-video fMP4 line accepts `-codec:a:0 eac3`
   with `-ac 1|2|6` and `-ab` from 32,000 to 640,000. It uses the existing AC-3, E-AC-3, DTS core, AAC-LC and
   FLAC source decoders, with input `-ss`, the 5.1-to-stereo mix, and `-af volume=<n>`. The audio-only FLAC line
@@ -515,6 +526,10 @@ name 8.1.3-1 were measured with it.
   comes from the agreeing core frame sync headers of the packets read while probing (`dts_header::parse`).
   `bits_per_raw_sample` is not printed for audio as ffprobe sets it to 0.
   **Falls back:** a stream whose packets disagree, a truncated or mutated DTS core header, and DTS in MP4 or TS.
+- **TrueHD and MLP PCM decoder:** the Rust decoder accepts complete access units and emits signed interleaved
+  32-bit PCM. The measured TrueHD cases cover stereo, 5.1 and the 7.1 presentation of an Atmos stream. It decodes the
+  first three substreams and skips the fourth. Stereo and 5.1 MLP are also verified against the scalar reference.
+  The TrueHD Matroska HLS route uses this decoder for the subset described above.
 - **Probe for TrueHD in Matroska:** byte-identical to ffprobe for TrueHD next to H.264 in Matroska
   (`h264_truehd.mkv`, `h264_truehd_51.mkv` and generated mono, stereo, 5.0 and 5.1 files at 48/96 kHz from 16- and 24-bit
   input). The layout is the major sync's presentation, named only for the masks measured: `mono`, `stereo`, `5.0(side)`,

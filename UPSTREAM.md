@@ -90,6 +90,10 @@ Columns: our file · upstream folder (`upstream/<folder>`) · source paths (back
 | `crates/sme-media/src/dts_header.rs` | upstream/ffmpeg | `libavcodec/dca.c`, `libavcodec/dca.h`, `libavcodec/dca_core.h`, `libavcodec/dca_syncwords.h`, `libavcodec/dca_sample_rate_tab.h`, `libavcodec/dcadata.c` | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-media/src/dts_profile.rs` | upstream/ffmpeg | `libavcodec/dca_parser.c`, `libavcodec/dca_core.c`, `libavcodec/dca_syncwords.h`, `libavcodec/profiles.c` | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-media/src/dts_exss.rs` | upstream/ffmpeg | `libavcodec/dca_exss.c` | `1041abdc962f` | LGPL-2.1-or-later |
+| `crates/sme-audio/src/mlp/mod.rs` | upstream/ffmpeg | `libavcodec/mlpdec.c`, `libavcodec/mlp_parse.c` | `1041abdc962f` | LGPL-2.1-or-later |
+| `crates/sme-audio/src/mlp/substream.rs` | upstream/ffmpeg | `libavcodec/mlpdec.c`, `libavcodec/mlpdsp.c`, `libavcodec/mlp.c` | `1041abdc962f` | LGPL-2.1-or-later |
+| `crates/sme-audio/src/mlp/syntax.rs` | upstream/ffmpeg | `libavcodec/mlp.c`, `libavcodec/mlp_parse.c`, `libavcodec/mlpdec.c` | `1041abdc962f` | LGPL-2.1-or-later |
+| `crates/sme-media/src/remux/ac3_transcode/truehd.rs` | upstream/ffmpeg | `libswresample/audioconvert.c` (scalar S32 to float) | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-media/src/mlp_header.rs` | upstream/ffmpeg | `libavcodec/mlp_parse.c`, `libavcodec/mlp_parse.h`, `libavcodec/mlp.c`, `libavcodec/mlpdec.c`, `libavutil/channel_layout.h` | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-media/src/mpeg2_sequence.rs` | upstream/ffmpeg | `libavcodec/mpeg12dec.c`, `libavcodec/mpeg12data.c`, `libavcodec/mpeg12framerate.c`, `libavcodec/profiles.c` | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-media/src/truehd_restart.rs` | upstream/ffmpeg | `libavcodec/mlpdec.c` | `1041abdc962f` | LGPL-2.1-or-later |
@@ -314,7 +318,7 @@ Columns: our file · upstream folder (`upstream/<folder>`) · source paths (back
 | `crates/gpl/sme-x264/src/lib.rs` | upstream/ffmpeg | `libavcodec/libx264.c` | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-media/src/video/scale_expr.rs` | upstream/ffmpeg | `libavutil/eval.c`, `libavfilter/{vf_scale,scale_eval}.c` | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-media/src/video/filter_text.rs` | upstream/ffmpeg | `libavutil/{avstring,opt}.c`, `libavfilter/{graphparser,avfilter}.c` | `1041abdc962f` | LGPL-2.1-or-later |
-| `crates/sme-media/src/remux/ac3_transcode.rs` | upstream/jellyfin-ffmpeg | `libavformat/mux.c`, `libavcodec/decode.c`, `libavformat/movenc.c` (`handle_eac3`), `fftools/ffmpeg_demux.c` (accurate-seek trim), `libavfilter/avfiltergraph.c` (nearest advertised encoder rate) | `7250de8375a4` | LGPL-2.1-or-later |
+| `crates/sme-media/src/remux/ac3_transcode.rs` | upstream/jellyfin-ffmpeg | `libavformat/mux.c`, `libavcodec/decode.c`, `libavcodec/mlp_parser.c` (first timestamp after resynchronization), `libavformat/movenc.c` (`handle_eac3`), `fftools/ffmpeg_demux.c` (accurate-seek trim), `libavfilter/avfiltergraph.c` (nearest advertised encoder rate) | `7250de8375a4` | LGPL-2.1-or-later |
 | `crates/sme-media/src/remux/video_transcode.rs` | upstream/ffmpeg | `fftools/{ffmpeg_dec,ffmpeg_filter,ffmpeg_enc,ffmpeg_mux_init}.c`, `libavformat/{avformat,movenc}.c`, `libavfilter/vf_scale.c` | `1041abdc962f` | LGPL-2.1-or-later |
 
 ## Third-party notices

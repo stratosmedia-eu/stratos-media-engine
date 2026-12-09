@@ -15,9 +15,6 @@ const MAX_CHANNELS: u8 = 8;
 const MAX_MATRIX_CHANNEL: u8 = 7;
 /// `MAX_MATRIX_CHANNEL_MLP`: above it the decoder needs the TrueHD noise type (`0x31eb`), else it refuses the stream.
 const MAX_MATRIX_CHANNEL_MLP: u8 = 5;
-/// FFmpeg's channel lookup order in `thd_channel_layout_extract_channel`.
-const THD_CHANNEL_ORDER: [u8; 20] = [0, 1, 2, 3, 9, 10, 12, 14, 6, 7, 4, 5, 8, 11, 33, 34, 31, 32, 13, 35];
-
 /// The presentation FFmpeg's TrueHD decoder selects when no downmix is requested.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct DefaultPresentation {
@@ -81,32 +78,6 @@ impl Bits<'_> {
     }
 }
 
-fn thd_channel_at(mask: u64, index: u8) -> Option<u8> {
-    let mut found = 0_u8;
-    for channel in THD_CHANNEL_ORDER {
-        if mask & (1_u64 << channel) != 0 {
-            if found == index {
-                return Some(channel);
-            }
-            found = found.checked_add(1)?;
-        }
-    }
-    None
-}
-
-fn native_channel_index(mask: u64, channel: u8) -> Option<u8> {
-    let mut output_index = 0_u8;
-    for bit in 0_u8..64 {
-        if mask & (1_u64 << bit) != 0 {
-            if bit == channel {
-                return Some(output_index);
-            }
-            output_index = output_index.checked_add(1)?;
-        }
-    }
-    None
-}
-
 /// Apply `read_major_sync`'s default TrueHD substream selection without a requested downmix.
 pub fn default_presentation(header: &MlpHeader) -> Result<DefaultPresentation, Malformed> {
     let substreams = header.num_substreams;
@@ -167,16 +138,14 @@ pub fn parse(restart_header: &[u8], major_sync: &MlpHeader) -> Result<RestartHea
     let mut channel_assignments = vec![0_u8; assignment_count];
     for input_index in 0..assignment_count {
         let source_index = u8::try_from(bits.read(6)?).map_err(|_| Malformed::new(13, "invalid TrueHD assignment"))?;
-        let channel = thd_channel_at(presentation.channel_mask, source_index)
+        let output_index = sme_audio::mlp::truehd_native_index(presentation.channel_mask, source_index)
             .ok_or(Malformed::new(13, "TrueHD assignment references absent channel"))?;
-        let output_index = native_channel_index(presentation.channel_mask, channel)
-            .ok_or(Malformed::new(13, "TrueHD assignment has no native channel index"))?;
-        if output_index > max_matrix_channel {
+        if output_index > usize::from(max_matrix_channel) {
             return Err(Malformed::new(13, "TrueHD assignment exceeds matrix channel range"));
         }
         let matrix_index = u8::try_from(input_index).map_err(|_| Malformed::new(13, "invalid TrueHD matrix index"))?;
         let assignment = channel_assignments
-            .get_mut(usize::from(output_index))
+            .get_mut(output_index)
             .ok_or(Malformed::new(13, "TrueHD output index exceeds matrix channel range"))?;
         *assignment = matrix_index;
     }

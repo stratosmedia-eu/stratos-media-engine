@@ -39,10 +39,11 @@ use sme_media::matroska::packet_payloads::MatroskaPayloads;
 use sme_media::probe::{Container, StreamKind};
 use sme_media::remux::ac3_transcode::{
     Ac3TranscodeSource, Gain, OutputCodec, SourceClock, SourceCodec, SourceTiming, trim_start_us,
+    validate_truehd_source,
 };
 use sme_media::remux::builder::FragmentMode;
 use sme_media::remux::mkv_remux::{
-    copy_encoder_name, open_remux_for_flac_transcode, open_remux_owned as open_matroska,
+    copy_encoder_name, open_remux_for_audio_transcode, open_remux_owned as open_matroska,
     open_remux_with_content_encodings,
 };
 use sme_media::remux::mp4_source::Mp4PacketSource;
@@ -1027,7 +1028,7 @@ fn prepare_with_frame_prefixes(
     // The output streams in map order: video, then audio (audio alone for the audio-only line).
     let streams: Vec<usize> = video.into_iter().chain([audio]).collect();
     // Audio copy is served for AAC, AC-3, E-AC-3, Opus, MP3 and FLAC (their sample entries are measured against the reference);
-    // DTS is served only decoded.
+    // DTS and TrueHD are served only decoded.
     if !matches!(
         probe.streams.get(audio).map(|s| &s.codec),
         Some(
@@ -1039,10 +1040,13 @@ fn prepare_with_frame_prefixes(
                 | &sme_media::codec::CodecId::Flac
         )
     ) && !(plan.audio_decoded
-        && probe
-            .streams
-            .get(audio)
-            .is_some_and(|s| s.codec == sme_media::codec::CodecId::Dts))
+        && probe.streams.get(audio).is_some_and(|s| {
+            s.codec == sme_media::codec::CodecId::Dts
+                || (s.codec == sme_media::codec::CodecId::TrueHd
+                    && probe.format.container == Container::Matroska
+                    && !plan.video_encoded
+                    && !plan.ts_output)
+        }))
     {
         return Err(RemuxOutcome::NotRun(
             "an audio codec other than AAC, AC-3, E-AC-3, Opus, MP3 and FLAC".to_owned(),
@@ -1156,13 +1160,15 @@ fn prepare_with_frame_prefixes(
         }
         // The packet stream takes the probe's reader: it reads the clusters while the run asks for them.
         // An input `-ss` follows the demuxer's seek; the offset is added in the file's ticks.
-        let flac_transcode = plan.audio_decoded
-            && probe
-                .streams
-                .get(audio)
-                .is_some_and(|s| s.codec == sme_media::codec::CodecId::Flac);
-        let opened = if flac_transcode {
-            open_remux_for_flac_transcode(
+        let replace_audio_entry = plan.audio_decoded
+            && probe.streams.get(audio).is_some_and(|s| {
+                matches!(
+                    s.codec,
+                    sme_media::codec::CodecId::Flac | sme_media::codec::CodecId::TrueHd
+                )
+            });
+        let opened = if replace_audio_entry {
+            open_remux_for_audio_transcode(
                 Box::new(source),
                 video,
                 audio,
@@ -1429,6 +1435,7 @@ pub(crate) fn source_timing(
     let mux_duration = match stream.codec {
         sme_media::codec::CodecId::Ac3 => 1536,
         sme_media::codec::CodecId::Aac => 1024,
+        sme_media::codec::CodecId::TrueHd => 40,
         _ => 0,
     };
     let timing = SourceTiming::Ticks {
@@ -1473,13 +1480,23 @@ fn transcode_audio(
     let source = match stream.codec {
         sme_media::codec::CodecId::Ac3 | sme_media::codec::CodecId::Eac3 => SourceCodec::Ac3,
         sme_media::codec::CodecId::Dts => SourceCodec::Dts,
+        sme_media::codec::CodecId::TrueHd
+            if stream.sample_rate == Some(48_000) && matches!(stream.channel_layout, Some("stereo" | "5.1(side)")) =>
+        {
+            SourceCodec::TrueHd
+        }
+        sme_media::codec::CodecId::TrueHd => {
+            return Err(RemuxOutcome::NotRun(
+                "TrueHD outside the 48 kHz stereo or 5.1 subset".to_owned(),
+            ));
+        }
         sme_media::codec::CodecId::Aac => SourceCodec::from_aac(stream, probe.format.container)
             .ok_or_else(|| RemuxOutcome::NotRun("an AAC source outside the plain LC transcode subset".to_owned()))?,
         sme_media::codec::CodecId::Flac => SourceCodec::from_flac(stream, probe.format.container)
             .ok_or_else(|| RemuxOutcome::NotRun("a FLAC stream outside the transcode subset".to_owned()))?,
         _ => {
             return Err(RemuxOutcome::NotRun(
-                "an audio transcode of audio other than AAC-LC, AC-3, E-AC-3, DTS or FLAC".to_owned(),
+                "an audio transcode of audio other than AAC-LC, AC-3, E-AC-3, DTS, TrueHD or FLAC".to_owned(),
             ));
         }
     };
@@ -1503,10 +1520,28 @@ fn transcode_audio(
         ));
     }
     let params = Ac3Encode { source, ..params };
-    let (packets, real) = input;
+    let (packets, mut real) = input;
     let ticks: Vec<(usize, u64)> = tracks.iter().map(|t| (t.stream, u64::from(t.init.timescale))).collect();
     let offset_us = input_offset_us(plan.selection().offset, plan.start_us, probe)?;
-    let clock = source_timing(&plan.input, offset_us, probe, audio, payloads)?;
+    let mut clock = source_timing(&plan.input, offset_us, probe, audio, payloads)?;
+    if source == SourceCodec::TrueHd {
+        let (
+            SourceTiming::Ticks {
+                tick_ns: 1_000_000,
+                skip_samples: 0,
+                ..
+            },
+            Some(raw),
+        ) = (clock.timing, clock.raw.as_mut())
+        else {
+            return Err(RemuxOutcome::NotRun(
+                "TrueHD outside the 1 ms Matroska clock without codec delay".to_owned(),
+            ));
+        };
+        validate_truehd_source(raw.as_mut(), real.as_mut(), params.channels)
+            .map_err(|e| not_run("TrueHD preflight", &e))?;
+        clock = source_timing(&plan.input, offset_us, probe, audio, payloads)?;
+    }
     // The TS packet source keeps the transport's clock on this fMP4 line. Add its origin to the requested seek.
     let origin_us =
         if plan.copyts && plan.start_us.is_some() && matches!(probe.format.container, Container::MpegTs { .. }) {

@@ -60,6 +60,18 @@ pub struct MlpHeader {
     pub header_size: usize,
 }
 
+impl From<MlpHeader> for sme_audio::mlp::TrueHdSync {
+    fn from(header: MlpHeader) -> Self {
+        Self {
+            header_size: header.header_size,
+            sample_rate: header.sample_rate,
+            stream1_layout: header.stream1_layout,
+            stream2_layout: header.stream2_layout,
+            substreams: header.num_substreams,
+        }
+    }
+}
+
 fn malformed(offset: u64, reason: &'static str) -> Malformed {
     Malformed::new(offset, reason)
 }
@@ -124,20 +136,6 @@ fn skip_bits(bytes: &[u8], cursor: &mut usize, count: usize) -> Result<(), Malfo
     Ok(())
 }
 
-fn crc16_mlp(bytes: &[u8]) -> u16 {
-    let mut crc = 0_u16;
-    for byte in bytes {
-        let lookup = usize::from(crc & 0x00ff) ^ usize::from(*byte);
-        let mut table_entry = u32::try_from(lookup).unwrap_or(0) << 24;
-        for _ in 0..8 {
-            table_entry = (table_entry << 1) ^ (0x002d_0000 & 0_u32.wrapping_sub(table_entry >> 31));
-        }
-        let table_value = u16::try_from(table_entry.swap_bytes() & 0xffff).unwrap_or(0);
-        crc = table_value ^ (crc >> 8);
-    }
-    crc
-}
-
 fn checksum_valid(bytes: &[u8], header_size: usize) -> Result<bool, Malformed> {
     let crc_len = header_size
         .checked_sub(4)
@@ -185,7 +183,7 @@ fn checksum_valid(bytes: &[u8], header_size: usize) -> Result<bool, Malformed> {
                 )
             })?,
     );
-    Ok(crc16_mlp(crc_bytes) ^ stored_partial == stored_checksum)
+    Ok(sme_audio::mlp::major_crc16(crc_bytes) ^ stored_partial == stored_checksum)
 }
 
 fn truehd_channels(channel_map: u32) -> u8 {

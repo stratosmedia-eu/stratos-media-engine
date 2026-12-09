@@ -86,7 +86,7 @@ pub fn decode(
         }
         let mut compressed = vec![0; packet.data.size as usize];
         bytes.read_exact_at(packet.data.offset, &mut compressed)?;
-        let frame = decoder.decode(&compressed)?;
+        let frame = decoder.decode(&compressed)?.ok_or(UNSUPPORTED)?;
         let mix = MixToMono::new(frame.channel_layout, frame.downmix.as_ref()).ok_or(UNSUPPORTED)?;
         let rate = frame.sample_rate;
         let count = frame.samples_per_channel;

@@ -3,10 +3,9 @@
 // Copyright (c) Stratos Contributors. Modified: shared scalar CRC-8/ATM and CRC-16/ANSI.
 // Derived from: jellyfin-ffmpeg/libavutil/crc.c @ 7250de8375a4
 
-//! MSB-first checksums with the zero seed used in FLAC and AC-3.
+//! MSB-first checksums for FLAC, AC-3 and MLP.
 
-fn crc(data: &[u8], polynomial: u16) -> u16 {
-    let mut crc = 0u16;
+pub(crate) fn msb_crc16(data: &[u8], polynomial: u16, mut crc: u16) -> u16 {
     for &byte in data {
         crc ^= u16::from(byte) << 8;
         for _ in 0..8 {
@@ -21,9 +20,9 @@ fn crc(data: &[u8], polynomial: u16) -> u16 {
 }
 
 pub(crate) fn crc8_atm(data: &[u8]) -> u8 {
-    (crc(data, 0x0700) >> 8) as u8
+    (msb_crc16(data, 0x0700, 0) >> 8) as u8
 }
 
 pub(crate) fn crc16_ansi(data: &[u8]) -> u16 {
-    crc(data, 0x8005)
+    msb_crc16(data, 0x8005, 0)
 }

@@ -1297,3 +1297,10 @@ path = "fuzz_targets/concat_script.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "mlp_decode"
+path = "fuzz_targets/mlp_decode.rs"
+test = false
+doc = false
+bench = false

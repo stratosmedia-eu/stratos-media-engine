@@ -730,11 +730,11 @@ pub fn open_remux_with_content_encodings(
     open_owned(source, video, audio, seek_us, offset_us, true, AudioMapping::Copy)
 }
 
-/// Opens an fMP4 HLS remux that will replace the input FLAC sample entry after decoding.
+/// Opens an fMP4 HLS remux that will replace the input FLAC or TrueHD sample entry after decoding.
 ///
 /// # Errors
 /// As for the Matroska remux and its optional header restoration.
-pub fn open_remux_for_flac_transcode(
+pub fn open_remux_for_audio_transcode(
     source: Box<dyn ByteSource>,
     video: usize,
     audio: usize,
@@ -749,9 +749,12 @@ pub fn open_remux_for_flac_transcode(
         seek_us,
         offset_us,
         restore_headers,
-        AudioMapping::Flac,
+        AudioMapping::Transcode,
     )
 }
+
+/// Opens the FLAC transcode packet source with a sample entry supplied by the encoder.
+pub use open_remux_for_audio_transcode as open_remux_for_flac_transcode;
 
 /// Opens an audio-only cut that uses the video as its seek anchor.
 ///
@@ -770,7 +773,7 @@ pub fn open_remux_for_audio_cut(
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum AudioMapping {
     Copy,
-    Flac,
+    Transcode,
     Cut,
 }
 
@@ -1421,11 +1424,13 @@ impl<'a> Gate<'a> {
         let hevc = v.codec_id == "V_MPEGH/ISO/HEVC";
         let vp9 = v.codec_id == "V_VP9";
         let av1 = v.codec_id == "V_AV1";
+        let truehd = a.codec_id == "A_TRUEHD" && audio_mapping == AudioMapping::Transcode;
         if !(hevc || vp9 || av1 || v.codec_id == "V_MPEG4/ISO/AVC")
-            || !matches!(
-                a.codec_id.as_str(),
-                "A_AAC" | "A_AC3" | "A_EAC3" | "A_OPUS" | "A_MPEG/L3" | "A_FLAC" | "A_DTS"
-            )
+            || !(truehd
+                || matches!(
+                    a.codec_id.as_str(),
+                    "A_AAC" | "A_AC3" | "A_EAC3" | "A_OPUS" | "A_MPEG/L3" | "A_FLAC" | "A_DTS"
+                ))
         {
             return Err(Error::Unsupported(
                 "a codec other than H.264 or HEVC video and AAC, AC-3, DTS, Opus, MP3 or FLAC audio",
@@ -1468,6 +1473,7 @@ impl<'a> Gate<'a> {
         let frame_samples: u32 = match a.codec_id.as_str() {
             "A_AAC" => AAC_FRAME_SAMPLES,
             "A_AC3" | "A_EAC3" => 1536,
+            "A_TRUEHD" => 40,
             // DTS: no frame length is known to `av_get_audio_frame_duration2`, and the stream's `frame_size` is 0.
             // Opus has no fixed frame: a packet without a duration is measured from its own header (`opus_packet_samples`).
             // MP3 and FLAC are read from the packets' headers once they are read.
@@ -1584,7 +1590,7 @@ impl<'a> Gate<'a> {
             return Ok(None);
         }
         // The encoder writes the sample entry afterwards. The packet clock still uses the input rate.
-        if self.audio_mapping == AudioMapping::Flac {
+        if self.audio_mapping == AudioMapping::Transcode {
             return Ok(Some(Vec::new()));
         }
         Ok(Some(super::mkv_audio::flac_entry(
@@ -1707,6 +1713,7 @@ impl<'a> Gate<'a> {
             }
             "A_MPEG/L3" => super::mkv_audio::mp3_entry(u32::from(self.channels), self.sample_rate, mp3_object_type)?,
             "A_FLAC" => flac_entry.ok_or(Error::Unsupported("a FLAC track without its header"))?,
+            "A_TRUEHD" => Vec::new(),
             "A_DTS" => super::mkv_audio::dts_stand_in_entry(u32::from(self.channels), self.sample_rate)?,
             _ => super::mkv_audio::opus_entry(&a.codec_private)?,
         };

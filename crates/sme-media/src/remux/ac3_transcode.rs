@@ -5,13 +5,15 @@
 // Copyright (c) 2004 Gildas Bazin <gbazin at videolan dot org>
 // Copyright (c) 2009 Baptiste Coudurier <baptiste dot coudurier at gmail dot com>
 // Copyright (c) 2008 Vitor Sessak
+// Copyright (c) 2007 Ian Caulfield (FFmpeg MLP parser).
 // Copyright (c) 2007 Bobby Bingham
 // Derived from: jellyfin-ffmpeg/libavformat/mux.c @ 7250de8375a4
 // Derived from: jellyfin-ffmpeg/libavcodec/decode.c @ 7250de8375a4
 // Derived from: jellyfin-ffmpeg/libavfilter/avfiltergraph.c @ 7250de8375a4
 // Derived from: jellyfin-ffmpeg/libavformat/movenc.c @ 7250de8375a4
 // Derived from: jellyfin-ffmpeg/fftools/ffmpeg_demux.c @ 7250de8375a4
-// Modified: Order encoded audio and video, handle AAC decoder priming, and check if the AC-3 init can be written.
+// Derived from: jellyfin-ffmpeg/libavcodec/mlp_parser.c @ 7250de8375a4
+// Modified: Order encoded audio and video, handle AAC priming and TrueHD restarts, and check AC-3 init.
 
 //! Audio re-encoded inside an HLS remux: Jellyfin's `-codec:a:0 ac3|eac3 -ac <n> -ab <b>` with the video
 //! copied. The packets of the mapped AC-3 or E-AC-3 audio stream are decoded (float decoder, like FFmpeg's `ac3`/`eac3`
@@ -42,6 +44,9 @@
 //!
 //! The encoded bytes are not in the input file: the packets point into a virtual range above [`VIRTUAL_BASE`] that
 //! [`OverlaySource`] serves from a bounded window of the newest frames.
+
+mod truehd;
+pub use truehd::validate_truehd_source;
 
 use crate::malformed::{Error, Malformed, Result};
 use crate::probe::{Container, Rational, StreamInfo};
@@ -136,6 +141,8 @@ pub enum SourceCodec {
     Ac3,
     /// DTS core.
     Dts,
+    /// One TrueHD access unit at 48 kHz in Matroska.
+    TrueHd,
     /// A FLAC packet containing one frame with stable STREAMINFO fields.
     Flac(FlacFormat),
     /// A raw AAC-LC block from MP4/MOV or Matroska (AUD-02b).
@@ -212,6 +219,7 @@ const DEFAULT_DOWNMIX: DownmixInfo = DownmixInfo {
 pub(super) enum Decoder {
     Ac3(Box<Ac3Decoder>),
     Dts(Box<DcaDecoder>),
+    TrueHd(Box<truehd::Decoder>),
     Flac(FlacFormat),
     Aac { decoder: Box<AacDecoder>, sample_rate: u32 },
 }
@@ -236,6 +244,7 @@ impl Decoder {
             SourceCodec::Dts => DcaDecoder::new()
                 .map(|d| Self::Dts(Box::new(d)))
                 .map_err(|_| Error::Unsupported("the DTS decoder could not be created")),
+            SourceCodec::TrueHd => Ok(Self::TrueHd(Box::default())),
             SourceCodec::Flac(format) => Ok(Self::Flac(format)),
             SourceCodec::Aac {
                 sample_rate,
@@ -249,9 +258,10 @@ impl Decoder {
         }
     }
 
-    /// Decodes one packet that holds exactly one frame.
-    pub(super) fn decode(&mut self, bytes: &[u8]) -> Result<SourceFrame> {
-        match self {
+    /// Decodes a packet with one frame, or skips TrueHD packets before a restart point.
+    pub(super) fn decode(&mut self, bytes: &[u8]) -> Result<Option<SourceFrame>> {
+        let frame = match self {
+            Self::TrueHd(decoder) => return decoder.decode(bytes),
             Self::Ac3(decoder) => {
                 let decoded = decoder
                     .decode(bytes)
@@ -265,13 +275,13 @@ impl Decoder {
                 let Pcm::Float(planes) = frame.pcm else {
                     return Err(Error::Unsupported("audio that is not float"));
                 };
-                Ok(SourceFrame {
+                SourceFrame {
                     planes,
                     channel_layout: frame.channel_layout,
                     sample_rate: frame.sample_rate,
                     samples_per_channel: frame.samples_per_channel,
                     downmix: frame.downmix,
-                })
+                }
             }
             Self::Flac(format) => {
                 let frame = flac::decode_frame(bytes, *format)
@@ -285,14 +295,14 @@ impl Decoder {
                     .into_iter()
                     .map(|plane| plane.into_iter().map(|sample| sample as f32 / scale).collect())
                     .collect();
-                Ok(SourceFrame {
+                SourceFrame {
                     planes,
                     channel_layout,
                     sample_rate: format.sample_rate,
                     samples_per_channel: frame.samples_per_channel,
                     // FLAC carries no downmix side data, so libswresample takes its defaults.
                     downmix: Some(DEFAULT_DOWNMIX),
-                })
+                }
             }
             Self::Dts(decoder) => {
                 let frame = decoder
@@ -300,13 +310,13 @@ impl Decoder {
                     .map_err(|_| Error::Unsupported("DTS audio the decoder refuses"))?;
                 // Lt/Rt stereo carries the matrix-encoding flag and no other change for stereo output; a surround mix of
                 // such a frame cannot occur (the arrangement has two channels).
-                Ok(SourceFrame {
+                SourceFrame {
                     planes: frame.planes,
                     channel_layout: frame.channel_layout,
                     sample_rate: frame.sample_rate,
                     samples_per_channel: frame.samples_per_channel,
                     downmix: Some(DEFAULT_DOWNMIX),
-                })
+                }
             }
             Self::Aac { decoder, sample_rate } => {
                 let planes = decoder
@@ -314,15 +324,16 @@ impl Decoder {
                     .ok_or(Error::Unsupported("an AAC packet outside the plain LC subset"))?;
                 let layout = default_layout(planes.len() as u32)
                     .ok_or(Error::Unsupported("an AAC layout outside the transcode subset"))?;
-                Ok(SourceFrame {
+                SourceFrame {
                     planes,
                     channel_layout: layout,
                     sample_rate: *sample_rate,
                     samples_per_channel: AAC_FRAME_SAMPLES,
                     downmix: Some(DEFAULT_DOWNMIX),
-                })
+                }
             }
-        }
+        };
+        Ok(Some(frame))
     }
 }
 
@@ -505,6 +516,8 @@ pub(super) struct AudioTiming {
     raw: Option<Box<dyn PacketSource>>,
     /// Matroska: the command's input offset in ticks, known from the first packet.
     offset_ticks: Option<i64>,
+    /// TrueHD parser timestamp from the first packet waiting for a major sync after a seek.
+    pending_truehd_tick: Option<i64>,
     /// Matroska: `dp->last_filter_in_rescale_delta` of `ffmpeg_dec.c`.
     dec_last: Option<i64>,
     /// See [`SourceClock::pts_shift`].
@@ -523,6 +536,7 @@ impl AudioTiming {
             next_source_pts: None,
             mux_last: None,
             offset_ticks: None,
+            pending_truehd_tick: None,
             dec_last: None,
         }
     }
@@ -802,6 +816,9 @@ impl Ac3TranscodeSource {
 
     fn decode(&mut self, packet: Packet) -> Result<()> {
         let size = usize::try_from(packet.data.size).map_err(|_| Error::Unsupported("a packet that is too large"))?;
+        if matches!(self.params.source, SourceCodec::TrueHd) && size > truehd::MAX_UNIT_BYTES {
+            return Err(Error::Unsupported("a TrueHD packet above the access unit size limit"));
+        }
         if matches!(self.params.source, SourceCodec::Flac(_)) && size > flac::MAX_FRAME_BYTES {
             return Err(Error::Unsupported("a FLAC frame above the decoder's buffer limit"));
         }
@@ -811,7 +828,10 @@ impl Ac3TranscodeSource {
         }
         let mut bytes = vec![0u8; size];
         self.store.borrow_mut().read(packet.data.offset, &mut bytes)?;
-        let frame = self.decoder.decode(&bytes)?;
+        let Some(frame) = self.decoder.decode(&bytes)? else {
+            self.audio_timing.place(packet, 48_000, 0, false)?;
+            return Ok(());
+        };
         let planes = frame.planes;
         let planes = match self.params.volume {
             Some(gain) => gain.apply(&planes),
@@ -949,6 +969,13 @@ impl AudioTiming {
             if rescale_delta(ticks, tick_ns, rate, mux_duration, &mut self.mux_last) != Some(pts) {
                 return Err(Error::Unsupported("audio times the engine cannot take back to ticks"));
             }
+            // FFmpeg's MLP parser keeps the first buffered timestamp while it scans for major sync after a seek.
+            // Its usual gap detection then resets the sample clock on the next access unit, if necessary.
+            if count == 0 {
+                self.pending_truehd_tick.get_or_insert(ticks);
+                return Ok(None);
+            }
+            let ticks = self.pending_truehd_tick.take().unwrap_or(ticks);
             // The demuxer injects the skip into the first packet read; measured: it applies after a seek as well (`-ss`).
             let first = self.dec_last.is_none() && self.next_source_pts.is_none();
             let skip = if first { i64::from(skip_samples) } else { 0 };

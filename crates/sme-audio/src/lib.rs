@@ -20,6 +20,7 @@ pub mod dca;
 pub mod flac;
 pub mod lfg;
 pub mod md5;
+pub mod mlp;
 pub mod rematrix;
 pub mod resample;
 pub mod tx;
