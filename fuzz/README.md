@@ -26,6 +26,7 @@ never build it. `cargo check --manifest-path fuzz/Cargo.toml` on stable checks t
 | `ac3_crc` | `ac3_crc::frame_crc_ok` on AC-3 / E-AC-3 frames, and from the first sync word | `fuzz/seeds/ac3/` (truncated and byte-flipped frames), and the fixtures in `crates/sme-media/tests/fixtures/ac3/` |
 | `dca_decode` | `dca::DcaDecoder::decode`: a packet, then the same decoder again | the frames of `crates/sme-media/tests/fixtures/dca/*.dts` (`fuzz/corpus/` is git-ignored) |
 | `mlp_decode` | `mlp::Decoder::decode` on consecutive TrueHD and MLP access units, plus the TrueHD major-sync parser | `crates/sme-media/tests/fixtures/truehd/*.thd`; copy to `fuzz/corpus/mlp_decode/` |
+| `mp3_decode` | `mp3::Decoder::decode` on consecutive MPEG Layer III packets and reservoir restarts | generated 8–48 kHz mono and stereo MP3, including groups of consecutive frames starting at a seek |
 | `lrc` | `subtitles::lrc::parse_lrc` | the 16 hand-made files (under 200 bytes each) |
 | `realtext` | `subtitles::realtext` (`probe`, `parse`, `event_to_ass`; A4) | the 13 hand-written files of `crates/sme-media/tests/fixtures/realtext/` |
 | `scc` | `subtitles::scc` (`probe`, `parse`; A5) | the 12 hand-written files of `crates/sme-media/tests/fixtures/scc/` |

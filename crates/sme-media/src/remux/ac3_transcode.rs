@@ -61,6 +61,7 @@ use sme_audio::ac3::decoder::{Ac3Decoder, DecoderOptions, DownmixInfo, Pcm};
 use sme_audio::ac3::encoder::{Ac3Encoder, Codec, EncoderOptions, Precision, Samples};
 use sme_audio::dca::DcaDecoder;
 use sme_audio::flac::{self, StreamFormat as FlacFormat};
+use sme_audio::mp3;
 pub use sme_audio::rematrix::{LAYOUT_5POINT1, LAYOUT_5POINT1_BACK, LAYOUT_STEREO, Mix6to2, default_layout};
 use sme_audio::resample::FloatResampler;
 pub use sme_audio::volume::Gain;
@@ -141,6 +142,8 @@ pub enum SourceCodec {
     Ac3,
     /// DTS core.
     Dts,
+    /// A complete MPEG Layer III frame.
+    Mp3,
     /// One TrueHD access unit at 48 kHz in Matroska.
     TrueHd,
     /// A FLAC packet containing one frame with stable STREAMINFO fields.
@@ -219,6 +222,7 @@ const DEFAULT_DOWNMIX: DownmixInfo = DownmixInfo {
 pub(super) enum Decoder {
     Ac3(Box<Ac3Decoder>),
     Dts(Box<DcaDecoder>),
+    Mp3(Box<mp3::Decoder>),
     TrueHd(Box<truehd::Decoder>),
     Flac(FlacFormat),
     Aac { decoder: Box<AacDecoder>, sample_rate: u32 },
@@ -244,6 +248,7 @@ impl Decoder {
             SourceCodec::Dts => DcaDecoder::new()
                 .map(|d| Self::Dts(Box::new(d)))
                 .map_err(|_| Error::Unsupported("the DTS decoder could not be created")),
+            SourceCodec::Mp3 => Ok(Self::Mp3(Box::default())),
             SourceCodec::TrueHd => Ok(Self::TrueHd(Box::default())),
             SourceCodec::Flac(format) => Ok(Self::Flac(format)),
             SourceCodec::Aac {
@@ -281,6 +286,20 @@ impl Decoder {
                     sample_rate: frame.sample_rate,
                     samples_per_channel: frame.samples_per_channel,
                     downmix: frame.downmix,
+                }
+            }
+            Self::Mp3(decoder) => {
+                let frame = decoder
+                    .decode(bytes)
+                    .map_err(|_| Error::Unsupported("MP3 audio outside the decoder subset"))?;
+                let channel_layout = default_layout(frame.planes.len() as u32)
+                    .ok_or(Error::Unsupported("an MP3 layout outside the transcode subset"))?;
+                SourceFrame {
+                    samples_per_channel: frame.planes.first().map_or(0, Vec::len),
+                    planes: frame.planes,
+                    channel_layout,
+                    sample_rate: frame.sample_rate,
+                    downmix: Some(DEFAULT_DOWNMIX),
                 }
             }
             Self::Flac(format) => {
@@ -335,6 +354,59 @@ impl Decoder {
         };
         Ok(Some(frame))
     }
+}
+
+/// Validates the whole mapped Layer III track before HLS opens its output files.
+///
+/// # Errors
+/// A missing, unsupported or malformed MP3 packet, or a read failure.
+pub fn validate_mp3_source(
+    packets: &mut dyn PacketSource,
+    source: &mut dyn ByteSource,
+    audio: usize,
+    timing: SourceTiming,
+) -> Result<()> {
+    // Maximum across the supported MPEG-1, MPEG-2 and MPEG-2.5 bitrate/rate pairs plus padding.
+    let mut buffer = [0; 1441];
+    let mut decoder = Decoder::new(SourceCodec::Mp3)?;
+    let mut samples = 0i128;
+    let (mut first_min, mut first_max) = (i128::MIN, i128::MAX);
+    while let Some(packet) = packets.next_packet()? {
+        if packet.stream != audio {
+            continue;
+        }
+        let size = usize::try_from(packet.data.size).map_err(|_| Error::Unsupported("an MP3 packet size"))?;
+        let bytes = buffer
+            .get_mut(..size)
+            .ok_or(Error::Unsupported("an oversized MP3 packet"))?;
+        source.read_exact_at(packet.data.offset, bytes)?;
+        let frame = decoder
+            .decode(bytes)?
+            .ok_or(Error::Unsupported("an MP3 packet without a frame"))?;
+        let tick = i128::from(
+            packet
+                .pts
+                .ok_or(Error::Unsupported("an MP3 packet without a timestamp"))?,
+        );
+        let (origin, margin) = match timing {
+            SourceTiming::Samples => (tick - samples, 0),
+            SourceTiming::Ticks { tick_ns, .. } if (1..=1_000_000_000).contains(&tick_ns) => {
+                let scale = i128::from(tick_ns) * i128::from(frame.sample_rate);
+                (tick * scale - samples * 1_000_000_000, scale / 2)
+            }
+            _ => return Err(Error::Unsupported("an MP3 track with an unsupported time base")),
+        };
+        first_min = first_min.max(origin - margin);
+        first_max = first_max.min(origin + margin);
+        if first_min > first_max {
+            return Err(Error::Unsupported("a discontinuity in MP3 packet timestamps"));
+        }
+        samples += frame.samples_per_channel as i128;
+    }
+    if samples == 0 {
+        return Err(Error::Unsupported("an empty MP3 track"));
+    }
+    Ok(())
 }
 
 /// The running encoder.

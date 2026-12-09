@@ -730,7 +730,7 @@ pub fn open_remux_with_content_encodings(
     open_owned(source, video, audio, seek_us, offset_us, true, AudioMapping::Copy)
 }
 
-/// Opens an fMP4 HLS remux that will replace the input FLAC or TrueHD sample entry after decoding.
+/// Opens an fMP4 HLS remux whose audio sample entry will be replaced after decoding.
 ///
 /// # Errors
 /// As for the Matroska remux and its optional header restoration.
@@ -928,7 +928,8 @@ fn mp3_analysis_agrees(
     gate: &Gate<'_>,
     probed: &MatroskaProbe,
 ) -> Result<()> {
-    if !gate.mp3 {
+    // Only stream copy writes the analysed bitrate back into the audio sample entry.
+    if !gate.mp3 || gate.audio_mapping != AudioMapping::Copy {
         return Ok(());
     }
     let rate = mp3_analysis_rate(source, mapped, gate.audio)?;

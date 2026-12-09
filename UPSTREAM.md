@@ -211,6 +211,13 @@ Columns: our file · upstream folder (`upstream/<folder>`) · source paths (back
 | `crates/sme-media/src/id3v2_apic.rs` | upstream/ffmpeg | `libavformat/id3v2.c` | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-media/src/vc1_seq.rs` | upstream/ffmpeg | `libavcodec/vc1.c` (`ff_vc1_decode_sequence_header`, `decode_sequence_header_adv`) | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-media/src/mpeg4_vol.rs` | upstream/ffmpeg | `libavcodec/mpeg4videodec.c`, `libavcodec/h263data.c`, `libavcodec/profiles.c` | `1041abdc962f` | LGPL-2.1-or-later |
+| `crates/sme-audio/src/mp3/dct.rs` | upstream/ffmpeg | `libavcodec/dct32_template.c` | `1041abdc962f` | LGPL-2.1-or-later |
+| `crates/sme-audio/src/mp3/dequant.rs` | upstream/ffmpeg | `libavcodec/mpegaudiodec_template.c`, `libavcodec/mpegaudio_tablegen.h`, `libavcodec/mpegaudiodec_common_tablegen.h` | `1041abdc962f` | LGPL-2.1-or-later |
+| `crates/sme-audio/src/mp3/huffman.rs` | upstream/ffmpeg | `libavcodec/mpegaudiodec_template.c`, `libavcodec/vlc.c` | `1041abdc962f` | LGPL-2.1-or-later |
+| `crates/sme-audio/src/mp3/huffman_tables.rs` | upstream/ffmpeg | `libavcodec/mpegaudiodec_common.c` | `1041abdc962f` | LGPL-2.1-or-later |
+| `crates/sme-audio/src/mp3/mod.rs` | upstream/ffmpeg | `libavcodec/mpegaudiodec_template.c`, `libavcodec/mpegaudiodecheader.c`, `libavcodec/mpegaudiodata.c` | `1041abdc962f` | LGPL-2.1-or-later |
+| `crates/sme-audio/src/mp3/syntax.rs` | upstream/ffmpeg | `libavcodec/mpegaudiodec_template.c`, `libavcodec/mpegaudiodec_common.c` | `1041abdc962f` | LGPL-2.1-or-later |
+| `crates/sme-audio/src/mp3/synth.rs` | upstream/ffmpeg | `libavcodec/dct32_template.c`, `libavcodec/mpegaudiodsp.c`, `libavcodec/mpegaudiodsp_data.c`, `libavcodec/mpegaudiodsp_template.c`, `libavcodec/mpegaudiodec_float.c`, `libavcodec/mpegaudiodec_template.c` | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-media/src/mp3/mod.rs` | upstream/ffmpeg | `libavformat/mp3dec.c` (`mp3_read_header`, `mp3_parse_vbr_tags`, `check`), `libavformat/demux.c` (`update_stream_timings`) | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-media/src/mp3/id3.rs` | upstream/ffmpeg | `libavformat/id3v2.c` (`id3v2_parse`, `read_ttag`, `read_comment`, `decode_str`, `merge_date`), `libavformat/metadata.c` | `1041abdc962f` | LGPL-2.1-or-later |
 | `crates/sme-media/src/mp3/scan.rs` | upstream/ffmpeg | `libavformat/mp3dec.c` (`mp3_read_probe`), `libavformat/format.c` (`av_probe_input_format3`, `av_probe_input_buffer2`) | `1041abdc962f` | LGPL-2.1-or-later |

@@ -85,7 +85,7 @@ impl Mix6to2 {
     }
 }
 
-/// The float-to-PCM mono matrix for stereo and six-channel audio.
+/// The float-to-PCM mono matrix for one, two or six channels.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct MixToMono {
     coefficients: [f32; 6],
@@ -98,6 +98,7 @@ impl MixToMono {
     pub fn new(layout: u64, downmix: Option<&DownmixInfo>) -> Option<Self> {
         let front = std::f64::consts::FRAC_1_SQRT_2;
         let (channels, mut coefficients) = match layout {
+            LAYOUT_MONO => (1, [1.0, 0.0, 0.0, 0.0, 0.0, 0.0]),
             LAYOUT_STEREO => (2, [front, front, 0.0, 0.0, 0.0, 0.0]),
             LAYOUT_5POINT1 | LAYOUT_5POINT1_BACK => {
                 let default = std::f32::consts::FRAC_1_SQRT_2;
@@ -135,6 +136,9 @@ impl MixToMono {
         let count = planes.first().map_or(0, Vec::len);
         if planes.len() != self.channels || planes.iter().any(|plane| plane.len() != count) {
             return Err("invalid mono matrix input planes");
+        }
+        if let [mono] = planes {
+            return Ok(mono.clone());
         }
         if let [left, right] = planes {
             let [l, r, ..] = self.coefficients;

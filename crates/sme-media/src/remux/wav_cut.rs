@@ -65,6 +65,7 @@ pub fn decode(
     clock: SourceClock,
     duration: Option<(i64, i64)>,
 ) -> Result<Vec<i16>> {
+    let mp3 = codec == SourceCodec::Mp3;
     let aac = matches!(codec, SourceCodec::Aac { .. });
     let mut decoder = Decoder::new(codec)?;
     let shift = clock.pts_shift;
@@ -87,10 +88,13 @@ pub fn decode(
         let mut compressed = vec![0; packet.data.size as usize];
         bytes.read_exact_at(packet.data.offset, &mut compressed)?;
         let frame = decoder.decode(&compressed)?.ok_or(UNSUPPORTED)?;
+        if frame.planes.len() == 1 && !mp3 {
+            return Err(UNSUPPORTED);
+        }
         let mix = MixToMono::new(frame.channel_layout, frame.downmix.as_ref()).ok_or(UNSUPPORTED)?;
         let rate = frame.sample_rate;
         let count = frame.samples_per_channel;
-        if !matches!(rate, 44_100 | 48_000) {
+        if !mp3 && !matches!(rate, 44_100 | 48_000) {
             return Err(Error::Unsupported("WAV source rate other than 44.1 or 48 kHz"));
         }
         let Some((pts, from)) = timing.place(packet, rate, count, aac)? else {

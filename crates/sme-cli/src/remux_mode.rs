@@ -38,7 +38,7 @@ use sme_media::fmp4::init::{
 use sme_media::matroska::packet_payloads::MatroskaPayloads;
 use sme_media::probe::{Container, StreamKind};
 use sme_media::remux::ac3_transcode::{
-    Ac3TranscodeSource, Gain, OutputCodec, SourceClock, SourceCodec, SourceTiming, trim_start_us,
+    Ac3TranscodeSource, Gain, OutputCodec, SourceClock, SourceCodec, SourceTiming, trim_start_us, validate_mp3_source,
     validate_truehd_source,
 };
 use sme_media::remux::builder::FragmentMode;
@@ -1164,7 +1164,9 @@ fn prepare_with_frame_prefixes(
             && probe.streams.get(audio).is_some_and(|s| {
                 matches!(
                     s.codec,
-                    sme_media::codec::CodecId::Flac | sme_media::codec::CodecId::TrueHd
+                    sme_media::codec::CodecId::Flac
+                        | sme_media::codec::CodecId::TrueHd
+                        | sme_media::codec::CodecId::Mp3
                 )
             });
         let opened = if replace_audio_entry {
@@ -1435,6 +1437,13 @@ pub(crate) fn source_timing(
     let mux_duration = match stream.codec {
         sme_media::codec::CodecId::Ac3 => 1536,
         sme_media::codec::CodecId::Aac => 1024,
+        sme_media::codec::CodecId::Mp3 => {
+            if stream.sample_rate.is_some_and(|rate| rate >= 32_000) {
+                1152
+            } else {
+                576
+            }
+        }
         sme_media::codec::CodecId::TrueHd => 40,
         _ => 0,
     };
@@ -1448,8 +1457,11 @@ pub(crate) fn source_timing(
     let reader = Input::open(input)
         .and_then(ReaderSource::new)
         .map_err(|e| not_run("cannot open the input", &e.kind()))?;
-    let raw = sme_media::remux::mkv_source::MatroskaPacketStream::open(Box::new(reader), &detailed, &[audio])
+    let mut raw = sme_media::remux::mkv_source::MatroskaPacketStream::open(Box::new(reader), &detailed, &[audio])
         .map_err(|e| not_run("audio blocks", &e))?;
+    if stream.codec == sme_media::codec::CodecId::Mp3 {
+        raw.reject_discard_padding();
+    }
     Ok(SourceClock {
         timing,
         raw: Some(payloads.wrap_packets(Box::new(raw))),
@@ -1480,6 +1492,16 @@ fn transcode_audio(
     let source = match stream.codec {
         sme_media::codec::CodecId::Ac3 | sme_media::codec::CodecId::Eac3 => SourceCodec::Ac3,
         sme_media::codec::CodecId::Dts => SourceCodec::Dts,
+        sme_media::codec::CodecId::Mp3 if params.codec == OutputCodec::Eac3 => {
+            return Err(RemuxOutcome::NotRun("MP3 source with E-AC-3 output".to_owned()));
+        }
+        sme_media::codec::CodecId::Mp3
+            if matches!(probe.format.container, Container::Matroska | Container::Mp4)
+                && plan.video_x264.is_none()
+                && matches!(params.codec, OutputCodec::Ac3 | OutputCodec::Aac) =>
+        {
+            SourceCodec::Mp3
+        }
         sme_media::codec::CodecId::TrueHd
             if stream.sample_rate == Some(48_000) && matches!(stream.channel_layout, Some("stereo" | "5.1(side)")) =>
         {
@@ -1496,7 +1518,7 @@ fn transcode_audio(
             .ok_or_else(|| RemuxOutcome::NotRun("a FLAC stream outside the transcode subset".to_owned()))?,
         _ => {
             return Err(RemuxOutcome::NotRun(
-                "an audio transcode of audio other than AAC-LC, AC-3, E-AC-3, DTS, TrueHD or FLAC".to_owned(),
+                "an audio transcode of audio other than AAC-LC, AC-3, E-AC-3, DTS, MP3, TrueHD or FLAC".to_owned(),
             ));
         }
     };
@@ -1524,7 +1546,21 @@ fn transcode_audio(
     let ticks: Vec<(usize, u64)> = tracks.iter().map(|t| (t.stream, u64::from(t.init.timescale))).collect();
     let offset_us = input_offset_us(plan.selection().offset, plan.start_us, probe)?;
     let mut clock = source_timing(&plan.input, offset_us, probe, audio, payloads)?;
-    if source == SourceCodec::TrueHd {
+    if source == SourceCodec::Mp3 {
+        if let Some(raw) = clock.raw.as_mut() {
+            validate_mp3_source(raw.as_mut(), real.as_mut(), audio, clock.timing)
+                .map_err(|e| not_run("MP3 preflight", &e))?;
+            clock = source_timing(&plan.input, offset_us, probe, audio, payloads)?;
+        } else {
+            let mut reader = Input::open(&plan.input)
+                .and_then(ReaderSource::new)
+                .map_err(|e| not_run("MP3 preflight input", &e.kind()))?;
+            let mut raw =
+                Mp4PacketSource::open(&mut reader, &[audio]).map_err(|e| not_run("MP3 preflight packets", &e))?;
+            validate_mp3_source(&mut raw, real.as_mut(), audio, clock.timing)
+                .map_err(|e| not_run("MP3 preflight", &e))?;
+        }
+    } else if source == SourceCodec::TrueHd {
         let (
             SourceTiming::Ticks {
                 tick_ns: 1_000_000,

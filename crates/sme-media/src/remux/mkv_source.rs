@@ -36,6 +36,7 @@ const BLOCK_GROUP: u32 = 0xA0;
 const BLOCK: u32 = 0xA1;
 const BLOCK_DURATION: u32 = 0x9B;
 const REFERENCE_BLOCK: u32 = 0xFB;
+const DISCARD_PADDING: u32 = 0x75A2;
 /// `Attachments`: a top-level element the element table does not list; it ends an unknown-size cluster.
 const ATTACHMENTS: u32 = 0x1941_A469;
 
@@ -67,6 +68,8 @@ struct Scan<'a> {
     scale: u64,
     tracks: Vec<(u64, TrackRef)>,
     packets: Vec<Packet>,
+    reject_padding: bool,
+    padded_packet: Option<u64>,
 }
 
 /// The packets of a Matroska or WebM file, sorted by time.
@@ -159,6 +162,8 @@ impl MatroskaPacketSource {
             scale,
             tracks,
             packets: Vec::new(),
+            reject_padding: false,
+            padded_packet: None,
         };
         let video: Vec<usize> = probed
             .probe
@@ -289,6 +294,8 @@ pub struct MatroskaPacketStream {
     ready: std::collections::VecDeque<Packet>,
     /// The last packet read, kept for the time of a block without one (it takes the previous packet's `dts`).
     last: Option<Packet>,
+    reject_padding: bool,
+    padded_packet: Option<u64>,
     at: u64,
     end: u64,
 }
@@ -323,6 +330,8 @@ impl MatroskaPacketStream {
             cluster_starts: Vec::new(),
             ready: std::collections::VecDeque::new(),
             last: None,
+            reject_padding: false,
+            padded_packet: None,
             at: segment.data_offset(),
             end: segment.end(),
         })
@@ -382,6 +391,11 @@ impl MatroskaPacketStream {
         Ok(None)
     }
 
+    /// Refuses selected packets carrying Matroska discard padding when they are read.
+    pub fn reject_discard_padding(&mut self) {
+        self.reject_padding = true;
+    }
+
     /// Where each cluster read so far starts, in file order.
     pub fn cluster_starts(&self) -> &[u64] {
         &self.cluster_starts
@@ -416,11 +430,14 @@ impl MatroskaPacketStream {
                 scale: self.scale,
                 tracks: std::mem::take(&mut self.tracks),
                 packets: self.last.into_iter().collect(),
+                reject_padding: self.reject_padding,
+                padded_packet: None,
             };
             let read = scan.read_cluster(&header, self.end);
             self.cluster_starts = scan.cluster_starts;
             self.tracks = scan.tracks;
             self.at = read?;
+            self.padded_packet = scan.padded_packet;
             let kept = usize::from(self.last.is_some());
             self.last = scan.packets.last().copied();
             self.ready.extend(scan.packets.into_iter().skip(kept));
@@ -438,7 +455,11 @@ impl PacketSource for MatroskaPacketStream {
                 return Ok(None);
             }
         }
-        Ok(self.ready.pop_front())
+        let packet = self.ready.pop_front();
+        if packet.is_some_and(|p| Some(p.data.offset) == self.padded_packet) {
+            return Err(Error::Unsupported("MP3 Matroska discard padding"));
+        }
+        Ok(packet)
     }
 }
 
@@ -525,6 +546,7 @@ impl Scan<'_> {
 
     fn read_block_group(&mut self, group: &ElementHeader, cluster_time: Option<i64>) -> Result<()> {
         let (mut block, mut duration, mut referenced) = (None, None, false);
+        let mut padded = false;
         let mut at = group.data_offset();
         while at < group.end() {
             let header = read_header_clamped(self.source, at, group.end())?;
@@ -541,12 +563,20 @@ impl Scan<'_> {
                     duration = Some(i64::try_from(u64::from_be_bytes(bytes)).unwrap_or(i64::MAX));
                 }
                 REFERENCE_BLOCK => referenced = true,
+                DISCARD_PADDING if self.reject_padding => padded = true,
                 _ => {}
             }
             at = header.end();
         }
         if let Some(block) = block {
+            let first = self.packets.len();
             self.read_block(&block, cluster_time, duration, Some(!referenced))?;
+            if padded
+                && let Some(packet) = self.packets.get(first)
+                && self.padded_packet.replace(packet.data.offset).is_some()
+            {
+                return Err(Error::Unsupported("multiple MP3 Matroska blocks with discard padding"));
+            }
         }
         Ok(())
     }

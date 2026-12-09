@@ -146,7 +146,8 @@ fn read_cut(plan: &Plan) -> Result<Cut, RemuxOutcome> {
         CodecId::Ac3 | CodecId::Eac3 => SourceCodec::Ac3,
         CodecId::Dts if container == Container::Matroska => SourceCodec::Dts,
         CodecId::Aac => SourceCodec::from_aac(stream, container).ok_or_else(|| refuse("WAV source AAC outside LC"))?,
-        CodecId::Mp3 => return Err(refuse("WAV source MP3")),
+        CodecId::Mp3 if container == Container::Mp3 => return Err(refuse("standalone MP3 WAV input")),
+        CodecId::Mp3 => SourceCodec::Mp3,
         CodecId::Opus => return Err(refuse("WAV source Opus")),
         _ => return Err(refuse("unsupported WAV source audio codec")),
     };
@@ -194,7 +195,14 @@ fn read_cut(plan: &Plan) -> Result<Cut, RemuxOutcome> {
             .map_err(|error| refuse(&format!("WAV MP4 seek: {error}")))?;
         (Box::new(packets), Box::new(reader), MatroskaPayloads::default())
     };
-    let clock = source_timing(&plan.input, offset, &probe, audio, &payloads)?;
+    let mut clock = source_timing(&plan.input, offset, &probe, audio, &payloads)?;
+    if codec == SourceCodec::Mp3
+        && let Some(raw) = clock.raw.as_mut()
+    {
+        // A short cut can finish before the MP3 track's padded packet. Check the whole track first.
+        while raw.next_packet().map_err(|error| refuse(&error.to_string()))?.is_some() {}
+        clock = source_timing(&plan.input, offset, &probe, audio, &payloads)?;
+    }
     let pcm = wav_cut::decode(packets.as_mut(), bytes.as_mut(), audio, codec, clock, plan.duration)
         .map_err(|error| refuse(&error.to_string()))?;
     Ok((pcm, info))

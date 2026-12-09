@@ -211,13 +211,24 @@ name 8.1.3-1 were measured with it.
   from native FLAC and video-copy HLS from Matroska FLAC can downsample 88.2 and 96 kHz input. The existing
   video-copy FLAC-to-AC-3 muxing limit keeps that output at 48 kHz. A copied audio stream, a rate outside the
   supported filter or encoder, and unsupported command shapes fall back.
+- **MP3 as a transcode source (AUD-08b).** Video-copy fMP4 HLS accepts mono and stereo MP3 from Matroska or
+  MP4 with `-codec:a:0 ac3|aac` and input `-ss`. The scalar Layer III decoder accepts constant and variable bitrates,
+  MPEG-1, MPEG-2 and MPEG-2.5. Eight generated sources decoded bit for bit against jellyfin-ffmpeg 8.1.3-2 with
+  `-cpuflags 0` across 1,361,088 float samples. HLS comparisons matched playlists and segments byte for byte, and the init matched after removing the reference muxer's writer tag. Unsupported frame tools, changed stream parameters, discontinuous
+  audio timestamps and Matroska discard padding delegate before HLS creates any output. Free-format MP3 and
+  intensity stereo are outside the scalar decoder subset. MP3 to E-AC-3 delegates with a named reason.
+  On a 32.544-second 1080p clip, median SME time was 0.849 seconds for AC-3 (38.33× real time, scalar FFmpeg
+  0.482 seconds) and 4.652 seconds for AAC (7.00× real time, scalar FFmpeg 2.638 seconds).
 - **Audio cuts for fingerprinting (AUD-11).** The loopback HTTP line
   `-nostdin -y -ss <start> -protocol_whitelist http,tcp -i <input> -map 0:a:0 -c:a pcm_s16le -ac 1 -ar 11025 -f wav [-t <duration>] <output>.wav`
   writes mono PCM from 44.1 or 48 kHz AAC-LC, AC-3 or E-AC-3 in MP4/MOV and Matroska, and DTS core in Matroska.
-  It accepts stereo and supported 5.1 mixes. The input seek decodes and discards audio up to the sample boundary.
+  It accepts stereo and supported 5.1 mixes, and mono or stereo MP3 in Matroska and MP4 (AUD-08b). The input seek
+  decodes and discards audio up to the sample boundary. The MP3 cuts matched the complete RIFF/WAV bytes,
+  including cuts through the end of the stream.
   With a Matroska video seek anchor, only the mapped audio can end packet skipping. The output follows the reference
   duration limit and RIFF layout, including the encoder tag and recognized INFO metadata. The 64 MiB PCM limit
-  allows 50 minutes per cut. MP3, Opus, unsupported layouts or metadata, and Matroska without a video anchor fall back.
+  allows 50 minutes per cut. Standalone MP3, Opus, unsupported layouts or metadata, and Matroska without a video
+  anchor fall back. MP3 audio tracks with Matroska discard padding also fall back.
   All 40 native cuts matched the scalar reference byte for byte, and both fallback controls matched. In three release
   runs on a 1080p MP4, a 300-second cut took 1.242 seconds median in SME and 0.939 seconds in scalar FFmpeg.
 - **DTS in Matroska as a transcode source.** Jellyfin's HLS `-codec:a:0 ac3|aac -ac 1|2|6 -ab <b>` (and `-af volume=<n>`,
